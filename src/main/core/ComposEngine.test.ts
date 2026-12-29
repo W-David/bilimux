@@ -49,10 +49,54 @@ vi.mock('./Engine', () => {
   }
 })
 
-import { ComposEngine, hasObfuscatedM4sHeader } from './ComposEngine'
+import { ComposEngine, extractCacheDashFileNames, hasObfuscatedM4sHeader } from './ComposEngine'
 import type ConfigManager from './ConfigManager'
 import type ConvertHistoryStore from './ConvertHistoryStore'
 import ProcessQueue from './ProcessQueue'
+
+describe('extractCacheDashFileNames', () => {
+  it('extracts filenames from data.dash using baseUrl and strips query strings', () => {
+    expect(
+      extractCacheDashFileNames({
+        data: {
+          dash: {
+            video: [{ baseUrl: 'https://upos.bilivideo.com/path/30080.m4s?e=123&uipk=5' }],
+            audio: [{ baseUrl: 'https://upos.bilivideo.com/path/30280.m4s?e=456' }]
+          }
+        }
+      })
+    ).toEqual({ videoName: '30080.m4s', audioName: '30280.m4s' })
+  })
+
+  it('supports result.dash and snake_case base_url', () => {
+    expect(
+      extractCacheDashFileNames({
+        result: {
+          dash: {
+            video: [{ base_url: 'https://upos.bilivideo.com/v/1080.m4s?token=abc' }],
+            audio: [{ base_url: 'https://upos.bilivideo.com/a/aac.m4s' }]
+          }
+        }
+      })
+    ).toEqual({ videoName: '1080.m4s', audioName: 'aac.m4s' })
+  })
+
+  it('returns null safely for missing dash, empty arrays, or invalid shapes', () => {
+    expect(extractCacheDashFileNames(null)).toBeNull()
+    expect(extractCacheDashFileNames({})).toBeNull()
+    expect(extractCacheDashFileNames({ data: { dash: { video: [], audio: [] } } })).toBeNull()
+    expect(
+      extractCacheDashFileNames({
+        data: { dash: { video: [{ baseUrl: 'https://upos.bilivideo.com/v.m4s' }], audio: [{}] } }
+      })
+    ).toBeNull()
+    expect(
+      extractCacheDashFileNames({
+        data: { dash: { video: [{ baseUrl: 'https://upos.bilivideo.com/' }], audio: [{ baseUrl: 'https://x/a.m4s' }] } }
+      })
+    ).toBeNull()
+  })
+})
 
 describe('hasObfuscatedM4sHeader', () => {
   let rootDir: string

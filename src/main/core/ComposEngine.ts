@@ -11,6 +11,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { MP3_SUFFIX, MP4_SUFFIX, OUTPUT_DIR_NAME, PLAYURL_FILE_NAME, VIDEO_INFO_FILE_NAME } from '../config/constants'
+import { dashMediaUrl, type DashMedia } from '@shared/download'
 import { sanitizeFileName } from '@shared/filename'
 import { createDirIfNotExist, getEngineBinPath, isExist, isValidFile, mapLimit } from '../utils'
 import ConfigManager from './ConfigManager'
@@ -38,6 +39,37 @@ export async function hasObfuscatedM4sHeader(filePath: string): Promise<boolean>
   } finally {
     if (file) await file.close()
   }
+}
+
+function urlFileName(rawUrl: string | undefined): string {
+  if (!rawUrl) return ''
+  const pathPart = rawUrl.split('?')[0] ?? ''
+  return pathPart.split('/').pop()?.trim() ?? ''
+}
+
+/**
+ * 从缓存目录的 playurl.json 安全提取音视频文件名（兼容 data/result 与 baseUrl/base_url）
+ */
+export function extractCacheDashFileNames(playUrlData: unknown): { videoName: string; audioName: string } | null {
+  if (!playUrlData || typeof playUrlData !== 'object') return null
+  const root = playUrlData as {
+    data?: { dash?: { video?: unknown; audio?: unknown } }
+    result?: { dash?: { video?: unknown; audio?: unknown } }
+  }
+  const dash = root.data?.dash ?? root.result?.dash
+  if (!dash || typeof dash !== 'object') return null
+
+  const videos = Array.isArray(dash.video) ? dash.video : []
+  const audios = Array.isArray(dash.audio) ? dash.audio : []
+  const firstVideo = videos[0] && typeof videos[0] === 'object' ? (videos[0] as DashMedia) : undefined
+  const firstAudio = audios[0] && typeof audios[0] === 'object' ? (audios[0] as DashMedia) : undefined
+  if (!firstVideo || !firstAudio) return null
+
+  const videoName = urlFileName(dashMediaUrl(firstVideo))
+  const audioName = urlFileName(dashMediaUrl(firstAudio))
+  if (!videoName || !audioName) return null
+
+  return { videoName, audioName }
 }
 
 export class ComposEngine extends EventEmitter<ComposEventMap> {
@@ -475,17 +507,10 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       const playUrlPath = path.join(dirPath, PLAYURL_FILE_NAME)
       const playUrlContent = await fs.readFile(playUrlPath, 'utf8')
       const playUrlData = JSON.parse(playUrlContent)
-      const dash = playUrlData.data?.dash || playUrlData.result?.dash
+      const streamNames = extractCacheDashFileNames(playUrlData)
 
-      if (dash) {
-        const videoUrl = dash.video[0].baseUrl
-        const audioUrl = dash.audio[0].baseUrl
-
-        const videoAffix = videoUrl.split('?')[0]
-        const audioAffix = audioUrl.split('?')[0]
-
-        const videoName = videoAffix.split('/').slice(-1)[0]
-        const audioName = audioAffix.split('/').slice(-1)[0]
+      if (streamNames) {
+        const { videoName, audioName } = streamNames
 
         const videoPath = path.join(dirPath, videoName)
         const audioPath = path.join(dirPath, audioName)
