@@ -1,5 +1,6 @@
 import { clampConcurrent } from '@shared/concurrent'
 import {
+  calculateDownloadProgress,
   clampDownloadCodec,
   clampDownloadQn,
   dashMediaBackups,
@@ -599,13 +600,21 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
           )
 
           await this.syncReceivedFromFile(current)
+          if (current.total <= 0 && current.received > 0) {
+            current.total = current.received
+          }
           current.completed = true
+          this.emitProgress(runtime, 'downloading', this.currentProgress(runtime))
           logger.info(`下载完成: ${runtime.task.bvid}:${runtime.task.cid} ${kind}`)
           return
         } catch (error) {
           const code = (error as NodeJS.ErrnoException).code
           if (code === 'RANGE_NOT_SATISFIABLE' && current.received > 0) {
+            if (current.total <= 0) {
+              current.total = current.received
+            }
             current.completed = true
+            this.emitProgress(runtime, 'downloading', this.currentProgress(runtime))
             return
           }
           if (runtime.cancelled || error instanceof DownloadCancelledError) {
@@ -762,15 +771,6 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
    * 当前任务总进度（0-100）
    */
   private currentProgress(runtime: TaskRuntime): number {
-    if (runtime.mode === 'durl') {
-      const stream = runtime.streams.durl
-      return stream && stream.total > 0 ? Math.min(100, Math.round((stream.received / stream.total) * 100)) : 0
-    }
-
-    const video = runtime.streams.video
-    const audio = runtime.streams.audio
-    const videoProgress = video && video.total > 0 ? Math.min(50, Math.round((video.received / video.total) * 50)) : 0
-    const audioProgress = audio && audio.total > 0 ? Math.min(50, Math.round((audio.received / audio.total) * 50)) : 0
-    return videoProgress + audioProgress
+    return calculateDownloadProgress(runtime.mode, runtime.streams)
   }
 }
