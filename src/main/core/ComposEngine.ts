@@ -25,6 +25,21 @@ export type ConvertTaskResult = {
   fileSize: number
 }
 
+/**
+ * 探测 m4s 文件是否带有 B 站客户端的 9 字节 '000000000' 混淆头
+ */
+export async function hasObfuscatedM4sHeader(filePath: string): Promise<boolean> {
+  let file: fs.FileHandle | null = null
+  try {
+    file = await fs.open(filePath, 'r')
+    const buffer = Buffer.alloc(9)
+    const { bytesRead } = await file.read(buffer, 0, 9, 0)
+    return bytesRead === 9 && buffer.toString() === '000000000'
+  } finally {
+    if (file) await file.close()
+  }
+}
+
 export class ComposEngine extends EventEmitter<ComposEventMap> {
   private configManager: ConfigManager
   private processQueue: ProcessQueue<ConvertTaskResult>
@@ -183,48 +198,50 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       // 开始时间戳
       const start = new Date().getTime()
 
-      // 转换 (Transform)
+      // 转换 (Transform)：仅对带 9 字节混淆头的 m4s 做去头拷贝，未混淆文件直接传给 MP4Box
+      const createdIntermediates = new Set<string>()
+      let muxVideoPath = videoM4sPath
+      let muxAudioPath = audioM4sPath
+
       // 视频
       const isVideoExist = await isExist(videoMp4Path)
-      if (!isVideoExist || replaceExisting) {
-        await this.transformFile(videoM4sPath, videoMp4Path)
-        const message = `已转换视频${replaceExisting ? '（覆盖）' : ''}: ${videoM4sPath} -> ${videoMp4Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+      if (await hasObfuscatedM4sHeader(videoM4sPath)) {
+        muxVideoPath = videoMp4Path
+        createdIntermediates.add(videoMp4Path)
+        if (!isVideoExist || replaceExisting) {
+          await this.transformFile(videoM4sPath, videoMp4Path)
+          logger.debug(`已转换视频${replaceExisting ? '（覆盖）' : ''}: ${videoM4sPath} -> ${videoMp4Path}`)
+        } else {
+          logger.debug(`视频已存在,跳过转换: ${videoMp4Path}`)
+        }
       } else {
-        const message = `视频已存在,跳过转换: ${videoMp4Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+        logger.debug(`视频无混淆头，免拷贝直接合成: ${videoM4sPath}`)
       }
+      this.emit('convert:item:progress', {
+        bvid: bv.bvid,
+        type: 'preprocess',
+        progress: 0
+      })
 
       // 音频
       const isAudioExist = await isExist(audioMp3Path)
-      if (!isAudioExist || replaceExisting) {
-        await this.transformFile(audioM4sPath, audioMp3Path)
-        const message = `已转换音频${replaceExisting ? '（覆盖）' : ''}: ${audioM4sPath} -> ${audioMp3Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+      if (await hasObfuscatedM4sHeader(audioM4sPath)) {
+        muxAudioPath = audioMp3Path
+        createdIntermediates.add(audioMp3Path)
+        if (!isAudioExist || replaceExisting) {
+          await this.transformFile(audioM4sPath, audioMp3Path)
+          logger.debug(`已转换音频${replaceExisting ? '（覆盖）' : ''}: ${audioM4sPath} -> ${audioMp3Path}`)
+        } else {
+          logger.debug(`音频已存在,跳过转换: ${audioMp3Path}`)
+        }
       } else {
-        const message = `音频已存在,跳过转换: ${audioMp3Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+        logger.debug(`音频无混淆头，免拷贝直接合成: ${audioM4sPath}`)
       }
+      this.emit('convert:item:progress', {
+        bvid: bv.bvid,
+        type: 'preprocess',
+        progress: 0
+      })
 
       // 合成 (Composition)
       const isOutputExist = await isExist(outputFilePath)
@@ -232,8 +249,8 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         await createDirIfNotExist(path.dirname(outputFilePath))
         await this.muxWithEngine({
           bvInfo: bv,
-          videoFile: videoMp4Path,
-          audioFile: audioMp3Path,
+          videoFile: muxVideoPath,
+          audioFile: muxAudioPath,
           outputFile: outputFilePath
         })
         const message = `已合成文件${replaceExisting ? '（覆盖）' : ''}: ${outputFilePath}`
@@ -246,13 +263,10 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       const duration = new Date().getTime() - start
       const skipped = isOutputExist && !replaceExisting
       const stat = await fs.stat(outputFilePath).catch(() => null)
-      // 合成成功且产物仍在时清理中间转换文件，避免缓存目录长期翻倍占用磁盘
-      if (stat) {
-        await Promise.all([
-          fs.rm(videoMp4Path, { force: true }).catch(() => undefined),
-          fs.rm(audioMp3Path, { force: true }).catch(() => undefined)
-        ])
-        logger.info(`已清理中间产物: ${videoMp4Path}, ${audioMp3Path}`)
+      // 合成成功且产物仍在时仅清理实际使用过的中间转换文件，绝不触碰原缓存 m4s
+      if (stat && createdIntermediates.size > 0) {
+        await Promise.all([...createdIntermediates].map(file => fs.rm(file, { force: true }).catch(() => undefined)))
+        logger.info(`已清理中间产物: ${[...createdIntermediates].join(', ')}`)
       }
       return { duration, skipped, fileSize: stat?.size ?? 0 }
     }
@@ -643,22 +657,30 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
     await createDirIfNotExist(path.dirname(outputPath))
     await createDirIfNotExist(tempDir)
 
-    const tempVideoPath = path.join(tempDir, 'video.mp4')
-    const tempAudioPath = path.join(tempDir, 'audio.mp3')
-
     onProgress?.('preprocess', 0)
-    await this.transformFile(videoPath, tempVideoPath)
+    let muxVideoPath = videoPath
+    if (await hasObfuscatedM4sHeader(videoPath)) {
+      const tempVideoPath = path.join(tempDir, 'video.mp4')
+      await this.transformFile(videoPath, tempVideoPath)
+      muxVideoPath = tempVideoPath
+    }
     throwIfAborted()
     onProgress?.('preprocess', 50)
-    await this.transformFile(audioPath, tempAudioPath)
+
+    let muxAudioPath = audioPath
+    if (await hasObfuscatedM4sHeader(audioPath)) {
+      const tempAudioPath = path.join(tempDir, 'audio.mp3')
+      await this.transformFile(audioPath, tempAudioPath)
+      muxAudioPath = tempAudioPath
+    }
     throwIfAborted()
     onProgress?.('preprocess', 100)
 
     await this.muxWithEngine(
       {
         bvInfo: { bvid } as VideoTaskInfo,
-        videoFile: tempVideoPath,
-        audioFile: tempAudioPath,
+        videoFile: muxVideoPath,
+        audioFile: muxAudioPath,
         outputFile: outputPath
       },
       {
