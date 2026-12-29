@@ -4,6 +4,10 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DownloadVideoTask } from '@shared/types'
 
+vi.mock('electron', () => ({
+  app: { isPackaged: false, getAppPath: () => os.tmpdir(), getPath: () => os.tmpdir() }
+}))
+
 vi.mock('electron/main', () => ({
   app: { getPath: () => os.tmpdir() }
 }))
