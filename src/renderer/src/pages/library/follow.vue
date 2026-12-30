@@ -37,7 +37,8 @@
         :season="selectedSeason"
         :items="collection.items"
         :loading="collection.showSkeleton"
-        :evaluate="evaluate" />
+        :evaluate="evaluate"
+        variant="ogv" />
     </template>
   </LibraryBrowser>
 </template>
