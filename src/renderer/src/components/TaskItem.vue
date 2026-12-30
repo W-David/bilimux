@@ -68,13 +68,10 @@
         <TaskCompleteActions
           v-if="lane === 'complete'"
           :delete-title="isDownload ? '删除下载任务？' : '删除转换任务？'"
-          :delete-description="
-            isDownload
-              ? '默认只移除该分P记录。勾选后才会删除下载的视频文件。'
-              : '默认只移除该任务记录。勾选后才会删除生成的视频文件。'
-          "
+          :delete-description="deleteDescription"
+          :file-option-label="hasOutputFile ? '同时删除视频文件' : ''"
           :can-delete="isDownload || canDeleteConvert"
-          :can-reveal="Boolean(outputTarget)"
+          :can-reveal="hasOutputFile"
           :can-play="isPlayable"
           @delete="handleDelete"
           @reveal="openFileLocation"
@@ -201,14 +198,27 @@ const outputTarget = computed(() => {
   return props.item.task.outputPath || props.item.task.filePath || ''
 })
 
-const isPlayable = computed(() => {
+const hasOutputFile = computed(() => {
+  if (!outputTarget.value) return false
   if (props.item.kind === 'download') {
     return (
       downloadItem.value.status === 'success' ||
-      Boolean(props.item.row.history?.status === 'completed' && props.item.row.history.fileExists && outputTarget.value)
+      Boolean(props.item.row.history?.status === 'completed' && props.item.row.history.fileExists !== false)
     )
   }
-  return props.item.task.status === 'success' || props.item.task.status === 'skipped'
+  return (
+    props.item.task.fileExists !== false &&
+    (props.item.task.status === 'success' || props.item.task.status === 'skipped')
+  )
+})
+
+const isPlayable = computed(() => hasOutputFile.value)
+
+const deleteDescription = computed(() => {
+  if (!hasOutputFile.value) return '将移除该任务记录。'
+  return isDownload.value
+    ? '默认只移除该分P记录。勾选后才会删除下载的视频文件。'
+    : '默认只移除该任务记录。勾选后才会删除生成的视频文件。'
 })
 
 const canDeleteConvert = computed(() => {

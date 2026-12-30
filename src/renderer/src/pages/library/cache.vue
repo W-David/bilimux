@@ -37,7 +37,9 @@
           v-for="item in visibleItems"
           :key="item.id"
           :task="item"
-          @play="playTask(item)" />
+          :busy="busy"
+          @play="playTask(item)"
+          @convert="convertTask(item)" />
       </div>
     </div>
     <button
@@ -63,15 +65,17 @@ import { useLibraryCacheFilter } from '@renderer/composables/useLibraryCacheFilt
 import { useConvertStore } from '@renderer/store/convert'
 import type { ConvertTask } from '@renderer/types/convert'
 import { openLocalPath } from '@renderer/utils/open-file'
-import { convertStatusToCacheFilter, matchesLibraryCacheFilter } from '@shared/library-filter'
+import { convertStatusToCacheFilter, isCacheTaskVisible, matchesLibraryCacheFilter } from '@shared/library-filter'
 import { computed } from 'vue'
 
 const convertStore = useConvertStore()
 const { filter } = useLibraryCacheFilter()
-const items = computed(() => convertStore.entireList)
+const items = computed(() => convertStore.entireList.filter(isCacheTaskVisible))
 const busy = computed(() => convertStore.runStatus === 'scanning' || convertStore.runStatus === 'processing')
 const visibleItems = computed(() =>
-  items.value.filter(item => matchesLibraryCacheFilter(filter.value, convertStatusToCacheFilter(item.status)))
+  items.value.filter(item =>
+    matchesLibraryCacheFilter(filter.value, convertStatusToCacheFilter(item.status, item.fileExists))
+  )
 )
 const showFilter = computed(() => items.value.length > 0 || filter.value !== 'all')
 const emptyCopy = computed(() => (convertStore.hasScanned ? '缓存目录里没有可显示的视频' : '还没有扫描过客户端缓存'))
@@ -82,5 +86,9 @@ const scanAndConvert = (): void => {
 
 const playTask = async (task: ConvertTask): Promise<void> => {
   await openLocalPath(task.outputPath || '')
+}
+
+const convertTask = (task: ConvertTask): void => {
+  void convertStore.start(task.bvid)
 }
 </script>

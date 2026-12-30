@@ -25,4 +25,5 @@ export interface ConvertTask {
   durationMs?: number | null
   fileSize?: number | null
   fileExists?: boolean
+  sourceExists?: boolean
 }

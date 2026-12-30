@@ -8,7 +8,7 @@ export type UnifiedTask =
   | { kind: 'convert'; id: string; sort: number; task: ConvertTask }
 
 const CONVERT_ACTIVE = new Set(['waiting', 'preprocess', 'importing', 'writing'])
-const CONVERT_DONE = new Set(['success', 'fail', 'skipped', 'interrupted', 'missing'])
+const CONVERT_DONE = new Set(['success', 'fail', 'skipped', 'interrupted'])
 
 export function isConvertActive(task: ConvertTask): boolean {
   if (task.status === 'scanned') return false
@@ -35,7 +35,16 @@ export function useUnifiedTasks() {
 
   const convertRows = computed<UnifiedTask[]>(() => {
     return convertStore.entireList
-      .filter(task => task.status !== 'scanned')
+      .filter(task => {
+        if (task.status === 'scanned' || task.status === 'missing') return false
+        if (
+          (task.status === 'success' || task.status === 'skipped') &&
+          (!task.outputPath || task.fileExists === false)
+        ) {
+          return false
+        }
+        return true
+      })
       .map(task => ({
         kind: 'convert' as const,
         id: `cv:${task.id}`,

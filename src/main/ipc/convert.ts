@@ -2,8 +2,8 @@ import type Application from '../Application'
 import { assertAllowedPath, getAllowedUserRoots } from '../utils/allowed-path'
 
 export function registerConvertIpc(app: Application): void {
-  app.ipcManager.mainIpc.handle('convert:run', async () => {
-    return app.composEngine.run()
+  app.ipcManager.mainIpc.handle('convert:run', async (_, bvid?: string) => {
+    return app.composEngine.run(bvid)
   })
 
   app.ipcManager.mainIpc.handle('convert:prescan', async () => {

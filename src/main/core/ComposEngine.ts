@@ -123,7 +123,8 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       }
 
       const rawBVS = await this.generateBVS(cachePath)
-      const [validBVS] = await this.pickupBVS(rawBVS, { silent: true })
+      const validBVS = (await this.pickupBVS(rawBVS, { silent: true }))[0]
+      const validBvidSet = new Set(validBVS.map(bv => bv.bvid).filter(Boolean))
       const finished = this.historyStore.getFinishedBvids()
       const keepBvids: string[] = []
       let inserted = 0
@@ -137,7 +138,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       this.historyStore.removeStaleScanned(keepBvids)
 
       return {
-        pending: this.historyStore.countWaitingConvert(),
+        pending: this.historyStore.countWaitingConvert(validBvidSet),
         inserted,
         cacheOk: true
       }
@@ -156,9 +157,9 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
   }
 
   /**
-   * 转换库中待处理任务（缓存扫描 / 失败 / 中断 / 丢失）
+   * 转换库中待处理任务（缓存扫描 / 失败 / 中断 / 丢失）；传入 bvid 时仅转换该条
    */
-  public async run(): Promise<void> {
+  public async run(targetBvid?: string): Promise<void> {
     if (this.isRunning) {
       logger.warn('已在合成中，忽略重复请求')
       return
@@ -188,7 +189,8 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       }
 
       const pending = this.historyStore.listPendingConvert()
-      const rebuilt = await mapLimit(pending, 4, async item => {
+      const targets = targetBvid ? pending.filter(item => item.bvid === targetBvid) : pending
+      const rebuilt = await mapLimit(targets, 4, async item => {
         if (!item.sourceDir) return null
         return this.getVideoTaskInfo(item.sourceDir)
       })
@@ -198,7 +200,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
 
       if (validBVS.length === 0) {
         this.emit('convert:broke', {
-          reason: '没有待转换的任务，请先缓存扫描'
+          reason: targetBvid ? '原缓存文件已不存在，无法转换' : '没有待转换的任务，请先缓存扫描'
         })
         return
       }

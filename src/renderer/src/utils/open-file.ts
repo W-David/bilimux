@@ -1,3 +1,4 @@
+import { isMissingFileMessage, syncLocalHistory } from '@renderer/composables/useHistorySync'
 import { emitter, mittbus } from '@renderer/ipc'
 
 function notify(message: string, severity: 'error' | 'warn' = 'error'): void {
@@ -12,6 +13,7 @@ export async function openLocalPath(targetPath: string, emptyMessage = '没有�
   try {
     const errMessage = await emitter.invoke('open-path', targetPath)
     if (!errMessage) return
+    if (isMissingFileMessage(errMessage)) void syncLocalHistory({ force: true })
     notify(errMessage, errMessage.includes('已打开') ? 'warn' : 'error')
   } catch (error) {
     notify(error instanceof Error ? error.message : '无法打开这个文件，可能已被删除或损坏')
@@ -26,6 +28,7 @@ export async function revealLocalPath(targetPath: string, emptyMessage = '没有
   try {
     const errMessage = await emitter.invoke('open-folder', targetPath)
     if (!errMessage) return
+    if (isMissingFileMessage(errMessage)) void syncLocalHistory({ force: true })
     notify(errMessage, errMessage.includes('已打开') ? 'warn' : 'error')
   } catch (error) {
     notify(error instanceof Error ? error.message : '无法打开文件所在位置')

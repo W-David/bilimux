@@ -189,3 +189,13 @@ export function calculateDownloadProgress(
   const audioReceived = audio.completed ? audioTotal : Math.min(audioTotal, Math.max(0, audio.received))
   return Math.min(100, Math.round(((videoReceived + audioReceived) / (videoTotal + audioTotal)) * 100))
 }
+
+export function isDownloadRecordMissing(record: {
+  status: string
+  outputPath?: string | null
+  fileExists?: boolean
+}): boolean {
+  if (record.status === 'missing') return true
+  if (record.status === 'completed' && (!record.outputPath || record.fileExists === false)) return true
+  return false
+}

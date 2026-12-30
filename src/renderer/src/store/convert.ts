@@ -17,6 +17,8 @@ const HISTORY_STATUS_MAP: Record<ConvertHistoryRecord['status'], ConvertTask['st
   scanned: 'scanned'
 }
 
+const ACTIVE_CONVERT_STATUS = new Set(['waiting', 'preprocess', 'importing', 'writing'])
+
 let listenersRegistered = false
 // 历史加载版本号：清空历史时递增，阻止清空前的异步加载结果把旧数据写回内存
 let historyVersion = 0
@@ -51,6 +53,7 @@ export const useConvertStore = defineStore('convert', () => {
       durationMs: record.durationMs,
       fileSize: record.fileSize,
       fileExists: record.fileExists,
+      sourceExists: record.sourceExists,
       type: record.type,
       uname: record.uname,
       groupTitle: record.groupTitle,
@@ -107,8 +110,8 @@ export const useConvertStore = defineStore('convert', () => {
     }
   }
 
-  /** 开始一次转换 */
-  const start = async (): Promise<void> => {
+  /** 开始一次转换；传入 bvid 时仅转换该条 */
+  const start = async (bvid?: string): Promise<void> => {
     if (runStatus.value === 'scanning' || runStatus.value === 'processing') return
     tasks.value = new Map()
     successCount.value = 0
@@ -116,7 +119,7 @@ export const useConvertStore = defineStore('convert', () => {
     errorMessage.value = ''
     runStatus.value = 'scanning'
     try {
-      await emitter.invoke('convert:run')
+      await emitter.invoke('convert:run', bvid)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       runStatus.value = 'error'
@@ -142,13 +145,20 @@ export const useConvertStore = defineStore('convert', () => {
       const records = await emitter.invoke('convert:history:list')
       if (version !== historyVersion) return
       history.value = records
-      // 用历史对账信息（文件存在性、状态等）补全保留下来的 live 任务，不替换列表本身
+      // 用历史对账信息（文件存在性、源存在性、状态等）补全非活跃的 live 任务
       const recordMap = new Map(records.map(record => [record.bvid, record]))
-      for (const task of tasks.value.values()) {
-        const record = recordMap.get(task.bvid)
-        if (!record) continue
+      let mutated = false
+      for (const [bvid, task] of Array.from(tasks.value.entries())) {
+        if (ACTIVE_CONVERT_STATUS.has(task.status)) continue
+        const record = recordMap.get(bvid)
+        if (!record) {
+          tasks.value.delete(bvid)
+          mutated = true
+          continue
+        }
         task.outputPath = record.outputPath || task.outputPath || ''
         task.fileExists = record.fileExists
+        task.sourceExists = record.sourceExists
         task.runId = record.runId
         task.startedAt = record.startedAt
         task.completedAt = record.completedAt
@@ -157,6 +167,10 @@ export const useConvertStore = defineStore('convert', () => {
         task.durationMs = record.durationMs
         task.coverUrl = record.coverUrl || task.coverUrl || ''
         task.status = HISTORY_STATUS_MAP[record.status]
+        mutated = true
+      }
+      if (mutated) {
+        tasks.value = new Map(tasks.value)
       }
     } catch (error) {
       logger.warn('加载转换历史失败:', error)
@@ -229,6 +243,7 @@ export const useConvertStore = defineStore('convert', () => {
           progress: 0,
           finished: false,
           message: '',
+          sourceExists: true,
           startedAt: Date.now(),
           updatedAt: Date.now()
         })
@@ -241,6 +256,7 @@ export const useConvertStore = defineStore('convert', () => {
       if (existing) {
         existing.outputPath = outputPath ?? ''
         existing.coverUrl = bv.coverUrl || existing.coverUrl || ''
+        existing.sourceExists = true
         existing.startedAt ??= Date.now()
       } else {
         tasks.value.set(bv.bvid, {
@@ -259,6 +275,7 @@ export const useConvertStore = defineStore('convert', () => {
           progress: 0,
           finished: false,
           message: '',
+          sourceExists: true,
           startedAt: Date.now(),
           updatedAt: Date.now()
         })
@@ -308,6 +325,7 @@ export const useConvertStore = defineStore('convert', () => {
         severity: 'error',
         message: reason
       })
+      void loadHistory()
     })
 
     ipc.on('convert:prescan:done', () => {

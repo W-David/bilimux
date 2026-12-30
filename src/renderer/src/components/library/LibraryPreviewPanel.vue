@@ -329,8 +329,7 @@ const isOgvActive = (item: CollectionMedia): boolean => {
 }
 
 const isPartDownloaded = (bvid: string, cid: number): boolean => {
-  const state = downloadStore.getItem(bvid, cid)
-  return state.status === 'success' && Boolean(state.outputPath)
+  return downloadStore.isCidDownloaded(bvid, cid)
 }
 
 const playPathOf = (item: CollectionMedia): string => {

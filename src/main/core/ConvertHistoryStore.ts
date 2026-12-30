@@ -3,6 +3,7 @@ import { app } from 'electron/main'
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { VIDEO_INFO_FILE_NAME } from '../config/constants'
 import { checkFilesExist } from '../utils'
 
 type HistoryRow = {
@@ -36,8 +37,7 @@ type EndArgs = {
 export default class ConvertHistoryStore {
   private db: DatabaseSync
 
-  constructor() {
-    const dbPath = path.join(app.getPath('userData'), 'converts.db')
+  constructor(dbPath = path.join(app.getPath('userData'), 'converts.db')) {
     this.db = new DatabaseSync(dbPath)
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS convert_history (
@@ -69,6 +69,23 @@ export default class ConvertHistoryStore {
       this.db.exec(`ALTER TABLE convert_history ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''`)
     }
     this.reconcile()
+  }
+
+  public close(): void {
+    this.db.close()
+  }
+
+  private sourceMarkerPath(sourceDir: string): string {
+    return sourceDir ? path.join(sourceDir, VIDEO_INFO_FILE_NAME) : ''
+  }
+
+  private async safeStatSize(filePath: string, fallback: number): Promise<number> {
+    try {
+      const stat = await fs.promises.stat(filePath)
+      return stat.size
+    } catch {
+      return fallback
+    }
   }
 
   /**
@@ -163,8 +180,70 @@ export default class ConvertHistoryStore {
       )
       .all() as unknown as (HistoryRow & { id: number })[]
 
-    const existence = await checkFilesExist(rows.map(row => row.output_path).filter((p): p is string => Boolean(p)))
-    return rows.map(row => this.toRecord(row, existence))
+    const checkPaths: string[] = []
+    for (const row of rows) {
+      if (row.output_path) checkPaths.push(row.output_path)
+      const marker = this.sourceMarkerPath(row.source_dir)
+      if (marker) checkPaths.push(marker)
+    }
+
+    const existence = await checkFilesExist(checkPaths)
+    const now = Date.now()
+    const toMissing: number[] = []
+    const toCompleted: Array<{ id: number; fileSize: number }> = []
+    const records: ConvertHistoryRecord[] = []
+
+    for (const row of rows) {
+      const outputExists = row.output_path ? (existence.get(row.output_path) ?? false) : false
+      const marker = this.sourceMarkerPath(row.source_dir)
+      const sourceExists = marker ? (existence.get(marker) ?? false) : false
+
+      if ((row.status === 'completed' || row.status === 'skipped') && !outputExists) {
+        toMissing.push(row.id)
+        records.push({
+          ...this.toRecord(row, outputExists, sourceExists),
+          status: 'missing',
+          fileExists: false,
+          updatedAt: now
+        })
+      } else if (row.status === 'missing' && outputExists) {
+        const fileSize = row.file_size > 0 ? row.file_size : await this.safeStatSize(row.output_path ?? '', 0)
+        toCompleted.push({ id: row.id, fileSize })
+        records.push({
+          ...this.toRecord(row, outputExists, sourceExists),
+          status: 'completed',
+          fileSize,
+          fileExists: true,
+          updatedAt: now
+        })
+      } else {
+        records.push(this.toRecord(row, row.output_path ? outputExists : undefined, sourceExists))
+      }
+    }
+
+    if (toMissing.length > 0 || toCompleted.length > 0) {
+      const markMissingStmt = this.db.prepare(
+        `UPDATE convert_history SET status = 'missing', updated_at = ? WHERE rowid = ?`
+      )
+      const markCompletedStmt = this.db.prepare(
+        `UPDATE convert_history SET status = 'completed', file_size = ?, updated_at = ? WHERE rowid = ?`
+      )
+      this.db.exec('BEGIN')
+      try {
+        for (const id of toMissing) {
+          markMissingStmt.run(now, id)
+        }
+        for (const item of toCompleted) {
+          markCompletedStmt.run(item.fileSize, now, item.id)
+        }
+        this.db.exec('COMMIT')
+      } catch (error) {
+        this.db.exec('ROLLBACK')
+        throw error
+      }
+    }
+
+    return records
   }
 
   /**
@@ -182,7 +261,7 @@ export default class ConvertHistoryStore {
   }
 
   /**
-   * 缓存扫描入库：新行写成 scanned；已是 scanned 的更新目录信息；完成/失败等不改状态
+   * 缓存扫描入库：新行写成 scanned；scanned/missing/failed/interrupted 更新目录与元数据，但不改原状态
    */
   public markScanned(bv: VideoTaskInfo, runSeq = 0): boolean {
     const now = Date.now()
@@ -200,7 +279,7 @@ export default class ConvertHistoryStore {
            source_dir = excluded.source_dir,
            cover_url = excluded.cover_url,
            updated_at = excluded.updated_at
-         WHERE convert_history.status = 'scanned'`
+         WHERE convert_history.status IN ('scanned', 'missing', 'failed', 'interrupted')`
       )
       .run(runSeq, bv.bvid, bv.type, bv.title, bv.uname, bv.groupTitle, bv.fileInfo.dirPath, bv.coverUrl || '', now)
     return result.changes > 0
@@ -227,11 +306,17 @@ export default class ConvertHistoryStore {
       .all() as unknown as { bvid: string; sourceDir: string; status: ConvertHistoryStatus }[]
   }
 
-  public countWaitingConvert(): number {
-    const row = this.db
-      .prepare(`SELECT COUNT(*) AS count FROM convert_history WHERE status IN ('scanned', 'missing')`)
-      .get() as { count: number }
-    return row.count
+  public countWaitingConvert(validSourceBvids?: Set<string>): number {
+    const rows = this.db
+      .prepare(`SELECT bvid, source_dir FROM convert_history WHERE status IN ('scanned', 'missing')`)
+      .all() as unknown as { bvid: string; source_dir: string }[]
+    if (validSourceBvids) {
+      return rows.filter(row => validSourceBvids.has(row.bvid)).length
+    }
+    return rows.filter(row => {
+      const marker = this.sourceMarkerPath(row.source_dir)
+      return Boolean(marker) && fs.existsSync(marker)
+    }).length
   }
 
   public getOutputPath(bvid: string): string | null {
@@ -258,7 +343,8 @@ export default class ConvertHistoryStore {
   }
 
   /**
-   * 对账：残留的 processing 标记为 interrupted；completed 产物丢失标记为 missing
+   * 对账：残留的 processing 标记为 interrupted；
+   * completed/skipped 产物丢失标记为 missing；missing 产物找回恢复为 completed
    */
   public reconcile(): void {
     const now = Date.now()
@@ -270,29 +356,60 @@ export default class ConvertHistoryStore {
       .run(now, now)
 
     const rows = this.db
-      .prepare(`SELECT rowid AS id, output_path FROM convert_history WHERE status IN ('completed', 'skipped')`)
-      .all() as unknown as Pick<HistoryRow & { id: number }, 'id' | 'output_path'>[]
+      .prepare(
+        `SELECT rowid AS id, output_path, file_size, status FROM convert_history
+         WHERE status IN ('completed', 'skipped', 'missing')`
+      )
+      .all() as unknown as Pick<HistoryRow & { id: number }, 'id' | 'output_path' | 'file_size' | 'status'>[]
+
+    const toMissing: number[] = []
+    const toCompleted: Array<{ id: number; fileSize: number }> = []
 
     for (const row of rows) {
       const exists = row.output_path ? fs.existsSync(row.output_path) : false
-      if (!exists) {
-        this.db
-          .prepare(`UPDATE convert_history SET status = 'missing', updated_at = ? WHERE rowid = ?`)
-          .run(now, row.id)
+      if ((row.status === 'completed' || row.status === 'skipped') && !exists) {
+        toMissing.push(row.id)
+      } else if (row.status === 'missing' && exists) {
+        let nextSize = row.file_size
+        if (nextSize <= 0 && row.output_path) {
+          try {
+            nextSize = fs.statSync(row.output_path).size
+          } catch {
+            nextSize = 0
+          }
+        }
+        toCompleted.push({ id: row.id, fileSize: nextSize })
+      }
+    }
+
+    if (toMissing.length > 0 || toCompleted.length > 0) {
+      const markMissingStmt = this.db.prepare(
+        `UPDATE convert_history SET status = 'missing', updated_at = ? WHERE rowid = ?`
+      )
+      const markCompletedStmt = this.db.prepare(
+        `UPDATE convert_history SET status = 'completed', file_size = ?, updated_at = ? WHERE rowid = ?`
+      )
+      this.db.exec('BEGIN')
+      try {
+        for (const id of toMissing) {
+          markMissingStmt.run(now, id)
+        }
+        for (const item of toCompleted) {
+          markCompletedStmt.run(item.fileSize, now, item.id)
+        }
+        this.db.exec('COMMIT')
+      } catch (error) {
+        this.db.exec('ROLLBACK')
+        throw error
       }
     }
   }
 
-  private toRecord(row: HistoryRow & { id: number }, existence: Map<string, boolean>): ConvertHistoryRecord {
-    let fileExists: boolean | undefined
-    let status = row.status
-    if (row.output_path) {
-      fileExists = existence.get(row.output_path) ?? false
-      if ((status === 'completed' || status === 'skipped') && !fileExists) {
-        status = 'missing'
-      }
-    }
-
+  private toRecord(
+    row: HistoryRow & { id: number },
+    fileExists: boolean | undefined,
+    sourceExists: boolean
+  ): ConvertHistoryRecord {
     return {
       id: row.id,
       runId: row.run_id,
@@ -306,13 +423,14 @@ export default class ConvertHistoryStore {
       coverUrl: row.cover_url || '',
       outputPath: row.output_path,
       fileSize: row.file_size,
-      status,
+      status: row.status,
       errorMessage: row.error_message,
       durationMs: row.duration_ms,
       startedAt: row.started_at,
       completedAt: row.completed_at,
       updatedAt: row.updated_at,
-      fileExists
+      fileExists,
+      sourceExists
     }
   }
 }
