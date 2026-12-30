@@ -456,11 +456,6 @@ export const useDownloadStore = defineStore('download', () => {
     return request
   }
 
-  /** 同步读取已缓存的清晰度列表；未命中返回 undefined */
-  function peekQualities(query: DownloadQualitiesQuery): DownloadQn[] | undefined {
-    return qualitiesByKey[qualitiesCacheKey(query)]
-  }
-
   async function loadPages(bvid: string): Promise<BiliVideoPage[]> {
     const cached = pagesByBvid[bvid]
     if (cached?.length) return cached
@@ -539,7 +534,6 @@ export const useDownloadStore = defineStore('download', () => {
     getItem,
     loadPages,
     loadQualities,
-    peekQualities,
     pagesByBvid,
     pagesLoading,
     loadHistory,

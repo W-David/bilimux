@@ -274,62 +274,27 @@ export function episodeToResource(
   }
 }
 
-const MAX_VIDEO_DETAIL_CACHE = 100
-const videoDetailCache = new Map<string, VideoViewDetail>()
-const videoDetailInflight = new Map<string, Promise<VideoViewDetail>>()
-
-/**
- * 同步读取已缓存的稿件详情；没有缓存时返回 undefined
- */
-export function peekVideoDetail(bvid: string): VideoViewDetail | undefined {
-  return videoDetailCache.get(bvid)
-}
-
-/**
- * 稿件详情带会话内缓存与并发去重，避免反复选中同一视频时重复请求并闪骨架
- */
-export function fetchVideoDetail(bvid: string): Promise<VideoViewDetail> {
-  const cached = videoDetailCache.get(bvid)
-  if (cached) return Promise.resolve(cached)
-
-  const inflight = videoDetailInflight.get(bvid)
-  if (inflight) return inflight
-
-  const request = getVideoView(bvid)
-    .then(res => {
-      if (res.code !== 0 || !res.data) {
-        throw new Error(res.message || '获取视频详情失败')
-      }
-      const data = res.data
-      const descV2 = (data.desc_v2 ?? [])
-        .map(item => item.raw_text?.trim() ?? '')
-        .filter(Boolean)
-        .join('\n')
-      const detail: VideoViewDetail = {
-        bvid: data.bvid,
-        title: data.title,
-        cover: data.pic,
-        desc: data.desc?.trim() || descV2,
-        pubdate: data.pubdate,
-        duration: data.duration,
-        owner: {
-          mid: data.owner.mid,
-          name: data.owner.name,
-          face: data.owner.face
-        }
-      }
-      videoDetailCache.set(bvid, detail)
-      while (videoDetailCache.size > MAX_VIDEO_DETAIL_CACHE) {
-        const oldest = videoDetailCache.keys().next().value
-        if (oldest === undefined) break
-        videoDetailCache.delete(oldest)
-      }
-      return detail
-    })
-    .finally(() => {
-      videoDetailInflight.delete(bvid)
-    })
-
-  videoDetailInflight.set(bvid, request)
-  return request
+export async function fetchVideoDetail(bvid: string): Promise<VideoViewDetail> {
+  const res = await getVideoView(bvid)
+  if (res.code !== 0 || !res.data) {
+    throw new Error(res.message || '获取视频详情失败')
+  }
+  const data = res.data
+  const descV2 = (data.desc_v2 ?? [])
+    .map(item => item.raw_text?.trim() ?? '')
+    .filter(Boolean)
+    .join('\n')
+  return {
+    bvid: data.bvid,
+    title: data.title,
+    cover: data.pic,
+    desc: data.desc?.trim() || descV2,
+    pubdate: data.pubdate,
+    duration: data.duration,
+    owner: {
+      mid: data.owner.mid,
+      name: data.owner.name,
+      face: data.owner.face
+    }
+  }
 }

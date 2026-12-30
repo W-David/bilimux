@@ -172,7 +172,7 @@
         v-else
         class="flex w-full items-center gap-2">
         <Skeleton
-          v-if="showFooterDownload && showQualitiesSkeleton"
+          v-if="showFooterDownload && qualitiesLoading"
           class="h-7 w-30 shrink-0 rounded-lg" />
         <Select
           v-else-if="showFooterDownload"
@@ -230,7 +230,7 @@ import BiliImage from '@renderer/components/BiliImage.vue'
 import ProgressCapsule from '@renderer/components/ProgressCapsule.vue'
 import { mittbus } from '@renderer/ipc'
 import { openLocalPath } from '@renderer/utils/open-file'
-import { fetchVideoDetail, peekVideoDetail } from '@renderer/services/library'
+import { fetchVideoDetail } from '@renderer/services/library'
 import { useDownloadStore } from '@renderer/store/download'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { formatDate } from '@renderer/utils/media'
@@ -241,10 +241,8 @@ import {
   pickPreferredDownloadQn,
   type DownloadQn
 } from '@shared/download'
-import type { BangumiFollowItem, BiliVideoPage, CollectionMedia, VideoViewDetail } from '@shared/types'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-
-const QUALITIES_SKELETON_MS = 150
+import type { BangumiFollowItem, BiliVideoPage, CollectionMedia } from '@shared/types'
+import { computed, ref, watch } from 'vue'
 
 type EpisodeRow = {
   key: string
@@ -283,8 +281,6 @@ const selectedKeys = ref<string[]>([])
 const selectedQn = ref<DownloadQn>(clampDownloadQn(preferenceStore.preference['download-config'].qn))
 const availableQns = ref<DownloadQn[]>([])
 const qualitiesLoading = ref(false)
-const showQualitiesSkeleton = ref(false)
-let qualitiesSkeletonTimer: ReturnType<typeof setTimeout> | null = null
 let loadSeq = 0
 
 const isSeason = computed(() => Boolean(props.season))
@@ -318,7 +314,7 @@ const isMultiPart = computed(() => {
   return (Number(video.value?.page) || 0) > 1
 })
 const showEpisodes = computed(() => isSeason.value || Boolean(video.value))
-const introLoading = computed(() => (isSeason.value ? props.loading : detailLoading.value && !intro.value))
+const introLoading = computed(() => (isSeason.value ? props.loading : detailLoading.value))
 const episodesLoading = computed(() => (isSeason.value ? props.loading : pagesLoading.value))
 const episodeSkeletonCount = computed(() => {
   if (isSeason.value) return 6
@@ -468,40 +464,11 @@ const applyQualities = (qns: DownloadQn[]): void => {
   selectedQn.value = pickPreferredDownloadQn(availableQns.value, preferredQn.value)
 }
 
-function clearQualitiesSkeletonTimer(): void {
-  if (!qualitiesSkeletonTimer) return
-  clearTimeout(qualitiesSkeletonTimer)
-  qualitiesSkeletonTimer = null
-}
-
-function startQualitiesLoading(): void {
-  qualitiesLoading.value = true
-  showQualitiesSkeleton.value = false
-  clearQualitiesSkeletonTimer()
-  qualitiesSkeletonTimer = setTimeout(() => {
-    qualitiesSkeletonTimer = null
-    if (qualitiesLoading.value) showQualitiesSkeleton.value = true
-  }, QUALITIES_SKELETON_MS)
-}
-
-function stopQualitiesLoading(): void {
-  qualitiesLoading.value = false
-  showQualitiesSkeleton.value = false
-  clearQualitiesSkeletonTimer()
-}
-
 const loadQualitiesFor = async (
   seq: number,
   query: { bvid: string; cid: number; kind?: 'ugc' | 'ogv'; epId?: number }
 ): Promise<void> => {
-  if (seq !== loadSeq) return
-  const cached = downloadStore.peekQualities(query)
-  if (cached?.length) {
-    applyQualities(cached)
-    stopQualitiesLoading()
-    return
-  }
-  startQualitiesLoading()
+  qualitiesLoading.value = true
   try {
     const qns = await downloadStore.loadQualities(query)
     if (seq !== loadSeq) return
@@ -510,7 +477,7 @@ const loadQualitiesFor = async (
     if (seq !== loadSeq) return
     applyQualities([])
   } finally {
-    if (seq === loadSeq) stopQualitiesLoading()
+    if (seq === loadSeq) qualitiesLoading.value = false
   }
 }
 
@@ -615,81 +582,51 @@ const playEpisode = async (key: string): Promise<void> => {
 watch(
   () => props.payload?.video.bvid ?? props.season?.seasonId ?? '',
   () => {
-    stopQualitiesLoading()
     availableQns.value = []
+    qualitiesLoading.value = Boolean(props.payload || props.season)
   }
 )
 
-const applyDetail = (detail: VideoViewDetail): void => {
-  introOverride.value = detail.desc
-  ownerOverride.value = detail.owner.name
-  dateOverride.value = detail.pubdate
-}
-
-const loadUgcDetail = async (seq: number, bvid: string): Promise<void> => {
-  try {
-    const detail = await fetchVideoDetail(bvid)
-    if (seq !== loadSeq) return
-    applyDetail(detail)
-  } catch {
-    // 收藏列表里的 intro / upper / pubtime 仍可兜底显示
-  } finally {
-    if (seq === loadSeq) detailLoading.value = false
-  }
-}
-
-const loadUgcPages = async (seq: number, bvid: string): Promise<void> => {
-  try {
-    const list = await downloadStore.loadPages(bvid)
-    if (seq !== loadSeq) return
-    const cid = list[0]?.cid
-    if (cid) {
-      void loadQualitiesFor(seq, { bvid, cid, kind: 'ugc' })
-    } else {
-      applyQualities([])
-      stopQualitiesLoading()
-    }
-  } catch (error) {
-    if (seq !== loadSeq) return
-    applyQualities([])
-    stopQualitiesLoading()
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
-  }
-}
-
 watch(
   () => props.payload,
-  payload => {
+  async payload => {
     const seq = ++loadSeq
     introOverride.value = ''
     ownerOverride.value = ''
     dateOverride.value = 0
     selectedCids.value = []
-    if (!payload || payload.kind !== 'ugc') {
-      detailLoading.value = false
-      return
-    }
+    if (!payload || payload.kind !== 'ugc') return
 
-    const bvid = payload.video.bvid
-    const cachedDetail = peekVideoDetail(bvid)
-    if (cachedDetail) {
-      applyDetail(cachedDetail)
-      detailLoading.value = false
-    } else {
-      detailLoading.value = true
-      void loadUgcDetail(seq, bvid)
+    try {
+      const list = await downloadStore.loadPages(payload.video.bvid)
+      if (seq !== loadSeq) return
+      const cid = list[0]?.cid
+      if (cid) {
+        void loadQualitiesFor(seq, { bvid: payload.video.bvid, cid, kind: 'ugc' })
+      } else {
+        applyQualities([])
+        qualitiesLoading.value = false
+      }
+    } catch (error) {
+      if (seq !== loadSeq) return
+      applyQualities([])
+      qualitiesLoading.value = false
+      mittbus.emit('toast:add', {
+        severity: 'error',
+        message: error instanceof Error ? error.message : String(error)
+      })
     }
-
-    const cachedPages = downloadStore.pagesByBvid[bvid]
-    const firstCid = cachedPages?.[0]?.cid
-    if (cachedPages?.length && firstCid) {
-      // 分集列表已缓存：直接走清晰度缓存命中路径
-      void loadQualitiesFor(seq, { bvid, cid: firstCid, kind: 'ugc' })
-    } else {
-      void loadUgcPages(seq, bvid)
+    detailLoading.value = true
+    try {
+      const detail = await fetchVideoDetail(payload.video.bvid)
+      if (seq !== loadSeq) return
+      introOverride.value = detail.desc
+      ownerOverride.value = detail.owner.name || ownerOverride.value
+      dateOverride.value = detail.pubdate
+    } catch {
+      // 收藏列表里的 intro 仍可兜底显示
+    } finally {
+      if (seq === loadSeq) detailLoading.value = false
     }
   }
 )
@@ -720,6 +657,4 @@ watch(
     selectedKeys.value = []
   }
 )
-
-onBeforeUnmount(clearQualitiesSkeletonTimer)
 </script>
