@@ -119,6 +119,7 @@ MP4Box：`getEngineBinPath()`，dev 用 `extra/<platform>/`，prod 用 app resou
 
 - electron-store：`user-info`、`convert-config`、`download-config`、`open-at-login`、`auto-hide-window`、`bind-close-to-hide`、`log-level`。没有收藏夹缓存（`favorites-data` 已删）。
 - sqlite：`userData/downloads.db`、`userData/converts.db`。
+- 图片缓存：`userData/image-cache/`（`ImageCache`，150MB LRU，经 `bilimux-img://` 自定义协议代理远端白名单封面与本地缓存目录封面，`image-cache:stats/clear` IPC 供常规设置查看/清理）。
 - Cookie：`userData/cookies.json`（got jar，0600）。refresh_token：`userData/refresh-token`。
 - 下载产物路径：`src/shared/output-path.ts`（多 P / 番剧分目录，单 P 不建子目录）；文件名经 `sanitizeFileName`。
 

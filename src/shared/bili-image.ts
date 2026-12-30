@@ -56,3 +56,34 @@ export function formatBiliImage(url?: string, preset: BiliImagePreset = 'raw'): 
 
   return parsed.toString()
 }
+
+export const BILI_IMG_PROTOCOL = 'bilimux-img'
+
+const BILI_IMAGE_HOST_RE = /(^|\.)(hdslb|biliimg|bilibili)\.com$/i
+
+export function isBiliImageHost(hostname: string): boolean {
+  return BILI_IMAGE_HOST_RE.test(hostname)
+}
+
+export function toCachedRemoteImageUrl(url?: string, preset: BiliImagePreset = 'raw'): string {
+  const formatted = formatBiliImage(url, preset)
+  if (!formatted) return ''
+
+  let parsed: URL
+  try {
+    parsed = new URL(formatted)
+  } catch {
+    return formatted
+  }
+
+  if (parsed.protocol === 'https:' && isBiliImageHost(parsed.hostname)) {
+    return `${BILI_IMG_PROTOCOL}://remote?u=${encodeURIComponent(formatted)}`
+  }
+  return formatted
+}
+
+export function toLocalImageUrl(localPath?: string): string {
+  const trimmed = localPath?.trim() ?? ''
+  if (!trimmed) return ''
+  return `${BILI_IMG_PROTOCOL}://local?p=${encodeURIComponent(trimmed)}`
+}

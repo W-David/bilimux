@@ -7,6 +7,7 @@
     <div class="relative aspect-video overflow-hidden bg-gray-900 rounded-lg">
       <BiliImage
         :src="cover"
+        :local-path="task.coverPath"
         preset="card"
         :eager="eager">
         <template #fallback>

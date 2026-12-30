@@ -11,6 +11,7 @@ import type {
   DownloadHistoryRecord,
   DownloadTaskKey,
   DownloadVideoTask,
+  ImageCacheStats,
   UserStore
 } from '../types'
 
@@ -28,6 +29,8 @@ type IpcMainHandleEvents = {
   'open-folder': (path: string) => string
   'open-log-file': () => string
   'clear-log-file': () => boolean
+  'image-cache:stats': () => ImageCacheStats
+  'image-cache:clear': () => void
   'convert:run': (bvid?: string) => void
   'convert:prescan': () => ConvertPrescanResult
   'check-for-update': () => UpdateCheckResult | null

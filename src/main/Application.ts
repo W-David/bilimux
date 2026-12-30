@@ -10,6 +10,7 @@ import ConvertHistoryStore from './core/ConvertHistoryStore'
 import DownloadHistoryStore from './core/DownloadHistoryStore'
 import DownloadManager from './core/DownloadManager'
 import HttpClient from './core/HttpClient'
+import ImageCache from './core/ImageCache'
 import IPCManager from './core/IPCManager'
 import logger from './core/Logger'
 import ProcessQueue from './core/ProcessQueue'
@@ -26,6 +27,7 @@ export default class Application {
   composEngine: ComposEngine
   updateManager: UpdateManager
   httpClient: HttpClient
+  imageCache: ImageCache
   cookieSession: CookieSession
   processQueue: ProcessQueue<ConvertTaskResult>
   convertHistoryStore: ConvertHistoryStore
@@ -44,6 +46,7 @@ export default class Application {
     this.ipcManager = new IPCManager()
 
     this.httpClient = new HttpClient()
+    this.imageCache = new ImageCache(this.configManager)
     this.cookieSession = new CookieSession(this.httpClient)
 
     this.downloadHistoryStore = new DownloadHistoryStore()
@@ -74,6 +77,13 @@ export default class Application {
     registerIpcHandlers(this)
 
     logger.info('Application 启动完成')
+  }
+
+  /**
+   * 注册自定义协议处理器（须在打开主窗口之前调用）
+   */
+  public registerProtocols(): void {
+    this.imageCache.registerProtocol()
   }
 
   /**

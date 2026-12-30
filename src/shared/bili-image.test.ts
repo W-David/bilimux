@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatBiliImage, normalizeCoverUrl } from './bili-image'
+import {
+  BILI_IMG_PROTOCOL,
+  formatBiliImage,
+  normalizeCoverUrl,
+  toCachedRemoteImageUrl,
+  toLocalImageUrl
+} from './bili-image'
 
 describe('normalizeCoverUrl', () => {
   it('handles empty, whitespace, protocol-relative, http and https URLs', () => {
@@ -67,5 +73,32 @@ describe('formatBiliImage', () => {
       'https://example.com/bfs/archive/abc.jpg'
     )
     expect(formatBiliImage('not-a-valid-url', 'card')).toBe('not-a-valid-url')
+  })
+})
+
+describe('toCachedRemoteImageUrl', () => {
+  it('wraps Bilibili CDN image URLs into bilimux-img://remote with preset formatting', () => {
+    const formatted = 'https://i0.hdslb.com/bfs/archive/abc.jpg@672w.webp'
+    expect(toCachedRemoteImageUrl('http://i1.hdslb.com/bfs/archive/abc.jpg', 'card')).toBe(
+      `${BILI_IMG_PROTOCOL}://remote?u=${encodeURIComponent(formatted)}`
+    )
+    const raw = 'https://i2.hdslb.com/bfs/archive/abc.jpg'
+    expect(toCachedRemoteImageUrl(raw, 'raw')).toBe(`${BILI_IMG_PROTOCOL}://remote?u=${encodeURIComponent(raw)}`)
+  })
+
+  it('passes through empty, non-Bilibili, and invalid URLs untouched', () => {
+    expect(toCachedRemoteImageUrl('')).toBe('')
+    expect(toCachedRemoteImageUrl('https://example.com/a.jpg', 'card')).toBe('https://example.com/a.jpg')
+    expect(toCachedRemoteImageUrl('not-a-url', 'card')).toBe('not-a-url')
+  })
+})
+
+describe('toLocalImageUrl', () => {
+  it('encodes local paths and returns empty string for blank inputs', () => {
+    expect(toLocalImageUrl()).toBe('')
+    expect(toLocalImageUrl('   ')).toBe('')
+    expect(toLocalImageUrl('/Users/a/缓存 目录/group.jpg')).toBe(
+      `${BILI_IMG_PROTOCOL}://local?p=${encodeURIComponent('/Users/a/缓存 目录/group.jpg')}`
+    )
   })
 })

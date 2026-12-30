@@ -223,6 +223,13 @@ type ConvertHistoryRecord = {
   fileExists?: boolean
   /** 查询时对源缓存目录（videoInfo.json）做的存在性校验结果 */
   sourceExists?: boolean
+  /** 本地缓存目录内的封面路径（仅在文件存在时填充） */
+  coverPath?: string
+}
+
+type ImageCacheStats = {
+  files: number
+  bytes: number
 }
 
 // 下载事件映射
@@ -438,6 +445,7 @@ export type {
   FavoriteResource,
   FavoriteUpper,
   FileInfo,
+  ImageCacheStats,
   Page,
   Pages,
   ProcessItemProgressArgs,
