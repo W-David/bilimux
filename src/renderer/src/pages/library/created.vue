@@ -16,7 +16,7 @@
     </template>
 
     <LibraryGridSkeleton
-      v-if="collection.loading && !collection.items.length"
+      v-if="collection.showSkeleton && !collection.items.length"
       variant="video"
       :count="6" />
     <div
