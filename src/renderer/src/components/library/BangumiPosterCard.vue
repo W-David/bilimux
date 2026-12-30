@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="flex w-full cursor-pointer flex-col gap-2 p-1.5 text-left"
+    class="cv-poster-card flex w-full cursor-pointer flex-col gap-2 p-1.5 text-left"
     @click="emit('select', item)">
     <div
       class="relative aspect-2/3 overflow-hidden rounded-lg bg-gray-900"

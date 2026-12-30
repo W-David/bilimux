@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
+    class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
     :class="actionable ? 'cursor-pointer hover:bg-white/4' : 'cursor-default'"
     @click="onClick">
     <div class="relative aspect-video overflow-hidden bg-gray-900 rounded-lg">

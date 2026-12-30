@@ -71,6 +71,6 @@ const hasRail = computed(() => typeof slots.rail === 'function')
 const onGridScroll = (): void => {
   const el = gridRoot.value
   if (!el) return
-  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) emit('gridEnd')
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 520) emit('gridEnd')
 }
 </script>

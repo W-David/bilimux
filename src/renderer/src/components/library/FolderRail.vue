@@ -68,6 +68,6 @@ const rootRef = ref<HTMLElement | null>(null)
 const onScroll = (): void => {
   const el = rootRef.value
   if (!el) return
-  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) emit('load-more')
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 240) emit('load-more')
 }
 </script>

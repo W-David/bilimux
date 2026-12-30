@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="flex w-full cursor-pointer flex-col gap-2 p-2 text-left rounded-lg"
+    class="cv-video-card flex w-full cursor-pointer flex-col gap-2 p-2 text-left rounded-lg"
     @click="emit('select')">
     <div
       class="relative aspect-video overflow-hidden rounded-lg bg-gray-900"
