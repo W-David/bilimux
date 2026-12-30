@@ -2,18 +2,52 @@
 import LoginDialog from '@renderer/components/LoginDialog.vue'
 import Update from '@renderer/components/Update.vue'
 import UserProfileDialog from '@renderer/components/UserProfileDialog.vue'
-import { useConvertStore } from '@renderer/store/convert'
-import { useDownloadStore } from '@renderer/store/download'
-import { onMounted } from 'vue'
+import { syncLocalHistory } from '@renderer/composables/useHistorySync'
+import { onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import Headbar from './headbar/index.vue'
 import Sidebar from './sidebar/index.vue'
 
-const downloadStore = useDownloadStore()
-const convertStore = useConvertStore()
+const SYNC_ROUTE_NAMES = new Set([
+  'tasks-all',
+  'tasks-active',
+  'tasks-complete',
+  'library-cache',
+  'library-created',
+  'library-bangumi',
+  'library-cinema'
+])
+
+const route = useRoute()
+
+const onFocus = (): void => {
+  void syncLocalHistory()
+}
+
+const onVisibilityChange = (): void => {
+  if (document.visibilityState === 'visible') {
+    void syncLocalHistory()
+  }
+}
+
+watch(
+  () => route.name,
+  name => {
+    if (typeof name === 'string' && SYNC_ROUTE_NAMES.has(name)) {
+      void syncLocalHistory()
+    }
+  }
+)
 
 onMounted(() => {
-  void downloadStore.loadHistory()
-  void convertStore.loadHistory()
+  void syncLocalHistory({ force: true })
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('focus', onFocus)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
 
