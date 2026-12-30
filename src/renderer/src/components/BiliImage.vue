@@ -10,6 +10,16 @@
         <TvIcon class="size-6" />
       </slot>
     </div>
+    <!-- 换图期间保留上一张已显示的图作为底层，避免新图加载时出现透明空窗 -->
+    <img
+      v-if="previousSrc"
+      :src="previousSrc"
+      referrerpolicy="no-referrer"
+      decoding="async"
+      class="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      :class="imgClass"
+      alt=""
+      aria-hidden="true" />
     <img
       v-if="showPlaceholder"
       :src="placeholderSrc"
@@ -42,7 +52,9 @@
 import { Tv as TvIcon } from '@lucide/vue'
 import { isImageUrlLoaded, markImageUrlLoaded } from '@renderer/utils/image-cache'
 import { toCachedRemoteImageUrl, toLocalImageUrl, type BiliImagePreset } from '@renderer/utils/media'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+
+const PREVIOUS_FADE_MS = 220
 
 const props = withDefaults(
   defineProps<{
@@ -71,6 +83,11 @@ const loaded = ref(false)
 const instant = ref(false)
 const placeholderReady = ref(false)
 const imgRef = ref<HTMLImageElement | null>(null)
+/** 上一张已成功显示的图，作为换图期间可见的底层 */
+const previousSrc = ref('')
+/** 当前已成功显示（或已就绪）的 activeSrc */
+const shownSrc = ref('')
+let previousTimer: ReturnType<typeof setTimeout> | null = null
 
 const candidates = computed<string[]>(() => {
   const list: string[] = []
@@ -93,36 +110,91 @@ const placeholderSrc = computed(() =>
     ? toCachedRemoteImageUrl(props.src, props.placeholderPreset)
     : ''
 )
-const showPlaceholder = computed(() => Boolean(placeholderSrc.value) && !loaded.value && !failed.value)
-const showShimmer = computed(
-  () => Boolean(activeSrc.value) && !loaded.value && !failed.value && !placeholderReady.value
+const showPlaceholder = computed(
+  () => Boolean(placeholderSrc.value) && !loaded.value && !failed.value && !previousSrc.value
 )
+const showShimmer = computed(
+  () => Boolean(activeSrc.value) && !loaded.value && !failed.value && !placeholderReady.value && !previousSrc.value
+)
+
+function clearPreviousTimer(): void {
+  if (!previousTimer) return
+  clearTimeout(previousTimer)
+  previousTimer = null
+}
+
+function releasePrevious(delay: number): void {
+  clearPreviousTimer()
+  if (!previousSrc.value) return
+  if (delay <= 0) {
+    previousSrc.value = ''
+    return
+  }
+  previousTimer = setTimeout(() => {
+    previousTimer = null
+    previousSrc.value = ''
+  }, delay)
+}
 
 watch(
   [candidates, placeholderSrc],
   () => {
+    clearPreviousTimer()
+    const list = candidates.value
+    const first = list[0] ?? ''
+
+    // 地址被清空：直接回到占位态，不保留旧图
+    if (!first) {
+      previousSrc.value = ''
+      shownSrc.value = ''
+      candidateIndex.value = 0
+      failed.value = false
+      loaded.value = false
+      instant.value = false
+      placeholderReady.value = false
+      return
+    }
+
+    // 换源前先把上一张成功显示的图固定为底层
+    if (shownSrc.value && shownSrc.value !== first) {
+      previousSrc.value = shownSrc.value
+    }
+
     candidateIndex.value = 0
     failed.value = false
-    const first = candidates.value[0] ?? ''
     const cached = isImageUrlLoaded(first)
     loaded.value = cached
     instant.value = cached
     placeholderReady.value = isImageUrlLoaded(placeholderSrc.value)
     void nextTick(() => {
+      if (activeSrc.value !== first) return
       const el = imgRef.value
-      if (!loaded.value && activeSrc.value && el?.complete && el.naturalWidth > 0) {
-        markImageUrlLoaded(activeSrc.value)
+      if (!el?.complete || el.naturalWidth <= 0) return
+      markImageUrlLoaded(first)
+      shownSrc.value = first
+      if (!loaded.value) {
         loaded.value = true
         instant.value = true
       }
+      // 图片已完整解码，可直接移除底层
+      releasePrevious(0)
     })
   },
   { immediate: true }
 )
 
 const onLoad = (): void => {
-  if (activeSrc.value) markImageUrlLoaded(activeSrc.value)
+  const src = activeSrc.value
+  if (!src) return
+  markImageUrlLoaded(src)
+  shownSrc.value = src
+  const skipTransition = instant.value
   loaded.value = true
+  if (previousSrc.value === src) {
+    releasePrevious(0)
+  } else if (previousSrc.value) {
+    releasePrevious(skipTransition ? 0 : PREVIOUS_FADE_MS)
+  }
 }
 
 const onError = (): void => {
@@ -133,6 +205,11 @@ const onError = (): void => {
     instant.value = nextCached
     return
   }
+  clearPreviousTimer()
+  previousSrc.value = ''
+  shownSrc.value = ''
+  loaded.value = false
+  instant.value = false
   failed.value = true
 }
 
@@ -140,4 +217,6 @@ const onPlaceholderLoad = (): void => {
   if (placeholderSrc.value) markImageUrlLoaded(placeholderSrc.value)
   placeholderReady.value = true
 }
+
+onBeforeUnmount(clearPreviousTimer)
 </script>
