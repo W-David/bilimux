@@ -1,16 +1,19 @@
 <template>
   <button
     type="button"
-    class="flex w-full cursor-pointer flex-col gap-2 p-1 text-left"
+    class="flex w-full cursor-pointer flex-col gap-2 p-1.5 text-left"
     @click="emit('select', item)">
     <div
       class="relative aspect-2/3 overflow-hidden rounded-lg bg-gray-900"
       :class="selected ? 'outline-2 outline-offset-2 outline-pink-400' : ''">
-      <img
-        :src="safeCover(item.cover)"
-        referrerpolicy="no-referrer"
-        class="h-full w-full object-cover"
-        alt="" />
+      <BiliImage
+        :src="item.cover"
+        preset="poster"
+        :eager="eager">
+        <template #fallback>
+          <TvIcon class="size-8" />
+        </template>
+      </BiliImage>
       <span
         v-if="item.badge"
         class="absolute top-1.5 right-1.5 rounded-sm bg-sky-500 px-1 py-0.5 text-2xs text-white">
@@ -34,12 +37,14 @@
 </template>
 
 <script setup lang="ts">
-import { safeCover } from '@renderer/utils/media'
+import { Tv as TvIcon } from '@lucide/vue'
+import BiliImage from '@renderer/components/BiliImage.vue'
 import type { BangumiFollowItem } from '@shared/types'
 
 defineProps<{
   item: BangumiFollowItem
   selected?: boolean
+  eager?: boolean
 }>()
 
 const emit = defineEmits<{

@@ -15,17 +15,13 @@
         v-if="folder.id === selectedId"
         class="absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-pink-400" /> -->
       <div class="size-10 overflow-hidden rounded-md bg-gray-900">
-        <img
-          v-if="folder.cover"
-          :src="safeCover(folder.cover)"
-          referrerpolicy="no-referrer"
-          class="h-full w-full object-cover"
-          alt="" />
-        <div
-          v-else
-          class="h-full w-full flex items-center justify-center text-gray-600">
-          <FolderIcon class="size-4" />
-        </div>
+        <BiliImage
+          :src="folder.cover"
+          preset="avatar">
+          <template #fallback>
+            <FolderIcon class="size-4" />
+          </template>
+        </BiliImage>
       </div>
       <div class="min-w-0">
         <div
@@ -51,7 +47,8 @@
 
 <script setup lang="ts">
 import { Folder as FolderIcon } from '@lucide/vue'
-import { isPrivateFolder, safeCover } from '@renderer/utils/media'
+import BiliImage from '@renderer/components/BiliImage.vue'
+import { isPrivateFolder } from '@renderer/utils/media'
 import type { FavoriteFolder } from '@shared/types'
 import { ref } from 'vue'
 

@@ -6,17 +6,14 @@
     <div
       class="relative aspect-video overflow-hidden rounded-lg bg-gray-900"
       :class="selected ? 'outline-2 outline-offset-2 outline-pink-400' : ''">
-      <img
-        v-if="video.cover"
-        :src="safeCover(video.cover)"
-        referrerpolicy="no-referrer"
-        class="h-full w-full object-cover"
-        alt="" />
-      <div
-        v-else
-        class="h-full w-full flex items-center justify-center text-gray-600">
-        <TvIcon class="size-8" />
-      </div>
+      <BiliImage
+        :src="video.cover"
+        preset="card"
+        :eager="eager">
+        <template #fallback>
+          <TvIcon class="size-8" />
+        </template>
+      </BiliImage>
       <div
         v-if="badge.label"
         class="absolute top-1.5 left-1.5 rounded-sm px-1.5 py-0.5 text-2xs text-white"
@@ -53,14 +50,16 @@
 
 <script setup lang="ts">
 import { Tv as TvIcon } from '@lucide/vue'
+import BiliImage from '@renderer/components/BiliImage.vue'
 import { useDownloadStore } from '@renderer/store/download'
-import { formatCount, formatDuration, formatShortDate, safeCover } from '@renderer/utils/media'
+import { formatCount, formatDuration, formatShortDate } from '@renderer/utils/media'
 import type { FavoriteResource } from '@shared/types'
 import { computed } from 'vue'
 
 const props = defineProps<{
   video: FavoriteResource
   selected?: boolean
+  eager?: boolean
 }>()
 
 const emit = defineEmits<{
