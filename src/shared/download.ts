@@ -141,3 +141,51 @@ export function pickDashAudio(audios: DashMedia[]): DashMedia | undefined {
   const pool = regular.length > 0 ? regular : usable
   return [...pool].sort((a, b) => (b.bandwidth ?? 0) - (a.bandwidth ?? 0))[0]
 }
+
+export type StreamProgressInput = {
+  received: number
+  total: number
+  completed?: boolean
+}
+
+/**
+ * 计算下载总进度（0-100）。
+ * DASH 按音视频两路合计字节加权；在任一路尚无有效总大小前返回 0，避免单路先就绪导致虚高回退。
+ */
+export function calculateDownloadProgress(
+  mode: 'dash' | 'durl' | undefined,
+  streams: {
+    video?: StreamProgressInput
+    audio?: StreamProgressInput
+    durl?: StreamProgressInput
+  }
+): number {
+  const effectiveTotal = (stream?: StreamProgressInput): number => {
+    if (!stream) return 0
+    if (stream.total > 0) return stream.total
+    return stream.completed ? Math.max(0, stream.received) : 0
+  }
+
+  if (mode === 'durl') {
+    const stream = streams.durl
+    if (!stream) return 0
+    if (stream.completed && stream.total <= 0) return 100
+    const total = effectiveTotal(stream)
+    if (total <= 0) return 0
+    const received = stream.completed ? total : Math.min(total, Math.max(0, stream.received))
+    return Math.min(100, Math.round((received / total) * 100))
+  }
+
+  const video = streams.video
+  const audio = streams.audio
+  if (!video || !audio) return 0
+  if (video.completed && audio.completed) return 100
+
+  const videoTotal = effectiveTotal(video)
+  const audioTotal = effectiveTotal(audio)
+  if (videoTotal <= 0 || audioTotal <= 0) return 0
+
+  const videoReceived = video.completed ? videoTotal : Math.min(videoTotal, Math.max(0, video.received))
+  const audioReceived = audio.completed ? audioTotal : Math.min(audioTotal, Math.max(0, audio.received))
+  return Math.min(100, Math.round(((videoReceived + audioReceived) / (videoTotal + audioTotal)) * 100))
+}

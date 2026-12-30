@@ -143,14 +143,7 @@ type DownloadVideoTask = {
 }
 
 type DownloadProgressStatus =
-  | 'waiting'
-  | 'downloading'
-  | 'paused'
-  | 'preprocess'
-  | 'importing'
-  | 'writing'
-  | 'success'
-  | 'fail'
+  'waiting' | 'downloading' | 'paused' | 'preprocess' | 'importing' | 'writing' | 'success' | 'fail'
 
 type DownloadItemStartArgs = {
   bvid: string

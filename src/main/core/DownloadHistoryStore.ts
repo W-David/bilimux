@@ -43,14 +43,17 @@ const CREATE_TABLE_SQL = `
 export default class DownloadHistoryStore {
   private db: DatabaseSync
 
-  constructor() {
-    const dbPath = path.join(app.getPath('userData'), 'downloads.db')
+  constructor(dbPath = path.join(app.getPath('userData'), 'downloads.db')) {
     this.db = new DatabaseSync(dbPath)
     this.db.exec(CREATE_TABLE_SQL)
     this.migrateToCidPrimaryKey()
     this.ensureCoverColumn()
     this.ensureTaskJsonColumn()
     this.reconcile()
+  }
+
+  public close(): void {
+    this.db.close()
   }
 
   /**

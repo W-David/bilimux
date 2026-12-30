@@ -4,10 +4,10 @@ BiliMux — Electron app：片库浏览收藏 / 追番 / 追剧并下载；扫�
 
 ## Toolchain
 
-- **pnpm only** (`packageManager`: `pnpm@11.18.0`)。Node >= 22。
-- pnpm 11 配置在 `pnpm-workspace.yaml`（`allowBuilds`、`shamefullyHoist`、`pmOnFail`），不要写进 `package.json` 的 `pnpm` 字段或 `.npmrc`。
+- **pnpm only** (`packageManager`: `pnpm@12.31.0`)。Node >= 22。
+- pnpm 12 配置在 `pnpm-workspace.yaml`（`allowBuilds`、`shamefullyHoist`、`pmOnFail`），不要写进 `package.json` 的 `pnpm` 字段或 `.npmrc`。
 - `.npmrc` 只有 Electron 镜像：`electron_mirror`、`electron_builder_binaries_mirror`。安装慢可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`。
-- `allowBuilds` 目前登记 `electron`、`esbuild`、`vue-demi`。带 postinstall 构建脚本的依赖先登记，否则 pnpm 11 会跳过。
+- `allowBuilds` 目前登记 `electron`、`esbuild`、`vue-demi`（以及显式跳过的 `electron-winstaller: false`）。带 postinstall 构建脚本的依赖先登记，否则 pnpm 12 会报错/跳过。
 - 非 TTY `pnpm install` 在 layout 迁移中失败：删 `node_modules` 再装。
 
 ## Commands

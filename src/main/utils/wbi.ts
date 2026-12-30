@@ -22,13 +22,13 @@ type WbiImgData = {
 let cachedKeys: WbiKeys | null = null
 let cachedAt = 0
 
-function getMixinKey(imgKey: string, subKey: string): string {
-  const raw = imgKey + subKey
-  return MIXIN_KEY_ENC_TAB.map(index => raw[index]).join('')
-}
+const WBI_CHR_FILTER = /[!'()*]/g
 
-function encodeParam(value: string): string {
-  return encodeURIComponent(value).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+export function getMixinKey(imgKey: string, subKey: string): string {
+  const raw = imgKey + subKey
+  return MIXIN_KEY_ENC_TAB.map(index => raw[index])
+    .join('')
+    .slice(0, 32)
 }
 
 async function getWbiKeys(httpClient: HttpClient): Promise<WbiKeys> {
@@ -57,6 +57,37 @@ async function getWbiKeys(httpClient: HttpClient): Promise<WbiKeys> {
 }
 
 /**
+ * 纯函数：使用给定的 Wbi 密钥与时间戳计算签名参数
+ */
+export function signWbiParams(
+  params: Record<string, string | number | undefined>,
+  keys: WbiKeys,
+  wts: number = Math.floor(Date.now() / 1000)
+): Record<string, string> {
+  const mixinKey = getMixinKey(keys.imgKey, keys.subKey)
+
+  const filtered: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') {
+      filtered[key] = String(value).replace(WBI_CHR_FILTER, '')
+    }
+  }
+
+  filtered['wts'] = String(wts)
+
+  const query = Object.keys(filtered)
+    .sort()
+    .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(filtered[key])}`)
+    .join('&')
+
+  const wRid = createHash('md5')
+    .update(query + mixinKey)
+    .digest('hex')
+
+  return { ...filtered, w_rid: wRid }
+}
+
+/**
  * 获取带 Wbi 签名的请求参数
  * @param httpClient HttpClient 实例
  * @param params 原始请求参数
@@ -66,28 +97,8 @@ export async function getWbiSignedParams(
   httpClient: HttpClient,
   params: Record<string, string | number | undefined>
 ): Promise<Record<string, string>> {
-  const { imgKey, subKey } = await getWbiKeys(httpClient)
-  const mixinKey = getMixinKey(imgKey, subKey)
-
-  const filtered: Record<string, string> = {}
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== '') {
-      filtered[key] = String(value)
-    }
-  }
-
-  filtered['wts'] = String(Math.floor(Date.now() / 1000))
-
-  const query = Object.keys(filtered)
-    .sort()
-    .map(key => `${encodeParam(key)}=${encodeParam(filtered[key])}`)
-    .join('&')
-
-  const wRid = createHash('md5')
-    .update(query + mixinKey)
-    .digest('hex')
-
-  return { ...filtered, w_rid: wRid }
+  const keys = await getWbiKeys(httpClient)
+  return signWbiParams(params, keys)
 }
 
 /**

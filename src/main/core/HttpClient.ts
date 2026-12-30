@@ -231,7 +231,6 @@ export default class HttpClient {
 
     const downloadStream = this.client.stream(url, {
       method: 'GET',
-      isStream: true,
       headers,
       signal: options?.signal,
       retry: { limit: 0 }

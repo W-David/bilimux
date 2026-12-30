@@ -1,5 +1,6 @@
 import { clampConcurrent } from '@shared/concurrent'
 import {
+  calculateDownloadProgress,
   clampDownloadCodec,
   clampDownloadQn,
   dashMediaBackups,
@@ -93,6 +94,10 @@ class DownloadCancelledError extends Error {
     super('已取消')
     this.name = 'DownloadCancelledError'
   }
+}
+
+function taskTempDir(folderDir: string, bvid: string, cid: number): string {
+  return path.join(folderDir, `.${bvid}.${cid}.tmp`)
 }
 
 export default class DownloadManager extends EventEmitter<DownloadEventMap> {
@@ -222,8 +227,15 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
    * 取消任务：中止下载、合并阶段杀掉 MP4Box，删除临时目录与记录
    */
   public cancel(key: DownloadTaskKey): void {
-    const runtime = this.getRuntime(key)
-    if (!runtime) return
+    let runtime = this.getRuntime(key)
+    if (!runtime) {
+      const task = this.historyStore.readPausedTask(key)
+      if (!task) return
+      runtime = this.createRuntime(task)
+      runtime.status = 'paused'
+      runtime.tempDir = taskTempDir(runtime.folderDir, task.bvid, task.cid)
+      this.tasks.set(downloadTaskId(task.bvid, task.cid), runtime)
+    }
     if (runtime.status === 'success' || runtime.cancelled) return
 
     runtime.cancelled = true
@@ -487,7 +499,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
     runtime.playUrlFetched = true
 
     if (nextMode === 'dash') {
-      runtime.tempDir = runtime.tempDir ?? path.join(runtime.folderDir, `.${bvid}.${cid}.tmp`)
+      runtime.tempDir = runtime.tempDir ?? taskTempDir(runtime.folderDir, bvid, cid)
       this.upsertStream(runtime, 'video', {
         url: dashMediaUrl(dashVideo as DashMedia),
         backupUrls: dashMediaBackups(dashVideo as DashMedia),
@@ -588,13 +600,21 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
           )
 
           await this.syncReceivedFromFile(current)
+          if (current.total <= 0 && current.received > 0) {
+            current.total = current.received
+          }
           current.completed = true
+          this.emitProgress(runtime, 'downloading', this.currentProgress(runtime))
           logger.info(`下载完成: ${runtime.task.bvid}:${runtime.task.cid} ${kind}`)
           return
         } catch (error) {
           const code = (error as NodeJS.ErrnoException).code
           if (code === 'RANGE_NOT_SATISFIABLE' && current.received > 0) {
+            if (current.total <= 0) {
+              current.total = current.received
+            }
             current.completed = true
+            this.emitProgress(runtime, 'downloading', this.currentProgress(runtime))
             return
           }
           if (runtime.cancelled || error instanceof DownloadCancelledError) {
@@ -653,13 +673,16 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
   private async finalizeCancel(runtime: TaskRuntime): Promise<void> {
     if (runtime.status === 'success') return
     runtime.status = 'fail'
-    if (runtime.tempDir) {
-      await fs.rm(runtime.tempDir, { recursive: true, force: true }).catch(() => undefined)
-      runtime.tempDir = null
-    }
+    const tempDir = runtime.tempDir ?? taskTempDir(runtime.folderDir, runtime.task.bvid, runtime.task.cid)
+    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+    runtime.tempDir = null
     await fs.rm(runtime.finalPath, { force: true }).catch(() => undefined)
     runtime.streams = {}
     runtime.playUrlFetched = false
+    const key = downloadTaskId(runtime.task.bvid, runtime.task.cid)
+    if (this.tasks.get(key) === runtime) {
+      this.tasks.delete(key)
+    }
     this.historyStore.remove(this.taskKey(runtime), true)
     this.emit('download:item:end', {
       bvid: runtime.task.bvid,
@@ -748,15 +771,6 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
    * 当前任务总进度（0-100）
    */
   private currentProgress(runtime: TaskRuntime): number {
-    if (runtime.mode === 'durl') {
-      const stream = runtime.streams.durl
-      return stream && stream.total > 0 ? Math.min(100, Math.round((stream.received / stream.total) * 100)) : 0
-    }
-
-    const video = runtime.streams.video
-    const audio = runtime.streams.audio
-    const videoProgress = video && video.total > 0 ? Math.min(50, Math.round((video.received / video.total) * 50)) : 0
-    const audioProgress = audio && audio.total > 0 ? Math.min(50, Math.round((audio.received / audio.total) * 50)) : 0
-    return videoProgress + audioProgress
+    return calculateDownloadProgress(runtime.mode, runtime.streams)
   }
 }

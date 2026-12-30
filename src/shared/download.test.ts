@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { extractDownloadQns, pickDashAudio, pickDashVideo, pickPreferredDownloadQn } from './download'
+import {
+  calculateDownloadProgress,
+  extractDownloadQns,
+  pickDashAudio,
+  pickDashVideo,
+  pickPreferredDownloadQn
+} from './download'
 
 describe('extractDownloadQns', () => {
   it('unions dash, accept_quality, support_formats and quality then keeps the whitelist', () => {
@@ -46,5 +52,55 @@ describe('pickDashAudio', () => {
         { id: 30280, bandwidth: 192_000, baseUrl: 'aac-192' }
       ])?.baseUrl
     ).toBe('aac-192')
+  })
+})
+
+describe('calculateDownloadProgress', () => {
+  it('weights DASH progress by combined bytes rather than 50/50', () => {
+    // 100MB video (10MB done) + 5MB audio (5MB done) => 15 / 105 = 14%
+    expect(
+      calculateDownloadProgress('dash', {
+        video: { received: 10, total: 100, completed: false },
+        audio: { received: 5, total: 5, completed: true }
+      })
+    ).toBe(14)
+  })
+
+  it('returns 0 while either DASH stream lacks a known total size', () => {
+    expect(
+      calculateDownloadProgress('dash', {
+        video: { received: 0, total: 0, completed: false },
+        audio: { received: 5, total: 5, completed: true }
+      })
+    ).toBe(0)
+    expect(
+      calculateDownloadProgress('dash', {
+        video: { received: 50, total: 100, completed: false }
+      })
+    ).toBe(0)
+  })
+
+  it('uses received bytes as total for completed streams after 416 resume', () => {
+    expect(
+      calculateDownloadProgress('dash', {
+        video: { received: 50, total: 100, completed: false },
+        audio: { received: 25, total: 0, completed: true }
+      })
+    ).toBe(60)
+  })
+
+  it('returns 100 when both DASH streams are completed', () => {
+    expect(
+      calculateDownloadProgress('dash', {
+        video: { received: 0, total: 0, completed: true },
+        audio: { received: 0, total: 0, completed: true }
+      })
+    ).toBe(100)
+  })
+
+  it('computes single-stream durl progress and handles completed without total', () => {
+    expect(calculateDownloadProgress('durl', { durl: { received: 30, total: 120 } })).toBe(25)
+    expect(calculateDownloadProgress('durl', { durl: { received: 0, total: 0, completed: true } })).toBe(100)
+    expect(calculateDownloadProgress('durl', { durl: { received: 0, total: 0 } })).toBe(0)
   })
 })

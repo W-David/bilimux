@@ -236,8 +236,7 @@ export default class ConvertHistoryStore {
 
   public getOutputPath(bvid: string): string | null {
     const row = this.db.prepare(`SELECT output_path FROM convert_history WHERE bvid = ?`).get(bvid) as
-      | { output_path: string | null }
-      | undefined
+      { output_path: string | null } | undefined
     return row?.output_path ?? null
   }
 

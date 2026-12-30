@@ -15,14 +15,17 @@ const PREFERENCE_KEYS = [
   'log-level'
 ] as const
 
-function mergePreference(app: Application, incoming: UserStore): UserStore {
+function mergePreference(app: Application, incoming: UserStore): Required<UserStore> {
   const current = app.configManager.getStore()
   const engineBinPath = getEngineBinPath(app.context.platform)
   const convertIncoming = incoming['convert-config']
   const downloadIncoming = incoming['download-config']
 
   return {
-    'user-info': 'user-info' in incoming ? incoming['user-info'] : current['user-info'],
+    'user-info':
+      'user-info' in incoming && incoming['user-info'] !== undefined
+        ? incoming['user-info']
+        : (current['user-info'] ?? null),
     'convert-config': {
       ...current['convert-config'],
       ...(convertIncoming ?? {}),
