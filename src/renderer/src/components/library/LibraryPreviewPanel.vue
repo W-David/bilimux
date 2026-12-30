@@ -3,7 +3,9 @@
     v-if="!ready"
     class="flex h-full min-h-0 flex-col">
     <div class="preview-scroll">
-      <Skeleton class="aspect-video w-full shrink-0 rounded-xl" />
+      <Skeleton
+        class="w-full shrink-0 rounded-xl"
+        :class="placeholderVariant === 'ogv' ? 'aspect-3/4' : 'aspect-video'" />
       <Skeleton class="mt-3 h-6 w-4/5" />
       <Skeleton class="mt-3 h-4 w-28" />
       <div class="mt-3 p-2 border-t border-[#252525]">
@@ -14,7 +16,9 @@
           <Skeleton class="h-4 w-2/3" />
         </div>
       </div>
-      <div class="mt-1.5 p-2 border-t border-[#252525]">
+      <div
+        v-if="placeholderVariant === 'ogv'"
+        class="mt-1.5 p-2 border-t border-[#252525]">
         <div class="leading-8 text-sm font-bold text-left">分集</div>
         <div class="flex flex-col gap-2">
           <div class="h-8 flex items-center justify-between">
@@ -22,7 +26,7 @@
             <Skeleton class="h-4 w-16" />
           </div>
           <Skeleton
-            v-for="n in 4"
+            v-for="n in SEASON_SKELETON_ROWS"
             :key="n"
             class="h-8 w-full rounded-md" />
         </div>
@@ -228,7 +232,7 @@ import {
 } from '@lucide/vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
 import ProgressCapsule from '@renderer/components/ProgressCapsule.vue'
-import { resolvePreviewLayout } from './previewLayout'
+import { resolvePreviewLayout, SEASON_SKELETON_ROWS } from './previewLayout'
 import { mittbus } from '@renderer/ipc'
 import { openLocalPath } from '@renderer/utils/open-file'
 import { fetchVideoDetail } from '@renderer/services/library'
@@ -263,13 +267,16 @@ const props = withDefaults(
     items?: CollectionMedia[]
     loading?: boolean
     evaluate?: string
+    /** 未选中任何内容时的占位骨架形态 */
+    variant?: 'ugc' | 'ogv'
   }>(),
   {
     payload: null,
     season: null,
     items: () => [],
     loading: false,
-    evaluate: ''
+    evaluate: '',
+    variant: 'ugc'
   }
 )
 
@@ -293,6 +300,7 @@ let qualitiesSkeletonTimer: ReturnType<typeof setTimeout> | null = null
 let loadSeq = 0
 
 const isSeason = computed(() => Boolean(props.season))
+const placeholderVariant = computed(() => props.variant)
 const ready = computed(() => Boolean(props.payload || props.season))
 const video = computed(() => props.payload?.video ?? null)
 const cover = computed(() => (isSeason.value ? props.season?.cover : video.value?.cover) || '')
