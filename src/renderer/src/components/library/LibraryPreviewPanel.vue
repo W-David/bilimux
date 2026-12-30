@@ -228,6 +228,7 @@ import {
 } from '@lucide/vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
 import ProgressCapsule from '@renderer/components/ProgressCapsule.vue'
+import { resolvePreviewLayout } from './previewLayout'
 import { mittbus } from '@renderer/ipc'
 import { openLocalPath } from '@renderer/utils/open-file'
 import { fetchVideoDetail } from '@renderer/services/library'
@@ -316,21 +317,27 @@ const pagesLoading = computed(() => {
   return Boolean(downloadStore.pagesLoading[video.value.bvid])
 })
 const invalid = computed(() => Boolean(video.value && video.value.attr !== 0))
-const isMultiPart = computed(() => {
-  if (isSeason.value) return props.items.length > 1
-  if (pages.value.length > 1) return true
-  return (Number(video.value?.page) || 0) > 1
+const previewLayout = computed(() => {
+  if (isSeason.value) {
+    return resolvePreviewLayout({
+      isSeason: true,
+      declaredCount: Number(props.season?.totalCount) || 0,
+      loadedCount: props.items.length
+    })
+  }
+  return resolvePreviewLayout({
+    isSeason: false,
+    declaredCount: Number(video.value?.page) || 0,
+    loadedCount: pages.value.length
+  })
 })
-const showEpisodes = computed(() => isSeason.value || Boolean(video.value))
+const isMultiPart = computed(() => previewLayout.value.isMultiPart)
+const showEpisodes = computed(() => previewLayout.value.showEpisodes)
 const introLoading = computed(() => (isSeason.value ? props.loading : showIntroSkeleton.value && !intro.value))
 const episodesLoading = computed(() =>
   isSeason.value ? props.loading : showPagesSkeleton.value && !pages.value.length
 )
-const episodeSkeletonCount = computed(() => {
-  if (isSeason.value) return 6
-  const count = Number(video.value?.page) || 1
-  return Math.min(8, Math.max(1, count))
-})
+const episodeSkeletonCount = computed(() => previewLayout.value.episodeSkeletonCount)
 const qnValue = computed(() => (availableQns.value.includes(selectedQn.value) ? String(selectedQn.value) : undefined))
 const qnOptions = computed(() => {
   if (!availableQns.value.length) return []
