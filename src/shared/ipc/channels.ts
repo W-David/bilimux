@@ -6,6 +6,8 @@ export const INVOKE_CHANNELS = [
   'open-folder',
   'open-log-file',
   'clear-log-file',
+  'image-cache:stats',
+  'image-cache:clear',
   'convert:run',
   'convert:prescan',
   'check-for-update',

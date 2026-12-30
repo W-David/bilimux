@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertAllowedHttpUrl } from './allowed-url'
+import { assertAllowedHttpUrl, assertAllowedImageUrl } from './allowed-url'
 
 describe('assertAllowedHttpUrl', () => {
   it('allows HTTPS requests to bilibili.com and bilivideo.com domains and subdomains', () => {
@@ -23,5 +23,22 @@ describe('assertAllowedHttpUrl', () => {
     expect(() => assertAllowedHttpUrl('https://bilibili.com.evil.com/api')).toThrow('不允许的请求地址')
     expect(() => assertAllowedHttpUrl('https://notbilivideo.com/v.m4s')).toThrow('不允许的请求地址')
     expect(() => assertAllowedHttpUrl('https://example.com/')).toThrow('不允许的请求地址')
+  })
+})
+
+describe('assertAllowedImageUrl', () => {
+  it('allows HTTPS image URLs on hdslb.com, biliimg.com, and bilibili.com', () => {
+    expect(assertAllowedImageUrl('https://i0.hdslb.com/bfs/archive/abc.jpg@672w.webp').hostname).toBe('i0.hdslb.com')
+    expect(assertAllowedImageUrl('https://archive.biliimg.com/bfs/archive/abc.jpg').hostname).toBe(
+      'archive.biliimg.com'
+    )
+    expect(assertAllowedImageUrl('https://www.bilibili.com/favicon.ico').hostname).toBe('www.bilibili.com')
+  })
+
+  it('rejects non-HTTPS protocols, malformed URLs, and disallowed image hosts', () => {
+    expect(() => assertAllowedImageUrl('not-a-url')).toThrow('无效的图片地址')
+    expect(() => assertAllowedImageUrl('http://i0.hdslb.com/bfs/archive/abc.jpg')).toThrow('只允许 HTTPS 图片请求')
+    expect(() => assertAllowedImageUrl('https://evilhdslb.com/a.jpg')).toThrow('不允许的图片地址')
+    expect(() => assertAllowedImageUrl('https://example.com/a.jpg')).toThrow('不允许的图片地址')
   })
 })
