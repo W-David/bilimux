@@ -2,17 +2,13 @@
   <div class="card-border relative rounded-2xl p-3">
     <div class="relative flex items-center justify-between gap-3 pr-16">
       <div class="relative h-18 w-28 shrink-0 overflow-hidden rounded-lg bg-gray-900 shadow shadow-black/20">
-        <img
-          v-if="cover"
-          :src="safeCover(cover)"
-          referrerpolicy="no-referrer"
-          class="h-full w-full object-cover"
-          alt="" />
-        <div
-          v-else
-          class="h-full w-full flex items-center justify-center text-xl text-gray-600">
-          <TvIcon class="size-6" />
-        </div>
+        <BiliImage
+          :src="cover"
+          preset="thumb">
+          <template #fallback>
+            <TvIcon class="size-6" />
+          </template>
+        </BiliImage>
         <span
           v-if="partBadge"
           class="absolute top-1 right-1 rounded-sm bg-black/60 px-1 py-0.5 text-2xs text-gray-50">
@@ -129,6 +125,7 @@ import {
   SkipForward as SkipForwardIcon,
   Tv as TvIcon
 } from '@lucide/vue'
+import BiliImage from '@renderer/components/BiliImage.vue'
 import DownloadStatus from '@renderer/components/DownloadStatus.vue'
 import TaskCompleteActions from '@renderer/components/TaskCompleteActions.vue'
 import TaskDetailsDrawer from '@renderer/components/TaskDetailsDrawer.vue'
@@ -138,7 +135,6 @@ import type { UnifiedTask } from '@renderer/pages/tasks/unified'
 import { useConvertStore } from '@renderer/store/convert'
 import { useDownloadStore } from '@renderer/store/download'
 import { formatPartBadge } from '@shared/output-path'
-import { safeCover } from '@renderer/utils/media'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{

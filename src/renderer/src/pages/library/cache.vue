@@ -34,10 +34,11 @@
           没有符合筛选条件的内容
         </div>
         <CacheCoverCard
-          v-for="item in visibleItems"
+          v-for="(item, index) in visibleItems"
           :key="item.id"
           :task="item"
           :busy="busy"
+          :eager="index < 12"
           @play="playTask(item)"
           @convert="convertTask(item)" />
       </div>

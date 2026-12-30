@@ -24,6 +24,7 @@ declare module 'vue' {
     AvatarFallback: typeof import('./src/components/ui/avatar/AvatarFallback.vue')['default']
     AvatarImage: typeof import('./src/components/ui/avatar/AvatarImage.vue')['default']
     BangumiPosterCard: typeof import('./src/components/library/BangumiPosterCard.vue')['default']
+    BiliImage: typeof import('./src/components/BiliImage.vue')['default']
     Button: typeof import('./src/components/ui/button/Button.vue')['default']
     CacheCoverCard: typeof import('./src/components/library/CacheCoverCard.vue')['default']
     Checkbox: typeof import('./src/components/ui/checkbox/Checkbox.vue')['default']

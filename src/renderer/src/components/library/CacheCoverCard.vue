@@ -1,21 +1,18 @@
 <template>
   <button
     type="button"
-    class="group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
+    class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
     :class="actionable ? 'cursor-pointer hover:bg-white/4' : 'cursor-default'"
     @click="onClick">
     <div class="relative aspect-video overflow-hidden bg-gray-900 rounded-lg">
-      <img
-        v-if="cover"
-        :src="safeCover(cover)"
-        referrerpolicy="no-referrer"
-        class="h-full w-full object-cover"
-        alt="" />
-      <div
-        v-else
-        class="h-full w-full flex items-center justify-center text-gray-600">
-        <TvIcon class="size-8" />
-      </div>
+      <BiliImage
+        :src="cover"
+        preset="card"
+        :eager="eager">
+        <template #fallback>
+          <TvIcon class="size-8" />
+        </template>
+      </BiliImage>
       <div
         v-if="pendingBadge"
         class="absolute top-1.5 left-1.5 rounded-sm px-1.5 py-0.5 text-2xs text-white"
@@ -64,9 +61,10 @@
 
 <script setup lang="ts">
 import { Film as FilmIcon, Play as PlayIcon, RotateCcw as RotateCcwIcon, Tv as TvIcon } from '@lucide/vue'
+import BiliImage from '@renderer/components/BiliImage.vue'
 import ProgressRing from '@renderer/components/ProgressRing.vue'
 import type { ConvertTask } from '@renderer/types/convert'
-import { formatFileSize, safeCover } from '@renderer/utils/media'
+import { formatFileSize } from '@renderer/utils/media'
 import { computed } from 'vue'
 
 const CONVERTING = new Set(['waiting', 'preprocess', 'importing', 'writing'])
@@ -75,9 +73,11 @@ const props = withDefaults(
   defineProps<{
     task: ConvertTask
     busy?: boolean
+    eager?: boolean
   }>(),
   {
-    busy: false
+    busy: false,
+    eager: false
   }
 )
 

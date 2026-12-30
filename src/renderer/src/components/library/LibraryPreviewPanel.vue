@@ -37,13 +37,18 @@
     v-else
     class="flex h-full min-h-0 flex-col">
     <div class="preview-scroll">
-      <div class="relative overflow-hidden rounded-xl bg-black">
-        <img
-          v-if="cover"
-          :src="safeCover(cover)"
-          referrerpolicy="no-referrer"
-          class="block h-auto w-full"
-          alt="" />
+      <div
+        class="relative w-full overflow-hidden rounded-xl bg-gray-900"
+        :class="isSeason ? 'aspect-3/4' : 'aspect-video'">
+        <BiliImage
+          :src="cover"
+          preset="preview"
+          :placeholder-preset="isSeason ? 'poster' : 'card'"
+          eager>
+          <template #fallback>
+            <TvIcon class="size-8" />
+          </template>
+        </BiliImage>
       </div>
       <h2 class="mt-3 text-base text-[#f6f6f6] font-medium leading-6">{{ title }}</h2>
       <div
@@ -218,15 +223,17 @@ import {
   CircleCheck as CircleCheckIcon,
   CirclePlay as CirclePlayIcon,
   Download as DownloadIcon,
-  Loader
+  Loader,
+  Tv as TvIcon
 } from '@lucide/vue'
+import BiliImage from '@renderer/components/BiliImage.vue'
 import ProgressCapsule from '@renderer/components/ProgressCapsule.vue'
 import { mittbus } from '@renderer/ipc'
 import { openLocalPath } from '@renderer/utils/open-file'
 import { fetchVideoDetail } from '@renderer/services/library'
 import { useDownloadStore } from '@renderer/store/download'
 import { usePreferenceStore } from '@renderer/store/preference'
-import { formatDate, safeCover } from '@renderer/utils/media'
+import { formatDate } from '@renderer/utils/media'
 import {
   clampDownloadQn,
   DOWNLOAD_QN_OPTIONS,
