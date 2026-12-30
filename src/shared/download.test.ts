@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   calculateDownloadProgress,
   extractDownloadQns,
+  isDownloadRecordMissing,
   pickDashAudio,
   pickDashVideo,
   pickPreferredDownloadQn
@@ -102,5 +103,22 @@ describe('calculateDownloadProgress', () => {
     expect(calculateDownloadProgress('durl', { durl: { received: 30, total: 120 } })).toBe(25)
     expect(calculateDownloadProgress('durl', { durl: { received: 0, total: 0, completed: true } })).toBe(100)
     expect(calculateDownloadProgress('durl', { durl: { received: 0, total: 0 } })).toBe(0)
+  })
+})
+
+describe('isDownloadRecordMissing', () => {
+  it('detects missing status and completed records lacking an output file', () => {
+    expect(isDownloadRecordMissing({ status: 'missing' })).toBe(true)
+    expect(isDownloadRecordMissing({ status: 'completed', outputPath: null })).toBe(true)
+    expect(isDownloadRecordMissing({ status: 'completed', outputPath: '' })).toBe(true)
+    expect(isDownloadRecordMissing({ status: 'completed', outputPath: '/a.mp4', fileExists: false })).toBe(true)
+  })
+
+  it('returns false for completed records with existing/unknown file and non-completed states', () => {
+    expect(isDownloadRecordMissing({ status: 'completed', outputPath: '/a.mp4', fileExists: true })).toBe(false)
+    expect(isDownloadRecordMissing({ status: 'completed', outputPath: '/a.mp4' })).toBe(false)
+    for (const status of ['paused', 'downloading', 'failed', 'interrupted', 'cancelled']) {
+      expect(isDownloadRecordMissing({ status, outputPath: null, fileExists: false })).toBe(false)
+    }
   })
 })

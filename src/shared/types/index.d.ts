@@ -221,6 +221,8 @@ type ConvertHistoryRecord = {
   updatedAt: number
   /** 查询时对产物文件做的存在性校验结果 */
   fileExists?: boolean
+  /** 查询时对源缓存目录（videoInfo.json）做的存在性校验结果 */
+  sourceExists?: boolean
 }
 
 // 下载事件映射
