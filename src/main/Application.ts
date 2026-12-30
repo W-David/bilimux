@@ -14,6 +14,7 @@ import ImageCache from './core/ImageCache'
 import IPCManager from './core/IPCManager'
 import logger from './core/Logger'
 import ProcessQueue from './core/ProcessQueue'
+import RequestService from './core/RequestService'
 import UpdateManager from './core/UpdateManager'
 import WindowManager from './core/WindowManager'
 import { registerIpcHandlers } from './ipc'
@@ -27,6 +28,7 @@ export default class Application {
   composEngine: ComposEngine
   updateManager: UpdateManager
   httpClient: HttpClient
+  requestService: RequestService
   imageCache: ImageCache
   cookieSession: CookieSession
   processQueue: ProcessQueue<ConvertTaskResult>
@@ -46,6 +48,7 @@ export default class Application {
     this.ipcManager = new IPCManager()
 
     this.httpClient = new HttpClient()
+    this.requestService = new RequestService(this.httpClient)
     this.imageCache = new ImageCache(this.configManager)
     this.cookieSession = new CookieSession(this.httpClient)
 
@@ -66,7 +69,8 @@ export default class Application {
       this.httpClient,
       this.configManager,
       this.composEngine,
-      this.downloadHistoryStore
+      this.downloadHistoryStore,
+      this.requestService
     )
     this.initDownloadEvents()
 

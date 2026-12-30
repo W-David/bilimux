@@ -16,6 +16,7 @@ import type {
   FavoriteUpper,
   VideoViewDetail
 } from '@shared/types'
+import type { BiliHttpGetOptions } from '@shared/ipc/events'
 
 export type PagedResult<T> = {
   items: T[]
@@ -114,9 +115,10 @@ function hasMoreByCount(pn: number, ps: number, count: number, flag?: boolean): 
 export async function fetchCreatedFolderPage(
   mid: number,
   pn: number,
-  ps = FOLDER_PAGE_SIZE
+  ps = FOLDER_PAGE_SIZE,
+  options?: BiliHttpGetOptions
 ): Promise<PagedResult<FavoriteFolder>> {
-  const res = await getCreatedFavoriteFolders(mid, pn, ps)
+  const res = await getCreatedFavoriteFolders(mid, pn, ps, options)
   if (res.code === 0) {
     const data = payload(res)
     const list = (data?.list ?? []).map(mapFolder)
@@ -130,7 +132,7 @@ export async function fetchCreatedFolderPage(
     throw new Error(res.message || '获取收藏夹失败')
   }
 
-  const fallback = await getFavoriteFolders(mid)
+  const fallback = await getFavoriteFolders(mid, options)
   if (fallback.code !== 0) {
     throw new Error(fallback.message || res.message || '获取收藏夹失败')
   }
@@ -153,9 +155,10 @@ export async function fetchCreatedFolderPage(
 export async function fetchFolderVideoPage(
   mediaId: number,
   pn: number,
-  ps = VIDEO_PAGE_SIZE
+  ps = VIDEO_PAGE_SIZE,
+  options?: BiliHttpGetOptions
 ): Promise<PagedResult<FavoriteResource>> {
-  const res = await getFavoriteResources(mediaId, pn, ps)
+  const res = await getFavoriteResources(mediaId, pn, ps, options)
   if (res.code !== 0) {
     throw new Error(res.message || '获取收藏内容失败')
   }
@@ -192,9 +195,10 @@ export async function fetchBangumiFollowPage(
   mid: number,
   type: 1 | 2,
   pn: number,
-  ps = BANGUMI_PAGE_SIZE
+  ps = BANGUMI_PAGE_SIZE,
+  options?: BiliHttpGetOptions
 ): Promise<PagedResult<BangumiFollowItem>> {
-  const res = await getBangumiFollowList(mid, type, pn, ps)
+  const res = await getBangumiFollowList(mid, type, pn, ps, options)
   if (res.code !== 0) {
     throw new Error(res.message || (type === 1 ? '获取追番失败' : '获取追剧失败'))
   }

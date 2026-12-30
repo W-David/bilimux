@@ -172,7 +172,7 @@
         v-else
         class="flex w-full items-center gap-2">
         <Skeleton
-          v-if="showFooterDownload && qualitiesLoading"
+          v-if="showFooterDownload && showQualitiesSkeleton"
           class="h-7 w-30 shrink-0 rounded-lg" />
         <Select
           v-else-if="showFooterDownload"
@@ -241,8 +241,10 @@ import {
   pickPreferredDownloadQn,
   type DownloadQn
 } from '@shared/download'
-import type { BangumiFollowItem, BiliVideoPage, CollectionMedia } from '@shared/types'
-import { computed, ref, watch } from 'vue'
+import type { BangumiFollowItem, BiliVideoPage, CollectionMedia, VideoViewDetail } from '@shared/types'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+
+const SKELETON_DELAY_MS = 150
 
 type EpisodeRow = {
   key: string
@@ -273,6 +275,10 @@ const props = withDefaults(
 const downloadStore = useDownloadStore()
 const preferenceStore = usePreferenceStore()
 const detailLoading = ref(false)
+const showIntroSkeleton = ref(false)
+let introSkeletonTimer: ReturnType<typeof setTimeout> | null = null
+const showPagesSkeleton = ref(false)
+let pagesSkeletonTimer: ReturnType<typeof setTimeout> | null = null
 const introOverride = ref('')
 const ownerOverride = ref('')
 const dateOverride = ref(0)
@@ -281,6 +287,8 @@ const selectedKeys = ref<string[]>([])
 const selectedQn = ref<DownloadQn>(clampDownloadQn(preferenceStore.preference['download-config'].qn))
 const availableQns = ref<DownloadQn[]>([])
 const qualitiesLoading = ref(false)
+const showQualitiesSkeleton = ref(false)
+let qualitiesSkeletonTimer: ReturnType<typeof setTimeout> | null = null
 let loadSeq = 0
 
 const isSeason = computed(() => Boolean(props.season))
@@ -314,8 +322,10 @@ const isMultiPart = computed(() => {
   return (Number(video.value?.page) || 0) > 1
 })
 const showEpisodes = computed(() => isSeason.value || Boolean(video.value))
-const introLoading = computed(() => (isSeason.value ? props.loading : detailLoading.value))
-const episodesLoading = computed(() => (isSeason.value ? props.loading : pagesLoading.value))
+const introLoading = computed(() => (isSeason.value ? props.loading : showIntroSkeleton.value && !intro.value))
+const episodesLoading = computed(() =>
+  isSeason.value ? props.loading : showPagesSkeleton.value && !pages.value.length
+)
 const episodeSkeletonCount = computed(() => {
   if (isSeason.value) return 6
   const count = Number(video.value?.page) || 1
@@ -464,11 +474,76 @@ const applyQualities = (qns: DownloadQn[]): void => {
   selectedQn.value = pickPreferredDownloadQn(availableQns.value, preferredQn.value)
 }
 
+function clearQualitiesSkeletonTimer(): void {
+  if (!qualitiesSkeletonTimer) return
+  clearTimeout(qualitiesSkeletonTimer)
+  qualitiesSkeletonTimer = null
+}
+
+function clearIntroSkeletonTimer(): void {
+  if (!introSkeletonTimer) return
+  clearTimeout(introSkeletonTimer)
+  introSkeletonTimer = null
+}
+
+function startDetailLoading(): void {
+  detailLoading.value = true
+  showIntroSkeleton.value = false
+  clearIntroSkeletonTimer()
+  introSkeletonTimer = setTimeout(() => {
+    introSkeletonTimer = null
+    if (detailLoading.value) showIntroSkeleton.value = true
+  }, SKELETON_DELAY_MS)
+}
+
+function stopDetailLoading(): void {
+  detailLoading.value = false
+  showIntroSkeleton.value = false
+  clearIntroSkeletonTimer()
+}
+
+function clearPagesSkeletonTimer(): void {
+  if (!pagesSkeletonTimer) return
+  clearTimeout(pagesSkeletonTimer)
+  pagesSkeletonTimer = null
+}
+
+function startPagesLoading(): void {
+  showPagesSkeleton.value = false
+  clearPagesSkeletonTimer()
+  pagesSkeletonTimer = setTimeout(() => {
+    pagesSkeletonTimer = null
+    showPagesSkeleton.value = true
+  }, SKELETON_DELAY_MS)
+}
+
+function stopPagesLoading(): void {
+  showPagesSkeleton.value = false
+  clearPagesSkeletonTimer()
+}
+
+function startQualitiesLoading(): void {
+  qualitiesLoading.value = true
+  showQualitiesSkeleton.value = false
+  clearQualitiesSkeletonTimer()
+  qualitiesSkeletonTimer = setTimeout(() => {
+    qualitiesSkeletonTimer = null
+    if (qualitiesLoading.value) showQualitiesSkeleton.value = true
+  }, SKELETON_DELAY_MS)
+}
+
+function stopQualitiesLoading(): void {
+  qualitiesLoading.value = false
+  showQualitiesSkeleton.value = false
+  clearQualitiesSkeletonTimer()
+}
+
 const loadQualitiesFor = async (
   seq: number,
   query: { bvid: string; cid: number; kind?: 'ugc' | 'ogv'; epId?: number }
 ): Promise<void> => {
-  qualitiesLoading.value = true
+  if (seq !== loadSeq) return
+  startQualitiesLoading()
   try {
     const qns = await downloadStore.loadQualities(query)
     if (seq !== loadSeq) return
@@ -477,7 +552,7 @@ const loadQualitiesFor = async (
     if (seq !== loadSeq) return
     applyQualities([])
   } finally {
-    if (seq === loadSeq) qualitiesLoading.value = false
+    if (seq === loadSeq) stopQualitiesLoading()
   }
 }
 
@@ -582,52 +657,70 @@ const playEpisode = async (key: string): Promise<void> => {
 watch(
   () => props.payload?.video.bvid ?? props.season?.seasonId ?? '',
   () => {
+    stopQualitiesLoading()
     availableQns.value = []
-    qualitiesLoading.value = Boolean(props.payload || props.season)
   }
 )
 
+const applyDetail = (detail: VideoViewDetail): void => {
+  introOverride.value = detail.desc
+  ownerOverride.value = detail.owner.name
+  dateOverride.value = detail.pubdate
+}
+
+const loadUgcDetail = async (seq: number, bvid: string): Promise<void> => {
+  startDetailLoading()
+  try {
+    const detail = await fetchVideoDetail(bvid)
+    if (seq !== loadSeq) return
+    applyDetail(detail)
+  } catch {
+    // 收藏列表里的 intro / upper / pubtime 仍可兜底显示
+  } finally {
+    if (seq === loadSeq) stopDetailLoading()
+  }
+}
+
+const loadUgcPages = async (seq: number, bvid: string): Promise<void> => {
+  startPagesLoading()
+  try {
+    const list = await downloadStore.loadPages(bvid)
+    if (seq !== loadSeq) return
+    const cid = list[0]?.cid
+    if (cid) {
+      void loadQualitiesFor(seq, { bvid, cid, kind: 'ugc' })
+    } else {
+      applyQualities([])
+      stopQualitiesLoading()
+    }
+  } catch (error) {
+    if (seq !== loadSeq) return
+    applyQualities([])
+    stopQualitiesLoading()
+    mittbus.emit('toast:add', {
+      severity: 'error',
+      message: error instanceof Error ? error.message : String(error)
+    })
+  } finally {
+    if (seq === loadSeq) stopPagesLoading()
+  }
+}
+
 watch(
   () => props.payload,
-  async payload => {
+  payload => {
     const seq = ++loadSeq
     introOverride.value = ''
     ownerOverride.value = ''
     dateOverride.value = 0
     selectedCids.value = []
+    stopDetailLoading()
+    stopPagesLoading()
     if (!payload || payload.kind !== 'ugc') return
 
-    try {
-      const list = await downloadStore.loadPages(payload.video.bvid)
-      if (seq !== loadSeq) return
-      const cid = list[0]?.cid
-      if (cid) {
-        void loadQualitiesFor(seq, { bvid: payload.video.bvid, cid, kind: 'ugc' })
-      } else {
-        applyQualities([])
-        qualitiesLoading.value = false
-      }
-    } catch (error) {
-      if (seq !== loadSeq) return
-      applyQualities([])
-      qualitiesLoading.value = false
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message: error instanceof Error ? error.message : String(error)
-      })
-    }
-    detailLoading.value = true
-    try {
-      const detail = await fetchVideoDetail(payload.video.bvid)
-      if (seq !== loadSeq) return
-      introOverride.value = detail.desc
-      ownerOverride.value = detail.owner.name || ownerOverride.value
-      dateOverride.value = detail.pubdate
-    } catch {
-      // 收藏列表里的 intro 仍可兜底显示
-    } finally {
-      if (seq === loadSeq) detailLoading.value = false
-    }
+    const bvid = payload.video.bvid
+    void loadUgcDetail(seq, bvid)
+    void loadUgcPages(seq, bvid)
   }
 )
 
@@ -657,4 +750,10 @@ watch(
     selectedKeys.value = []
   }
 )
+
+onBeforeUnmount(() => {
+  clearQualitiesSkeletonTimer()
+  clearIntroSkeletonTimer()
+  clearPagesSkeletonTimer()
+})
 </script>

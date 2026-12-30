@@ -29,6 +29,7 @@ import type Engine from './Engine'
 import HttpClient from './HttpClient'
 import logger from './Logger'
 import ProcessQueue from './ProcessQueue'
+import type RequestService from './RequestService'
 
 type DashData = {
   video?: DashMedia[]
@@ -96,6 +97,8 @@ class DownloadCancelledError extends Error {
   }
 }
 
+const QUALITIES_CACHE_TTL_MS = 60_000
+
 function taskTempDir(folderDir: string, bvid: string, cid: number): string {
   return path.join(folderDir, `.${bvid}.${cid}.tmp`)
 }
@@ -105,6 +108,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
   private configManager: ConfigManager
   private composEngine: ComposEngine
   private historyStore: DownloadHistoryStore
+  private requestService?: RequestService
   private queue: ProcessQueue<void>
   private tasks: Map<string, TaskRuntime>
 
@@ -112,13 +116,15 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
     httpClient: HttpClient,
     configManager: ConfigManager,
     composEngine: ComposEngine,
-    historyStore: DownloadHistoryStore
+    historyStore: DownloadHistoryStore,
+    requestService?: RequestService
   ) {
     super()
     this.httpClient = httpClient
     this.configManager = configManager
     this.composEngine = composEngine
     this.historyStore = historyStore
+    this.requestService = requestService
     this.queue = new ProcessQueue<void>({ concurrency: 1 })
     this.tasks = new Map()
     this.applyConcurrency()
@@ -144,12 +150,19 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
    */
   public async listQualities(query: DownloadQualitiesQuery): Promise<DownloadQn[]> {
     if (!query.bvid || !Number.isFinite(query.cid) || query.cid <= 0) return []
+    const key = `qualities:${query.kind ?? 'ugc'}:${query.bvid}:${query.cid}:${query.epId ?? ''}`
     try {
-      const playQuery: PlayUrlQuery = { bvid: query.bvid, cid: query.cid, qn: 120, epId: query.epId }
-      const playData =
-        query.kind === 'ogv' ? await this.fetchOgvPlayData(playQuery) : await this.fetchUgcPlayData(playQuery)
-      if (!playData) return []
-      return extractDownloadQns(playData)
+      const load = async (): Promise<DownloadQn[]> => {
+        const playQuery: PlayUrlQuery = { bvid: query.bvid, cid: query.cid, qn: 120, epId: query.epId }
+        const playData =
+          query.kind === 'ogv' ? await this.fetchOgvPlayData(playQuery) : await this.fetchUgcPlayData(playQuery)
+        if (!playData) throw new Error('获取视频流失败')
+        return extractDownloadQns(playData)
+      }
+      if (this.requestService) {
+        return await this.requestService.cached(key, { ttlMs: QUALITIES_CACHE_TTL_MS }, load)
+      }
+      return await load()
     } catch (error) {
       logger.warn(`获取清晰度失败: ${query.bvid}:${query.cid}`, error)
       return []

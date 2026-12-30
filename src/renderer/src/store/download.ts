@@ -136,9 +136,6 @@ export const useDownloadStore = defineStore('download', () => {
   const cidsByBvid = reactive<Record<string, number[]>>({})
   const pagesByBvid = reactive<Record<string, BiliVideoPage[]>>({})
   const pagesLoading = reactive<Record<string, boolean>>({})
-  const pagesInflight = new Map<string, Promise<BiliVideoPage[]>>()
-  const qualitiesByKey: Record<string, DownloadQn[]> = {}
-  const qualitiesInflight = new Map<string, Promise<DownloadQn[]>>()
   const snapshots = reactive<Record<string, Omit<DownloadTaskRow, 'history'>>>({})
   const history = ref<DownloadHistoryRecord[]>([])
 
@@ -432,49 +429,20 @@ export const useDownloadStore = defineStore('download', () => {
     }
   }
 
-  function qualitiesCacheKey(query: DownloadQualitiesQuery): string {
-    return `${query.kind ?? 'ugc'}:${query.bvid}:${query.cid}:${query.epId ?? ''}`
-  }
-
   async function loadQualities(query: DownloadQualitiesQuery): Promise<DownloadQn[]> {
-    const key = qualitiesCacheKey(query)
-    const cached = qualitiesByKey[key]
-    if (cached?.length) return cached
-    const pending = qualitiesInflight.get(key)
-    if (pending) return pending
-
-    const request = emitter
-      .invoke('download:qualities', query)
-      .then(qns => {
-        if (qns.length) qualitiesByKey[key] = qns
-        return qns
-      })
-      .finally(() => {
-        qualitiesInflight.delete(key)
-      })
-    qualitiesInflight.set(key, request)
-    return request
+    return emitter.invoke('download:qualities', query)
   }
 
   async function loadPages(bvid: string): Promise<BiliVideoPage[]> {
-    const cached = pagesByBvid[bvid]
-    if (cached?.length) return cached
-    const pending = pagesInflight.get(bvid)
-    if (pending) return pending
-
     pagesLoading[bvid] = true
-    const request = fetchVideoPages(bvid)
-      .then(pages => {
-        pagesByBvid[bvid] = pages
-        for (const page of pages) trackCid(bvid, page.cid)
-        return pages
-      })
-      .finally(() => {
-        pagesInflight.delete(bvid)
-        pagesLoading[bvid] = false
-      })
-    pagesInflight.set(bvid, request)
-    return request
+    try {
+      const pages = await fetchVideoPages(bvid)
+      pagesByBvid[bvid] = pages
+      for (const page of pages) trackCid(bvid, page.cid)
+      return pages
+    } finally {
+      pagesLoading[bvid] = false
+    }
   }
 
   const loadHistory = async (): Promise<void> => {

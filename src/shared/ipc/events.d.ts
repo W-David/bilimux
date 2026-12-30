@@ -18,6 +18,8 @@ import type {
 type BiliHttpGetOptions = {
   searchParams?: Record<string, string | number | boolean | undefined>
   headers?: Record<string, string>
+  /** 跳过请求层缓存，强制重新请求并回写缓存 */
+  noCache?: boolean
 }
 
 //主进程 handle IPC 事件
