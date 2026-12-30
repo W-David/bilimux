@@ -36,7 +36,7 @@
       <LibraryPreviewPanel
         :season="selectedSeason"
         :items="collection.items"
-        :loading="collection.loading"
+        :loading="collection.showSkeleton"
         :evaluate="evaluate" />
     </template>
   </LibraryBrowser>
