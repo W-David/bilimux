@@ -203,4 +203,55 @@ describe('ConvertHistoryStore', () => {
     expect(store.countWaitingConvert()).toBe(2)
     expect(store.countWaitingConvert(new Set(['BV1alive', 'BV1dead']))).toBe(2)
   })
+
+  it('migrates legacy table without cover_path and returns coverPath only while file exists', async () => {
+    const legacy = new DatabaseSync(dbPath)
+    legacy.exec(`
+      CREATE TABLE convert_history (
+        run_id TEXT NOT NULL,
+        run_seq INTEGER NOT NULL DEFAULT 0,
+        bvid TEXT NOT NULL PRIMARY KEY,
+        type TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL DEFAULT '',
+        uname TEXT NOT NULL DEFAULT '',
+        group_title TEXT NOT NULL DEFAULT '',
+        source_dir TEXT NOT NULL DEFAULT '',
+        cover_url TEXT NOT NULL DEFAULT '',
+        output_path TEXT,
+        file_size INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'processing',
+        error_message TEXT NOT NULL DEFAULT '',
+        duration_ms INTEGER,
+        started_at INTEGER,
+        completed_at INTEGER,
+        updated_at INTEGER NOT NULL
+      )
+    `)
+    legacy
+      .prepare(
+        `INSERT INTO convert_history
+           (run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
+         VALUES ('run-0', 0, 'BV1old', 'ugc', 'Old', '', '', '', '', NULL, 0, 'scanned', '', NULL, NULL, NULL, ?)`
+      )
+      .run(Date.now())
+    legacy.close()
+
+    store = new ConvertHistoryStore(dbPath)
+    const srcDir = createSourceDir(rootDir, 'with-cover')
+    const coverFile = path.join(srcDir, 'group.jpg')
+    fs.writeFileSync(coverFile, 'img')
+
+    store.markScanned(makeVideoTask(srcDir, { bvid: 'BV1cov', coverPath: coverFile }), 1)
+    store.markStarted('run-2', makeVideoTask(srcDir, { bvid: 'BV1start', coverPath: coverFile }), undefined, 2)
+
+    const initial = await store.list()
+    expect(initial.find(r => r.bvid === 'BV1old')?.coverPath).toBe('')
+    expect(initial.find(r => r.bvid === 'BV1cov')?.coverPath).toBe(coverFile)
+    expect(initial.find(r => r.bvid === 'BV1start')?.coverPath).toBe(coverFile)
+
+    fs.rmSync(coverFile)
+    const afterDelete = await store.list()
+    expect(afterDelete.find(r => r.bvid === 'BV1cov')?.coverPath).toBe('')
+    expect(afterDelete.find(r => r.bvid === 'BV1start')?.coverPath).toBe('')
+  })
 })

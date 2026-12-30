@@ -467,6 +467,29 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
     }
   }
 
+  private async resolveLocalCoverPath(dirPath: string, rawCoverPath: unknown): Promise<string> {
+    const candidates: string[] = []
+    if (typeof rawCoverPath === 'string' && rawCoverPath.trim()) {
+      const trimmed = rawCoverPath.trim()
+      if (path.isAbsolute(trimmed)) {
+        candidates.push(trimmed, path.join(dirPath, path.basename(trimmed)))
+      } else {
+        candidates.push(path.join(dirPath, trimmed))
+      }
+    }
+    candidates.push(path.join(dirPath, 'group.jpg'), path.join(dirPath, 'cover.jpg'))
+
+    for (const candidate of new Set(candidates)) {
+      try {
+        const stat = await fs.stat(candidate)
+        if (stat.isFile()) return candidate
+      } catch {
+        // 尝试下一个候选封面文件
+      }
+    }
+    return ''
+  }
+
   /**
    * 获取每个视频的相关信息
    * @param dirPath 视频目录的文件路径
@@ -501,7 +524,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       videoTaskInfo.bvid = videoInfoData.bvid
       videoTaskInfo.uname = videoInfoData.uname
       videoTaskInfo.coverUrl = videoInfoData.coverUrl
-      videoTaskInfo.coverPath = videoInfoData.coverPath
+      videoTaskInfo.coverPath = await this.resolveLocalCoverPath(dirPath, videoInfoData.coverPath)
       videoTaskInfo.title = videoInfoData.title
       videoTaskInfo.groupTitle = videoInfoData.groupTitle
       videoTaskInfo.status = videoInfoData.status

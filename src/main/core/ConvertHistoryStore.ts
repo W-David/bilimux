@@ -16,6 +16,7 @@ type HistoryRow = {
   group_title: string
   source_dir: string
   cover_url: string
+  cover_path: string
   output_path: string | null
   file_size: number
   status: ConvertHistoryStatus
@@ -50,6 +51,7 @@ export default class ConvertHistoryStore {
         group_title TEXT NOT NULL DEFAULT '',
         source_dir TEXT NOT NULL DEFAULT '',
         cover_url TEXT NOT NULL DEFAULT '',
+        cover_path TEXT NOT NULL DEFAULT '',
         output_path TEXT,
         file_size INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'processing',
@@ -60,13 +62,16 @@ export default class ConvertHistoryStore {
         updated_at INTEGER NOT NULL
       )
       `)
-    // 旧库迁移：补充 run_seq 列（同一运行内按扫描顺序排序用）
+    // 旧库迁移：补充 run_seq / cover_url / cover_path 列
     const columns = this.db.prepare(`PRAGMA table_info(convert_history)`).all() as { name: string }[]
     if (!columns.some(column => column.name === 'run_seq')) {
       this.db.exec(`ALTER TABLE convert_history ADD COLUMN run_seq INTEGER NOT NULL DEFAULT 0`)
     }
     if (!columns.some(column => column.name === 'cover_url')) {
       this.db.exec(`ALTER TABLE convert_history ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''`)
+    }
+    if (!columns.some(column => column.name === 'cover_path')) {
+      this.db.exec(`ALTER TABLE convert_history ADD COLUMN cover_path TEXT NOT NULL DEFAULT ''`)
     }
     this.reconcile()
   }
@@ -96,8 +101,8 @@ export default class ConvertHistoryStore {
     this.db
       .prepare(
         `INSERT INTO convert_history
-           (run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'processing', '', NULL, ?, NULL, ?)
+           (run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, cover_path, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'processing', '', NULL, ?, NULL, ?)
          ON CONFLICT(bvid) DO UPDATE SET
            run_id = excluded.run_id,
            run_seq = excluded.run_seq,
@@ -107,6 +112,7 @@ export default class ConvertHistoryStore {
            group_title = excluded.group_title,
            source_dir = excluded.source_dir,
            cover_url = excluded.cover_url,
+           cover_path = excluded.cover_path,
            output_path = excluded.output_path,
            file_size = 0,
            status = 'processing',
@@ -126,6 +132,7 @@ export default class ConvertHistoryStore {
         bv.groupTitle,
         bv.fileInfo.dirPath,
         bv.coverUrl || '',
+        bv.coverPath || '',
         outputPath ?? null,
         now,
         now
@@ -170,8 +177,8 @@ export default class ConvertHistoryStore {
   public async list(): Promise<ConvertHistoryRecord[]> {
     const rows = this.db
       .prepare(
-        `SELECT rowid AS id, run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, output_path,
-                file_size, status, error_message, duration_ms, started_at, completed_at, updated_at
+        `SELECT rowid AS id, run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, cover_path,
+                output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at
          FROM convert_history
          ORDER BY
            (SELECT MIN(started_at) FROM convert_history AS h WHERE h.run_id = convert_history.run_id) DESC,
@@ -185,6 +192,7 @@ export default class ConvertHistoryStore {
       if (row.output_path) checkPaths.push(row.output_path)
       const marker = this.sourceMarkerPath(row.source_dir)
       if (marker) checkPaths.push(marker)
+      if (row.cover_path) checkPaths.push(row.cover_path)
     }
 
     const existence = await checkFilesExist(checkPaths)
@@ -197,11 +205,12 @@ export default class ConvertHistoryStore {
       const outputExists = row.output_path ? (existence.get(row.output_path) ?? false) : false
       const marker = this.sourceMarkerPath(row.source_dir)
       const sourceExists = marker ? (existence.get(marker) ?? false) : false
+      const coverPath = row.cover_path && existence.get(row.cover_path) ? row.cover_path : ''
 
       if ((row.status === 'completed' || row.status === 'skipped') && !outputExists) {
         toMissing.push(row.id)
         records.push({
-          ...this.toRecord(row, outputExists, sourceExists),
+          ...this.toRecord(row, outputExists, sourceExists, coverPath),
           status: 'missing',
           fileExists: false,
           updatedAt: now
@@ -210,14 +219,14 @@ export default class ConvertHistoryStore {
         const fileSize = row.file_size > 0 ? row.file_size : await this.safeStatSize(row.output_path ?? '', 0)
         toCompleted.push({ id: row.id, fileSize })
         records.push({
-          ...this.toRecord(row, outputExists, sourceExists),
+          ...this.toRecord(row, outputExists, sourceExists, coverPath),
           status: 'completed',
           fileSize,
           fileExists: true,
           updatedAt: now
         })
       } else {
-        records.push(this.toRecord(row, row.output_path ? outputExists : undefined, sourceExists))
+        records.push(this.toRecord(row, row.output_path ? outputExists : undefined, sourceExists, coverPath))
       }
     }
 
@@ -268,8 +277,8 @@ export default class ConvertHistoryStore {
     const result = this.db
       .prepare(
         `INSERT INTO convert_history
-           (run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
-         VALUES ('prescan', ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, 'scanned', '', NULL, NULL, NULL, ?)
+           (run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, cover_path, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
+         VALUES ('prescan', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, 'scanned', '', NULL, NULL, NULL, ?)
          ON CONFLICT(bvid) DO UPDATE SET
            run_seq = excluded.run_seq,
            type = excluded.type,
@@ -278,10 +287,22 @@ export default class ConvertHistoryStore {
            group_title = excluded.group_title,
            source_dir = excluded.source_dir,
            cover_url = excluded.cover_url,
+           cover_path = excluded.cover_path,
            updated_at = excluded.updated_at
          WHERE convert_history.status IN ('scanned', 'missing', 'failed', 'interrupted')`
       )
-      .run(runSeq, bv.bvid, bv.type, bv.title, bv.uname, bv.groupTitle, bv.fileInfo.dirPath, bv.coverUrl || '', now)
+      .run(
+        runSeq,
+        bv.bvid,
+        bv.type,
+        bv.title,
+        bv.uname,
+        bv.groupTitle,
+        bv.fileInfo.dirPath,
+        bv.coverUrl || '',
+        bv.coverPath || '',
+        now
+      )
     return result.changes > 0
   }
 
@@ -408,7 +429,8 @@ export default class ConvertHistoryStore {
   private toRecord(
     row: HistoryRow & { id: number },
     fileExists: boolean | undefined,
-    sourceExists: boolean
+    sourceExists: boolean,
+    coverPath: string
   ): ConvertHistoryRecord {
     return {
       id: row.id,
@@ -421,6 +443,7 @@ export default class ConvertHistoryStore {
       groupTitle: row.group_title,
       sourceDir: row.source_dir,
       coverUrl: row.cover_url || '',
+      coverPath,
       outputPath: row.output_path,
       fileSize: row.file_size,
       status: row.status,
