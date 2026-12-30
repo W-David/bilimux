@@ -1,7 +1,7 @@
 {
   "name": "bilimux",
   "version": "2.1.1",
-  "packageManager": "pnpm@11.29.1",
+  "packageManager": "pnpm@12.31.0",
   "description": "B 站缓存视频一键转 MP4，支持收藏夹下载",
   "license": "MIT",
   "main": "./out/main/index.js",
