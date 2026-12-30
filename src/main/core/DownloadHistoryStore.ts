@@ -305,8 +305,8 @@ export default class DownloadHistoryStore {
       )
       .get(key.bvid, key.cid) as unknown as HistoryRow | undefined
     if (!row) return null
-    const existence = await checkFilesExist(row.output_path ? [row.output_path] : [])
-    return this.toRecord(row, existence)
+    const [record] = await this.syncAndMapRows([row])
+    return record ?? null
   }
 
   public getOutputPath(key: DownloadTaskKey): string | null {
@@ -341,8 +341,77 @@ export default class DownloadHistoryStore {
   }
 
   private async toRecords(rows: HistoryRow[]): Promise<DownloadHistoryRecord[]> {
+    return this.syncAndMapRows(rows)
+  }
+
+  private async safeStatSize(filePath: string, fallback: number): Promise<number> {
+    try {
+      const stat = await fs.promises.stat(filePath)
+      return stat.size
+    } catch {
+      return fallback
+    }
+  }
+
+  private async syncAndMapRows(rows: HistoryRow[]): Promise<DownloadHistoryRecord[]> {
+    if (rows.length === 0) return []
     const existence = await checkFilesExist(rows.map(row => row.output_path).filter((p): p is string => Boolean(p)))
-    return rows.map(row => this.toRecord(row, existence))
+    const now = Date.now()
+    const toMissing: Array<{ bvid: string; cid: number }> = []
+    const toCompleted: Array<{ bvid: string; cid: number; fileSize: number }> = []
+    const records: DownloadHistoryRecord[] = []
+
+    for (const row of rows) {
+      const exists = row.output_path ? (existence.get(row.output_path) ?? false) : false
+      if (row.status === 'completed' && !exists) {
+        toMissing.push({ bvid: row.bvid, cid: row.cid })
+        records.push({
+          ...this.toRecord(row, existence),
+          status: 'missing',
+          fileExists: false,
+          updatedAt: now
+        })
+      } else if (row.status === 'missing' && exists) {
+        const fileSize = row.file_size > 0 ? row.file_size : await this.safeStatSize(row.output_path ?? '', 0)
+        toCompleted.push({ bvid: row.bvid, cid: row.cid, fileSize })
+        records.push({
+          ...this.toRecord(row, existence),
+          status: 'completed',
+          fileSize,
+          downloadedAt: row.downloaded_at ?? now,
+          updatedAt: now,
+          fileExists: true
+        })
+      } else {
+        records.push(this.toRecord(row, existence))
+      }
+    }
+
+    if (toMissing.length > 0 || toCompleted.length > 0) {
+      const markMissingStmt = this.db.prepare(
+        `UPDATE download_history SET status = 'missing', updated_at = ? WHERE bvid = ? AND cid = ?`
+      )
+      const markCompletedStmt = this.db.prepare(
+        `UPDATE download_history
+         SET status = 'completed', file_size = ?, downloaded_at = COALESCE(downloaded_at, ?), updated_at = ?
+         WHERE bvid = ? AND cid = ?`
+      )
+      this.db.exec('BEGIN')
+      try {
+        for (const item of toMissing) {
+          markMissingStmt.run(now, item.bvid, item.cid)
+        }
+        for (const item of toCompleted) {
+          markCompletedStmt.run(item.fileSize, now, now, item.bvid, item.cid)
+        }
+        this.db.exec('COMMIT')
+      } catch (error) {
+        this.db.exec('ROLLBACK')
+        throw error
+      }
+    }
+
+    return records
   }
 
   /**
@@ -361,15 +430,47 @@ export default class DownloadHistoryStore {
       )
       .all() as unknown as Pick<HistoryRow, 'bvid' | 'cid' | 'output_path' | 'file_size' | 'status'>[]
 
+    const toMissing: Array<{ bvid: string; cid: number }> = []
+    const toCompleted: Array<{ bvid: string; cid: number; fileSize: number }> = []
+
     for (const row of rows) {
       const exists = row.output_path ? fs.existsSync(row.output_path) : false
       if (row.status === 'completed' && !exists) {
-        this.db
-          .prepare(`UPDATE download_history SET status = 'missing', updated_at = ? WHERE bvid = ? AND cid = ?`)
-          .run(Date.now(), row.bvid, row.cid)
+        toMissing.push({ bvid: row.bvid, cid: row.cid })
       } else if (row.status === 'missing' && exists) {
-        const size = row.file_size > 0 ? row.file_size : row.output_path ? fs.statSync(row.output_path).size : 0
-        this.markCompleted({ bvid: row.bvid, cid: row.cid }, row.output_path ?? '', size)
+        let size = row.file_size
+        if (size <= 0 && row.output_path) {
+          try {
+            size = fs.statSync(row.output_path).size
+          } catch {
+            size = 0
+          }
+        }
+        toCompleted.push({ bvid: row.bvid, cid: row.cid, fileSize: size })
+      }
+    }
+
+    if (toMissing.length > 0 || toCompleted.length > 0) {
+      const markMissingStmt = this.db.prepare(
+        `UPDATE download_history SET status = 'missing', updated_at = ? WHERE bvid = ? AND cid = ?`
+      )
+      const markCompletedStmt = this.db.prepare(
+        `UPDATE download_history
+         SET status = 'completed', file_size = ?, downloaded_at = COALESCE(downloaded_at, ?), updated_at = ?
+         WHERE bvid = ? AND cid = ?`
+      )
+      this.db.exec('BEGIN')
+      try {
+        for (const item of toMissing) {
+          markMissingStmt.run(now, item.bvid, item.cid)
+        }
+        for (const item of toCompleted) {
+          markCompletedStmt.run(item.fileSize, now, now, item.bvid, item.cid)
+        }
+        this.db.exec('COMMIT')
+      } catch (error) {
+        this.db.exec('ROLLBACK')
+        throw error
       }
     }
   }

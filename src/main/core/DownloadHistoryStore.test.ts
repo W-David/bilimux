@@ -177,4 +177,48 @@ describe('DownloadHistoryStore', () => {
       coverUrl: 'https://i0.hdslb.com/sample.jpg'
     })
   })
+
+  it('persists completed/missing transitions during runtime listAll and getByKey without calling reconcile', async () => {
+    store = new DownloadHistoryStore(dbPath)
+    const fileA = path.join(rootDir, 'a.mp4')
+    const fileB = path.join(rootDir, 'b.mp4')
+    fs.writeFileSync(fileA, 'video-a')
+    fs.writeFileSync(fileB, 'video-b')
+
+    store.markStarted(makeTask({ bvid: 'BV1a', cid: 1 }))
+    store.markCompleted({ bvid: 'BV1a', cid: 1 }, fileA, 7)
+    const originalDownloadedAt = (await store.getByKey({ bvid: 'BV1a', cid: 1 }))?.downloadedAt
+
+    store.markStarted(makeTask({ bvid: 'BV1b', cid: 2 }))
+    store.markCompleted({ bvid: 'BV1b', cid: 2 }, fileB, 7)
+
+    store.markStarted(makeTask({ bvid: 'BV1dlRun', cid: 3 }))
+    store.markStarted(makeTask({ bvid: 'BV1pausedRun', cid: 4 }))
+    store.markPaused({ bvid: 'BV1pausedRun', cid: 4 })
+
+    // 外部删除 A、B
+    fs.rmSync(fileA)
+    fs.rmSync(fileB)
+
+    const afterDelete = await store.listAll()
+    expect(afterDelete.find(r => r.bvid === 'BV1a')?.status).toBe('missing')
+    expect(afterDelete.find(r => r.bvid === 'BV1a')?.fileExists).toBe(false)
+    expect(afterDelete.find(r => r.bvid === 'BV1b')?.status).toBe('missing')
+    expect(afterDelete.find(r => r.bvid === 'BV1dlRun')?.status).toBe('downloading')
+    expect(afterDelete.find(r => r.bvid === 'BV1pausedRun')?.status).toBe('paused')
+
+    // 验证已落库
+    const raw = new DatabaseSync(dbPath)
+    expect(
+      (raw.prepare(`SELECT status FROM download_history WHERE bvid = ?`).get('BV1a') as { status: string }).status
+    ).toBe('missing')
+    raw.close()
+
+    // 文件 A 放回原位置后 getByKey 自动恢复并保留原 downloaded_at
+    fs.writeFileSync(fileA, 'video-a')
+    const recovered = await store.getByKey({ bvid: 'BV1a', cid: 1 })
+    expect(recovered?.status).toBe('completed')
+    expect(recovered?.fileExists).toBe(true)
+    expect(recovered?.downloadedAt).toBe(originalDownloadedAt)
+  })
 })
