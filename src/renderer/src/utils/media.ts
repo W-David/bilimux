@@ -1,13 +1,13 @@
+import { formatBiliImage, normalizeCoverUrl, type BiliImagePreset } from '@shared/bili-image'
 import type { FavoriteFolder } from '@shared/types'
 
+export { formatBiliImage, type BiliImagePreset }
+export const coverUrl = formatBiliImage
+
 /**
- * 统一使用 https 封面地址
+ * 统一使用 https 封面地址（原始未缩放回退）
  */
-export const safeCover = (url?: string): string => {
-  if (!url) return ''
-  if (url.startsWith('//')) return `https:${url}`
-  return url.replace(/^http:\/\//, 'https://')
-}
+export const safeCover = (url?: string): string => normalizeCoverUrl(url)
 
 /**
  * 判断收藏夹是否为私密（attr 第 0 位为 1 表示私密）
