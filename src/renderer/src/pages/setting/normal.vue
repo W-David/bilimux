@@ -51,6 +51,13 @@
       </ToggleGroup>
     </div>
 
+    <ClearHistoryRow
+      :label="imageCacheLabel"
+      dialog-title="清空图片缓存"
+      dialog-description="确定要清空本地磁盘中的封面图片缓存吗？清空后需要重新联网加载。"
+      success-message="图片缓存已清空"
+      :clear="clearImageCache" />
+
     <!-- 清空日志确认弹窗 -->
     <AlertDialog v-model:open="showClearDialog">
       <AlertDialogContent>
@@ -71,15 +78,48 @@
 import { ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from '@lucide/vue'
 import { emitter, mittbus } from '@renderer/ipc'
 import { usePreferenceStore } from '@renderer/store/preference'
+import { clearLoadedImageCache } from '@renderer/utils/image-cache'
+import { formatFileSize } from '@renderer/utils/media'
+import type { ImageCacheStats } from '@shared/types'
 import logger from 'electron-log/renderer'
 import { storeToRefs } from 'pinia'
-import { ref } from 'vue'
+import { computed, onActivated, onMounted, ref } from 'vue'
+import ClearHistoryRow from './ClearHistoryRow.vue'
 
 const store = usePreferenceStore()
 const { preference } = storeToRefs(store)
 
 const logLevelOptions = ref(['verbose', 'info', 'warn', 'error'])
 const showClearDialog = ref(false)
+const cacheStats = ref<ImageCacheStats | null>(null)
+
+const imageCacheLabel = computed(() => {
+  if (!cacheStats.value) return '图片缓存'
+  const size = formatFileSize(cacheStats.value.bytes)
+  return size ? `图片缓存（${size}）` : '图片缓存（暂无）'
+})
+
+const loadImageCacheStats = async (): Promise<void> => {
+  try {
+    cacheStats.value = await emitter.invoke('image-cache:stats')
+  } catch (error) {
+    logger.warn('读取图片缓存统计失败:', error)
+  }
+}
+
+const clearImageCache = async (): Promise<void> => {
+  await emitter.invoke('image-cache:clear')
+  clearLoadedImageCache()
+  cacheStats.value = { files: 0, bytes: 0 }
+}
+
+onMounted(() => {
+  void loadImageCacheStats()
+})
+
+onActivated(() => {
+  void loadImageCacheStats()
+})
 
 const openLog = async (): Promise<void> => {
   const err = await emitter.invoke('open-log-file')

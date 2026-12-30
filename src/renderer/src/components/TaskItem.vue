@@ -4,6 +4,7 @@
       <div class="relative h-18 w-28 shrink-0 overflow-hidden rounded-lg bg-gray-900 shadow shadow-black/20">
         <BiliImage
           :src="cover"
+          :local-path="localCoverPath"
           preset="thumb">
           <template #fallback>
             <TvIcon class="size-6" />
@@ -152,6 +153,7 @@ const kindIcon = computed(() => (isDownload.value ? DownloadIcon : FilmIcon))
 const cover = computed(() =>
   props.item.kind === 'download' ? props.item.row.video.cover : props.item.task.coverUrl || ''
 )
+const localCoverPath = computed(() => (props.item.kind === 'convert' ? props.item.task.coverPath || '' : ''))
 const title = computed(() => (props.item.kind === 'download' ? props.item.row.video.title : props.item.task.title))
 const upName = computed(() => {
   if (props.item.kind === 'download') return props.item.row.video.upper.name

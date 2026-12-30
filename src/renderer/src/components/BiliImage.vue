@@ -38,28 +38,16 @@
   </div>
 </template>
 
-<script lang="ts">
-const MAX_LOADED_CACHE = 2000
-const loadedUrls = new Set<string>()
-
-function markUrlLoaded(url: string): void {
-  if (loadedUrls.has(url)) return
-  loadedUrls.add(url)
-  if (loadedUrls.size > MAX_LOADED_CACHE) {
-    const oldest = loadedUrls.values().next().value
-    if (oldest !== undefined) loadedUrls.delete(oldest)
-  }
-}
-</script>
-
 <script setup lang="ts">
 import { Tv as TvIcon } from '@lucide/vue'
-import { formatBiliImage, safeCover, type BiliImagePreset } from '@renderer/utils/media'
+import { isImageUrlLoaded, markImageUrlLoaded } from '@renderer/utils/image-cache'
+import { toCachedRemoteImageUrl, toLocalImageUrl, type BiliImagePreset } from '@renderer/utils/media'
 import { computed, nextTick, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
     src?: string
+    localPath?: string
     preset?: BiliImagePreset
     placeholderPreset?: BiliImagePreset
     eager?: boolean
@@ -68,6 +56,7 @@ const props = withDefaults(
   }>(),
   {
     src: '',
+    localPath: '',
     preset: 'card',
     placeholderPreset: undefined,
     eager: false,
@@ -76,19 +65,32 @@ const props = withDefaults(
   }
 )
 
-const usingFallback = ref(false)
+const candidateIndex = ref(0)
 const failed = ref(false)
 const loaded = ref(false)
 const instant = ref(false)
 const placeholderReady = ref(false)
 const imgRef = ref<HTMLImageElement | null>(null)
 
-const primarySrc = computed(() => formatBiliImage(props.src, props.preset))
-const rawSrc = computed(() => safeCover(props.src))
-const activeSrc = computed(() => (usingFallback.value ? rawSrc.value : primarySrc.value))
+const candidates = computed<string[]>(() => {
+  const list: string[] = []
+  if (props.localPath) {
+    const localUrl = toLocalImageUrl(props.localPath)
+    if (localUrl) list.push(localUrl)
+  }
+  if (props.src) {
+    const primary = toCachedRemoteImageUrl(props.src, props.preset)
+    if (primary && !list.includes(primary)) list.push(primary)
+    const raw = toCachedRemoteImageUrl(props.src, 'raw')
+    if (raw && !list.includes(raw)) list.push(raw)
+  }
+  return list
+})
+
+const activeSrc = computed(() => candidates.value[candidateIndex.value] ?? '')
 const placeholderSrc = computed(() =>
-  props.placeholderPreset && props.placeholderPreset !== props.preset
-    ? formatBiliImage(props.src, props.placeholderPreset)
+  props.placeholderPreset && props.placeholderPreset !== props.preset && !props.localPath
+    ? toCachedRemoteImageUrl(props.src, props.placeholderPreset)
     : ''
 )
 const showPlaceholder = computed(() => Boolean(placeholderSrc.value) && !loaded.value && !failed.value)
@@ -97,18 +99,19 @@ const showShimmer = computed(
 )
 
 watch(
-  [primarySrc, rawSrc, placeholderSrc],
+  [candidates, placeholderSrc],
   () => {
-    usingFallback.value = false
+    candidateIndex.value = 0
     failed.value = false
-    const cached = Boolean(primarySrc.value && loadedUrls.has(primarySrc.value))
+    const first = candidates.value[0] ?? ''
+    const cached = isImageUrlLoaded(first)
     loaded.value = cached
     instant.value = cached
-    placeholderReady.value = Boolean(placeholderSrc.value && loadedUrls.has(placeholderSrc.value))
+    placeholderReady.value = isImageUrlLoaded(placeholderSrc.value)
     void nextTick(() => {
       const el = imgRef.value
       if (!loaded.value && activeSrc.value && el?.complete && el.naturalWidth > 0) {
-        markUrlLoaded(activeSrc.value)
+        markImageUrlLoaded(activeSrc.value)
         loaded.value = true
         instant.value = true
       }
@@ -118,23 +121,23 @@ watch(
 )
 
 const onLoad = (): void => {
-  if (activeSrc.value) markUrlLoaded(activeSrc.value)
+  if (activeSrc.value) markImageUrlLoaded(activeSrc.value)
   loaded.value = true
 }
 
 const onError = (): void => {
-  if (!usingFallback.value && rawSrc.value && rawSrc.value !== primarySrc.value) {
-    usingFallback.value = true
-    const rawCached = loadedUrls.has(rawSrc.value)
-    loaded.value = rawCached
-    instant.value = rawCached
+  if (candidateIndex.value + 1 < candidates.value.length) {
+    candidateIndex.value += 1
+    const nextCached = isImageUrlLoaded(activeSrc.value)
+    loaded.value = nextCached
+    instant.value = nextCached
     return
   }
   failed.value = true
 }
 
 const onPlaceholderLoad = (): void => {
-  if (placeholderSrc.value) markUrlLoaded(placeholderSrc.value)
+  if (placeholderSrc.value) markImageUrlLoaded(placeholderSrc.value)
   placeholderReady.value = true
 }
 </script>

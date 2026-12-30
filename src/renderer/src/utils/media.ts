@@ -1,7 +1,13 @@
-import { formatBiliImage, normalizeCoverUrl, type BiliImagePreset } from '@shared/bili-image'
+import {
+  formatBiliImage,
+  normalizeCoverUrl,
+  toCachedRemoteImageUrl,
+  toLocalImageUrl,
+  type BiliImagePreset
+} from '@shared/bili-image'
 import type { FavoriteFolder } from '@shared/types'
 
-export { formatBiliImage, type BiliImagePreset }
+export { formatBiliImage, toCachedRemoteImageUrl, toLocalImageUrl, type BiliImagePreset }
 export const coverUrl = formatBiliImage
 
 /**

@@ -4,7 +4,7 @@
       v-if="userFace"
       size="lg">
       <AvatarImage
-        :src="coverUrl(userFace, 'avatar')"
+        :src="toCachedRemoteImageUrl(userFace, 'avatar')"
         alt="" />
       <AvatarFallback>{{ (userName || 'Bili').slice(0, 1) }}</AvatarFallback>
     </Avatar>
@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { coverUrl } from '@renderer/utils/media'
+import { toCachedRemoteImageUrl } from '@renderer/utils/media'
 import type { UserInfo } from '@shared/types'
 import { computed } from 'vue'
 

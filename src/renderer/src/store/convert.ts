@@ -59,6 +59,7 @@ export const useConvertStore = defineStore('convert', () => {
       groupTitle: record.groupTitle,
       sourceDir: record.sourceDir,
       coverUrl: record.coverUrl || '',
+      coverPath: record.coverPath || '',
       outputPath: record.outputPath || undefined,
       runId: record.runId,
       startedAt: record.startedAt,
@@ -166,6 +167,7 @@ export const useConvertStore = defineStore('convert', () => {
         task.fileSize = record.fileSize
         task.durationMs = record.durationMs
         task.coverUrl = record.coverUrl || task.coverUrl || ''
+        task.coverPath = record.coverPath || ''
         task.status = HISTORY_STATUS_MAP[record.status]
         mutated = true
       }
@@ -239,6 +241,7 @@ export const useConvertStore = defineStore('convert', () => {
           groupTitle: bv.groupTitle,
           sourceDir: bv.fileInfo.dirPath,
           coverUrl: bv.coverUrl || '',
+          coverPath: bv.coverPath || '',
           status: 'waiting',
           progress: 0,
           finished: false,
@@ -256,6 +259,7 @@ export const useConvertStore = defineStore('convert', () => {
       if (existing) {
         existing.outputPath = outputPath ?? ''
         existing.coverUrl = bv.coverUrl || existing.coverUrl || ''
+        existing.coverPath = bv.coverPath || existing.coverPath || ''
         existing.sourceExists = true
         existing.startedAt ??= Date.now()
       } else {
@@ -271,6 +275,7 @@ export const useConvertStore = defineStore('convert', () => {
           groupTitle: bv.groupTitle,
           sourceDir: bv.fileInfo.dirPath,
           coverUrl: bv.coverUrl || '',
+          coverPath: bv.coverPath || '',
           status: 'waiting',
           progress: 0,
           finished: false,
