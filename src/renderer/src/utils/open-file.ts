@@ -1,8 +1,9 @@
 import { isMissingFileMessage, syncLocalHistory } from '@renderer/composables/useHistorySync'
-import { emitter, mittbus } from '@renderer/ipc'
+import { emitter } from '@renderer/ipc'
+import { showToast } from '@renderer/utils/toast'
 
 function notify(message: string, severity: 'error' | 'warn' = 'error'): void {
-  mittbus.emit('toast:add', { severity, message })
+  showToast(severity, message)
 }
 
 export async function openLocalPath(targetPath: string, emptyMessage = '没有可播放的文件'): Promise<void> {

@@ -5,7 +5,7 @@ import {
   normalizeCoverUrl,
   toCachedRemoteImageUrl,
   toLocalImageUrl
-} from './bili-image'
+} from '@shared/bili-image'
 
 describe('normalizeCoverUrl', () => {
   it('handles empty, whitespace, protocol-relative, http and https URLs', () => {

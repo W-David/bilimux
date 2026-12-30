@@ -1,5 +1,7 @@
 import type { ConvertTask } from '@renderer/types/convert'
-import { emitter, ipc, mittbus } from '@renderer/ipc'
+import { emitter, ipc } from '@renderer/ipc'
+import { showToast, toastError, toastSuccess } from '@renderer/utils/toast'
+import { toErrorMessage } from '@shared/error'
 import type { ConvertHistoryRecord, ConvertPrescanResult } from '@shared/types'
 import logger from 'electron-log/renderer'
 import { defineStore } from 'pinia'
@@ -87,26 +89,17 @@ export const useConvertStore = defineStore('convert', () => {
       if (!result.cacheOk) {
         runStatus.value = 'error'
         errorMessage.value = result.message || '缓存扫描失败'
-        mittbus.emit('toast:add', {
-          severity: 'error',
-          message: result.message || '缓存扫描失败'
-        })
+        toastError(result.message || '缓存扫描失败')
         return result
       }
       runStatus.value = 'idle'
-      mittbus.emit('toast:add', {
-        severity: 'success',
-        message: `缓存扫描完成，待转换 ${result.pending} 条`
-      })
+      toastSuccess(`缓存扫描完成，待转换 ${result.pending} 条`)
       return result
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = toErrorMessage(error)
       runStatus.value = 'error'
       errorMessage.value = message
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message
-      })
+      toastError(message)
       return null
     }
   }
@@ -122,13 +115,10 @@ export const useConvertStore = defineStore('convert', () => {
     try {
       await emitter.invoke('convert:run', bvid)
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = toErrorMessage(error)
       runStatus.value = 'error'
       errorMessage.value = message
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message
-      })
+      toastError(message)
     }
   }
 
@@ -204,16 +194,10 @@ export const useConvertStore = defineStore('convert', () => {
         tasks.value.delete(task.bvid)
         tasks.value = new Map(tasks.value)
       }
-      mittbus.emit('toast:add', {
-        severity: 'success',
-        message: deleteFile ? '已删除转换记录和文件' : '已删除转换记录'
-      })
+      toastSuccess(deleteFile ? '已删除转换记录和文件' : '已删除转换记录')
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message: `删除失败: ${message}`
-      })
+      const message = toErrorMessage(error)
+      toastError(`删除失败: ${message}`)
     }
   }
 
@@ -314,10 +298,7 @@ export const useConvertStore = defineStore('convert', () => {
       runStatus.value = 'success'
       successCount.value = count.success
       failCount.value = count.fail
-      mittbus.emit('toast:add', {
-        severity: count.fail > 0 ? 'warn' : 'success',
-        message: `转换完成：成功 ${count.success}，失败 ${count.fail}`
-      })
+      showToast(count.fail > 0 ? 'warn' : 'success', `转换完成：成功 ${count.success}，失败 ${count.fail}`)
       // 保留 live 任务，只更新内部状态，保证从扫描到完成的列表顺序不变；
       // 后台加载历史仅用于对账（文件存在性等），不会替换 live 列表
       void loadHistory()
@@ -326,10 +307,7 @@ export const useConvertStore = defineStore('convert', () => {
     ipc.on('convert:broke', (_, { reason }) => {
       runStatus.value = 'error'
       errorMessage.value = reason
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message: reason
-      })
+      toastError(reason)
       void loadHistory()
     })
 

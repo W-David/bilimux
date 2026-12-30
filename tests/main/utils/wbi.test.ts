@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { getMixinKey, signWbiParams } from './wbi'
+import { getMixinKey, signWbiParams } from '@main/utils/wbi'
 
 const IMG_KEY = '7cd084941338484aae1ad9425b84077c'
 const SUB_KEY = '4932caff0ff746eab6f01bf08b70ac45'

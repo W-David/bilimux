@@ -2,6 +2,7 @@ import { OpenDialogOptions } from 'electron'
 import type { ProgressInfo, UpdateCheckResult, UpdateInfo } from 'electron-updater'
 import type { Cookie } from 'tough-cookie'
 import type { DownloadQn, DownloadQualitiesQuery } from '../download'
+import type { StartupProgress } from '../startup'
 import type {
   BiliResponseType,
   ComposEventMap,
@@ -11,7 +12,9 @@ import type {
   DownloadHistoryRecord,
   DownloadTaskKey,
   DownloadVideoTask,
+  HistoryCacheStats,
   ImageCacheStats,
+  RequestCacheStats,
   UserStore
 } from '../types'
 
@@ -33,6 +36,8 @@ type IpcMainHandleEvents = {
   'clear-log-file': () => boolean
   'image-cache:stats': () => ImageCacheStats
   'image-cache:clear': () => void
+  'request-cache:stats': () => RequestCacheStats
+  'request-cache:clear': () => void
   'convert:run': (bvid?: string) => void
   'convert:prescan': () => ConvertPrescanResult
   'check-for-update': () => UpdateCheckResult | null
@@ -42,6 +47,7 @@ type IpcMainHandleEvents = {
   'get-cookie': () => Cookie | undefined
   logout: () => void
   'convert:history:list': () => ConvertHistoryRecord[]
+  'convert:history:stats': () => HistoryCacheStats
   'convert:history:remove': (bvid: string, deleteFile?: boolean) => void
   'convert:history:clear': () => void
   'download:video': (task: DownloadVideoTask) => void
@@ -50,6 +56,7 @@ type IpcMainHandleEvents = {
   'download:resume': (key: DownloadTaskKey) => void
   'download:cancel': (key: DownloadTaskKey) => void
   'download:history:list': (bvids?: string[]) => DownloadHistoryRecord[]
+  'download:history:stats': () => HistoryCacheStats
   'download:history:get': (key: DownloadTaskKey) => DownloadHistoryRecord | null
   'download:history:remove': (key: DownloadTaskKey, deleteFile?: boolean) => void
   'download:history:clear': () => void
@@ -62,6 +69,8 @@ type IpcMainHandleEvents = {
 type IpcMainListenEvents = {
   'save-preference': [UserStore]
   'reset-preference': []
+  'startup:report': [StartupProgress]
+  'startup:ready': []
 }
 
 // 渲染进程 listen IPC 事件

@@ -6,7 +6,9 @@ import {
   Loader2 as Loader2Icon,
   RefreshCw as RefreshCwIcon
 } from '@lucide/vue'
-import { emitter, mittbus } from '@renderer/ipc'
+import { emitter } from '@renderer/ipc'
+import { toastError, toastInfo, toastSuccess, toastWarn } from '@renderer/utils/toast'
+import { toErrorMessage } from '@shared/error'
 import logger from 'electron-log/renderer'
 import { computed, ref } from 'vue'
 
@@ -26,12 +28,8 @@ const handleCheckUpdate = async () => {
 
   // 开发模式下 electron-updater 会直接跳过检查，主动提示用户
   if (import.meta.env.DEV) {
-    mittbus.emit('toast:add', {
-      severity: 'warn',
-      message: '开发模式暂不支持检查更新',
-      data: {
-        description: 'electron-updater 在未打包环境下会跳过检查，请使用打包后的应用测试'
-      }
+    toastWarn('开发模式暂不支持检查更新', {
+      description: 'electron-updater 在未打包环境下会跳过检查，请使用打包后的应用测试'
     })
     return
   }
@@ -42,28 +40,15 @@ const handleCheckUpdate = async () => {
     if (result?.isUpdateAvailable) {
       // macOS 走手动下载：主进程发 update:manual-download，由更新条/toast 提示
       if (isMac) return
-      mittbus.emit('toast:add', {
-        severity: 'success',
-        message: `发现新版本 v${result.updateInfo.version}`,
-        data: {
-          description: '新版本已就绪，可以下载更新'
-        }
+      toastSuccess(`发现新版本 v${result.updateInfo.version}`, {
+        description: '新版本已就绪，可以下载更新'
       })
     } else {
-      mittbus.emit('toast:add', {
-        severity: 'info',
-        message: '当前已是最新版本'
-      })
+      toastInfo('当前已是最新版本')
     }
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: '检查更新失败',
-      data: {
-        description: message
-      }
-    })
+    const message = toErrorMessage(error)
+    toastError('检查更新失败', { description: message })
   } finally {
     isChecking.value = false
   }

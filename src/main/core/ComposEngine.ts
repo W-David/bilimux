@@ -7,6 +7,7 @@ import {
   ProcessItemProgressArgs,
   VideoTaskInfo
 } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -143,7 +144,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         cacheOk: true
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = toErrorMessage(error)
       logger.error(`缓存扫描失败: ${message}`)
       return {
         pending: this.historyStore.countWaitingConvert(),
@@ -207,7 +208,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
 
       await this.syntheticTask(validBVS, config)
     } catch (error) {
-      const message = `合成失败: ${error instanceof Error ? error.message : String(error)}`
+      const message = `合成失败: ${toErrorMessage(error)}`
       logger.error(message)
       this.emit('convert:broke', {
         reason: message
@@ -343,7 +344,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
             const end = {
               bvid: bv.bvid,
               success: false,
-              message: error instanceof Error ? error.message : String(error),
+              message: toErrorMessage(error),
               outputPath: outputFilePath,
               skipped: false
             }
@@ -437,7 +438,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       const taskInfos = await mapLimit(cacheDirs, 4, cacheDir => this.getVideoTaskInfo(cacheDir))
       return taskInfos.filter((info): info is VideoTaskInfo => Boolean(info))
     } catch (error) {
-      logger.error(`扫描缓存失败: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`扫描缓存失败: ${toErrorMessage(error)}`)
       throw error
     }
   }
@@ -462,7 +463,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
 
       return dirs
     } catch (error) {
-      logger.error(`获取缓存目录失败: ${cachePath}, 错误: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`获取缓存目录失败: ${cachePath}, 错误: ${toErrorMessage(error)}`)
       throw error
     }
   }
@@ -565,7 +566,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
 
       // 返回默认的视频和音频文件名
     } catch (error) {
-      logger.error(`获取文件信息失败: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`获取文件信息失败: ${toErrorMessage(error)}`)
       return null
     }
   }
@@ -634,7 +635,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         readStream.pipe(writeStream)
       })
     } catch (error) {
-      logger.error(`转换文件失败: ${src} -> ${dst}, 错误: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`转换文件失败: ${src} -> ${dst}, 错误: ${toErrorMessage(error)}`)
       throw error
     } finally {
       if (srcFile) await srcFile.close()

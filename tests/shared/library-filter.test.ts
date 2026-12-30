@@ -6,7 +6,7 @@ import {
   isLibraryCacheFilter,
   LIBRARY_CACHE_FILTERS,
   matchesLibraryCacheFilter
-} from './library-filter'
+} from '@shared/library-filter'
 
 describe('LIBRARY_CACHE_FILTERS', () => {
   it('defaults to all, then completed, then pending', () => {

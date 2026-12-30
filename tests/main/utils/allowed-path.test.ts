@@ -9,7 +9,7 @@ vi.mock('electron', () => ({
   }
 }))
 
-vi.mock('../core/Logger', () => ({
+vi.mock('@main/core/Logger', () => ({
   default: {
     info: vi.fn(),
     warn: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock('../core/Logger', () => ({
   }
 }))
 
-import { assertAllowedPath, isPathInside } from './allowed-path'
+import { assertAllowedPath, isPathInside } from '@main/utils/allowed-path'
 
 describe('isPathInside', () => {
   const root = path.resolve('/data/out')

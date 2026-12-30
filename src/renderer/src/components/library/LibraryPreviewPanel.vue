@@ -4,11 +4,16 @@
     class="flex h-full min-h-0 flex-col">
     <div class="preview-scroll">
       <Skeleton class="aspect-video w-full shrink-0 rounded-xl" />
-      <Skeleton class="mt-3 h-6 w-4/5" />
-      <Skeleton class="mt-3 h-4 w-28" />
-      <div class="mt-3 p-2 border-t border-[#252525]">
+      <div class="mt-3 h-12 flex flex-col justify-center gap-2">
+        <Skeleton class="h-4 w-4/5" />
+        <Skeleton class="h-4 w-3/5" />
+      </div>
+      <div class="mt-2 h-5 flex items-center">
+        <Skeleton class="h-4 w-28" />
+      </div>
+      <div class="mt-3 h-36 shrink-0 overflow-hidden p-2 border-t border-[#252525]">
         <div class="leading-8 text-sm font-bold text-left">简介</div>
-        <div class="flex flex-col gap-2 py-2">
+        <div class="h-24 flex flex-col gap-2 py-2">
           <Skeleton class="h-4 w-full" />
           <Skeleton class="h-4 w-11/12" />
           <Skeleton class="h-4 w-2/3" />
@@ -17,9 +22,8 @@
       <div class="mt-1.5 p-2 border-t border-[#252525]">
         <div class="leading-8 text-sm font-bold text-left">分集</div>
         <div class="flex flex-col gap-2">
-          <div class="h-8 flex items-center justify-between">
+          <div class="h-8 flex items-center">
             <Skeleton class="h-4 w-36" />
-            <Skeleton class="h-4 w-16" />
           </div>
           <Skeleton
             v-for="n in 4"
@@ -50,40 +54,48 @@
           </template>
         </BiliImage>
       </div>
-      <h2 class="mt-3 text-base text-[#f6f6f6] font-medium leading-6">{{ title }}</h2>
+      <h2 class="mt-3 h-12 line-clamp-2 break-words text-base text-[#f6f6f6] font-medium leading-6">
+        {{ title }}
+      </h2>
       <div
         v-if="isSeason"
-        class="mt-2 text-xs text-gray-500">
-        {{ seasonSubtitle }}
+        class="mt-2 h-5 flex items-center overflow-hidden whitespace-nowrap text-xs text-gray-500">
+        <span class="truncate">{{ seasonSubtitle }}</span>
       </div>
       <div
         v-else
-        class="ml-1 mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+        class="ml-1 mt-2 h-5 flex items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-gray-400">
         <span
           v-if="upName"
-          class="inline-flex items-center gap-1">
+          class="min-w-0 inline-flex items-center gap-1">
           <span
-            class="h-4 w-6 flex items-center justify-center rounded-sm bg-pink-400/20 text-3xs text-pink-400 font-bold">
+            class="h-4 w-6 shrink-0 flex items-center justify-center rounded-sm bg-pink-400/20 text-3xs text-pink-400 font-bold">
             UP
           </span>
-          {{ upName }}
+          <span class="truncate">{{ upName }}</span>
         </span>
-        <span v-if="dateText">{{ dateText }}</span>
+        <span
+          v-if="dateText"
+          class="shrink-0">
+          {{ dateText }}
+        </span>
       </div>
 
-      <div class="mt-3 p-2 border-t border-[#252525]">
+      <div class="mt-3 h-36 shrink-0 overflow-hidden p-2 border-t border-[#252525]">
         <div class="leading-8 text-sm font-bold text-left">简介</div>
         <div
           v-if="introLoading"
-          class="flex flex-col gap-2 py-2">
+          class="h-24 flex flex-col gap-2 py-2">
           <Skeleton class="h-4 w-full" />
           <Skeleton class="h-4 w-11/12" />
           <Skeleton class="h-4 w-2/3" />
         </div>
-        <div v-else>
+        <div
+          v-else
+          class="h-24 overflow-x-hidden overflow-y-auto pr-1">
           <p
             v-if="intro"
-            class="min-w-0 overflow-x-hidden whitespace-pre-wrap wrap-anywhere text-xs text-zinc-400 leading-6">
+            class="min-w-0 whitespace-pre-wrap wrap-anywhere text-xs text-zinc-400 leading-6">
             {{ introText }}
           </p>
           <p
@@ -101,9 +113,8 @@
         <div
           v-if="episodesLoading"
           class="flex flex-col gap-2">
-          <div class="h-8 flex items-center justify-between">
+          <div class="h-8 flex items-center">
             <Skeleton class="h-4 w-36" />
-            <Skeleton class="h-4 w-16" />
           </div>
           <Skeleton
             v-for="n in episodeSkeletonCount"
@@ -228,8 +239,10 @@ import {
 } from '@lucide/vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
 import ProgressCapsule from '@renderer/components/ProgressCapsule.vue'
-import { mittbus } from '@renderer/ipc'
+import { useDelayedFlag } from '@renderer/composables/useDelayedFlag'
+import { SKELETON_DELAY_MS } from '@renderer/constants/ui'
 import { openLocalPath } from '@renderer/utils/open-file'
+import { toastError } from '@renderer/utils/toast'
 import { fetchVideoDetail } from '@renderer/services/library'
 import { useDownloadStore } from '@renderer/store/download'
 import { usePreferenceStore } from '@renderer/store/preference'
@@ -242,9 +255,8 @@ import {
   type DownloadQn
 } from '@shared/download'
 import type { BangumiFollowItem, BiliVideoPage, CollectionMedia, VideoViewDetail } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-
-const SKELETON_DELAY_MS = 150
 
 type EpisodeRow = {
   key: string
@@ -274,11 +286,10 @@ const props = withDefaults(
 
 const downloadStore = useDownloadStore()
 const preferenceStore = usePreferenceStore()
-const detailLoading = ref(false)
-const showIntroSkeleton = ref(false)
-let introSkeletonTimer: ReturnType<typeof setTimeout> | null = null
-const showPagesSkeleton = ref(false)
-let pagesSkeletonTimer: ReturnType<typeof setTimeout> | null = null
+const introSkeleton = useDelayedFlag(SKELETON_DELAY_MS)
+const showIntroSkeleton = introSkeleton.visible
+const pagesSkeleton = useDelayedFlag(SKELETON_DELAY_MS)
+const showPagesSkeleton = pagesSkeleton.visible
 const introOverride = ref('')
 const ownerOverride = ref('')
 const dateOverride = ref(0)
@@ -287,8 +298,8 @@ const selectedKeys = ref<string[]>([])
 const selectedQn = ref<DownloadQn>(clampDownloadQn(preferenceStore.preference['download-config'].qn))
 const availableQns = ref<DownloadQn[]>([])
 const qualitiesLoading = ref(false)
-const showQualitiesSkeleton = ref(false)
-let qualitiesSkeletonTimer: ReturnType<typeof setTimeout> | null = null
+const qualitiesSkeleton = useDelayedFlag(SKELETON_DELAY_MS)
+const showQualitiesSkeleton = qualitiesSkeleton.visible
 let loadSeq = 0
 
 const isSeason = computed(() => Boolean(props.season))
@@ -474,68 +485,30 @@ const applyQualities = (qns: DownloadQn[]): void => {
   selectedQn.value = pickPreferredDownloadQn(availableQns.value, preferredQn.value)
 }
 
-function clearQualitiesSkeletonTimer(): void {
-  if (!qualitiesSkeletonTimer) return
-  clearTimeout(qualitiesSkeletonTimer)
-  qualitiesSkeletonTimer = null
-}
-
-function clearIntroSkeletonTimer(): void {
-  if (!introSkeletonTimer) return
-  clearTimeout(introSkeletonTimer)
-  introSkeletonTimer = null
-}
-
 function startDetailLoading(): void {
-  detailLoading.value = true
-  showIntroSkeleton.value = false
-  clearIntroSkeletonTimer()
-  introSkeletonTimer = setTimeout(() => {
-    introSkeletonTimer = null
-    if (detailLoading.value) showIntroSkeleton.value = true
-  }, SKELETON_DELAY_MS)
+  introSkeleton.start()
 }
 
 function stopDetailLoading(): void {
-  detailLoading.value = false
-  showIntroSkeleton.value = false
-  clearIntroSkeletonTimer()
-}
-
-function clearPagesSkeletonTimer(): void {
-  if (!pagesSkeletonTimer) return
-  clearTimeout(pagesSkeletonTimer)
-  pagesSkeletonTimer = null
+  introSkeleton.stop()
 }
 
 function startPagesLoading(): void {
-  showPagesSkeleton.value = false
-  clearPagesSkeletonTimer()
-  pagesSkeletonTimer = setTimeout(() => {
-    pagesSkeletonTimer = null
-    showPagesSkeleton.value = true
-  }, SKELETON_DELAY_MS)
+  pagesSkeleton.start()
 }
 
 function stopPagesLoading(): void {
-  showPagesSkeleton.value = false
-  clearPagesSkeletonTimer()
+  pagesSkeleton.stop()
 }
 
 function startQualitiesLoading(): void {
   qualitiesLoading.value = true
-  showQualitiesSkeleton.value = false
-  clearQualitiesSkeletonTimer()
-  qualitiesSkeletonTimer = setTimeout(() => {
-    qualitiesSkeletonTimer = null
-    if (qualitiesLoading.value) showQualitiesSkeleton.value = true
-  }, SKELETON_DELAY_MS)
+  qualitiesSkeleton.start()
 }
 
 function stopQualitiesLoading(): void {
   qualitiesLoading.value = false
-  showQualitiesSkeleton.value = false
-  clearQualitiesSkeletonTimer()
+  qualitiesSkeleton.stop()
 }
 
 const loadQualitiesFor = async (
@@ -697,10 +670,7 @@ const loadUgcPages = async (seq: number, bvid: string): Promise<void> => {
     if (seq !== loadSeq) return
     applyQualities([])
     stopQualitiesLoading()
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
+    toastError(toErrorMessage(error))
   } finally {
     if (seq === loadSeq) stopPagesLoading()
   }
@@ -752,8 +722,8 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  clearQualitiesSkeletonTimer()
-  clearIntroSkeletonTimer()
-  clearPagesSkeletonTimer()
+  introSkeleton.dispose()
+  pagesSkeleton.dispose()
+  qualitiesSkeleton.dispose()
 })
 </script>

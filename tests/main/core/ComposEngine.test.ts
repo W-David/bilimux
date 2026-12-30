@@ -13,7 +13,7 @@ vi.mock('electron', () => ({
   }
 }))
 
-vi.mock('./Logger', () => ({
+vi.mock('@main/core/Logger', () => ({
   default: {
     info: vi.fn(),
     warn: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock('./Logger', () => ({
   }
 }))
 
-vi.mock('./Engine', () => {
+vi.mock('@main/core/Engine', () => {
   return {
     default: class MockEngine {
       private options: { videoFile: string; audioFile: string; outputFile: string }
@@ -49,10 +49,10 @@ vi.mock('./Engine', () => {
   }
 })
 
-import { ComposEngine, extractCacheDashFileNames, hasObfuscatedM4sHeader } from './ComposEngine'
-import type ConfigManager from './ConfigManager'
-import type ConvertHistoryStore from './ConvertHistoryStore'
-import ProcessQueue from './ProcessQueue'
+import { ComposEngine, extractCacheDashFileNames, hasObfuscatedM4sHeader } from '@main/core/ComposEngine'
+import type ConfigManager from '@main/core/ConfigManager'
+import type ConvertHistoryStore from '@main/core/ConvertHistoryStore'
+import ProcessQueue from '@main/core/ProcessQueue'
 
 describe('extractCacheDashFileNames', () => {
   it('extracts filenames from data.dash using baseUrl and strips query strings', () => {

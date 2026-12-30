@@ -23,6 +23,13 @@ export const isPrivateFolder = (folder: FavoriteFolder): boolean => {
 }
 
 /**
+ * 判断收藏夹是否为默认收藏夹（attr 第 1 位为 0 表示默认收藏夹）
+ */
+export const isDefaultFolder = (folder: FavoriteFolder): boolean => {
+  return typeof folder.attr === 'number' && (folder.attr & 2) === 0
+}
+
+/**
  * 毫秒时间戳 → YYYY-MM-DD HH:mm
  */
 export const formatTimestamp = (timestamp?: number | null): string => {

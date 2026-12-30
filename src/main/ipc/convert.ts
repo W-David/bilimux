@@ -18,6 +18,10 @@ export function registerConvertIpc(app: Application): void {
     return app.convertHistoryStore.list()
   })
 
+  app.ipcManager.mainIpc.handle('convert:history:stats', () => {
+    return app.convertHistoryStore.stats()
+  })
+
   app.ipcManager.mainIpc.handle('convert:history:remove', (_, bvid: string, deleteFile?: boolean) => {
     const shouldDeleteFile = Boolean(deleteFile)
     if (shouldDeleteFile) {

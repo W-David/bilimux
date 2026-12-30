@@ -52,11 +52,20 @@
     </div>
 
     <ClearHistoryRow
-      :label="imageCacheLabel"
+      label="图片缓存"
+      :size="imageCacheSize"
       dialog-title="清空图片缓存"
       dialog-description="确定要清空本地磁盘中的封面图片缓存吗？清空后需要重新联网加载。"
       success-message="图片缓存已清空"
       :clear="clearImageCache" />
+
+    <ClearHistoryRow
+      label="接口缓存"
+      :size="requestCacheSize"
+      dialog-title="清空接口缓存"
+      dialog-description="确定要清空本地接口缓存吗？清空后需要重新联网请求接口数据。"
+      success-message="接口缓存已清空"
+      :clear="clearRequestCache" />
 
     <!-- 清空日志确认弹窗 -->
     <AlertDialog v-model:open="showClearDialog">
@@ -76,11 +85,13 @@
 
 <script setup lang="ts">
 import { ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from '@lucide/vue'
-import { emitter, mittbus } from '@renderer/ipc'
+import { emitter } from '@renderer/ipc'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { clearLoadedImageCache } from '@renderer/utils/image-cache'
 import { formatFileSize } from '@renderer/utils/media'
-import type { ImageCacheStats } from '@shared/types'
+import { toastError, toastSuccess } from '@renderer/utils/toast'
+import { toErrorMessage } from '@shared/error'
+import type { ImageCacheStats, RequestCacheStats } from '@shared/types'
 import logger from 'electron-log/renderer'
 import { storeToRefs } from 'pinia'
 import { computed, onActivated, onMounted, ref } from 'vue'
@@ -92,12 +103,13 @@ const { preference } = storeToRefs(store)
 const logLevelOptions = ref(['verbose', 'info', 'warn', 'error'])
 const showClearDialog = ref(false)
 const cacheStats = ref<ImageCacheStats | null>(null)
+const requestCacheStats = ref<RequestCacheStats | null>(null)
 
-const imageCacheLabel = computed(() => {
-  if (!cacheStats.value) return '图片缓存'
-  const size = formatFileSize(cacheStats.value.bytes)
-  return size ? `图片缓存（${size}）` : '图片缓存（暂无）'
-})
+const formatCacheSize = (bytes: number): string => formatFileSize(bytes) || '暂无'
+
+const imageCacheSize = computed(() => (cacheStats.value ? formatCacheSize(cacheStats.value.bytes) : ''))
+
+const requestCacheSize = computed(() => (requestCacheStats.value ? formatCacheSize(requestCacheStats.value.bytes) : ''))
 
 const loadImageCacheStats = async (): Promise<void> => {
   try {
@@ -107,28 +119,40 @@ const loadImageCacheStats = async (): Promise<void> => {
   }
 }
 
+const loadRequestCacheStats = async (): Promise<void> => {
+  try {
+    requestCacheStats.value = await emitter.invoke('request-cache:stats')
+  } catch (error) {
+    logger.warn('读取接口缓存统计失败:', error)
+  }
+}
+
 const clearImageCache = async (): Promise<void> => {
   await emitter.invoke('image-cache:clear')
   clearLoadedImageCache()
   cacheStats.value = { files: 0, bytes: 0 }
 }
 
+const clearRequestCache = async (): Promise<void> => {
+  await emitter.invoke('request-cache:clear')
+  requestCacheStats.value = { entries: 0, bytes: 0 }
+}
+
 onMounted(() => {
   void loadImageCacheStats()
+  void loadRequestCacheStats()
 })
 
 onActivated(() => {
   void loadImageCacheStats()
+  void loadRequestCacheStats()
 })
 
 const openLog = async (): Promise<void> => {
   const err = await emitter.invoke('open-log-file')
   if (err) {
     logger.error(err)
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: err
-    })
+    toastError(err)
   }
 }
 
@@ -137,22 +161,13 @@ const handleClearLog = async (): Promise<void> => {
   try {
     const ok = await emitter.invoke('clear-log-file')
     if (ok) {
-      mittbus.emit('toast:add', {
-        severity: 'success',
-        message: '日志已清空'
-      })
+      toastSuccess('日志已清空')
     } else {
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message: '清空日志失败'
-      })
+      toastError('清空日志失败')
     }
   } catch (error) {
     logger.error('清空日志失败:', error)
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
+    toastError(toErrorMessage(error))
   }
 }
 </script>

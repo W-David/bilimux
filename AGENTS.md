@@ -18,7 +18,7 @@ pnpm dev              # electron-vite dev --watch (renderer :8880)
 pnpm lint             # eslint .
 pnpm lint:fix        # eslint --fix .
 pnpm typecheck        # tsc node + vue-tsc web
-pnpm test             # vitest run（纯函数，src/**/*.test.ts）
+pnpm test             # vitest run（纯函数等，tests/**/*.test.ts）
 pnpm test:watch       # vitest
 pnpm build            # typecheck then electron-vite build → out/
 pnpm build:mac|win|linux   # build + electron-builder → dist/
@@ -26,7 +26,7 @@ pnpm build:unpack     # build + electron-builder --dir
 pnpm format           # prettier --write .
 ```
 
-单测是 Vitest，覆盖 `src/shared/` 与少量主进程纯函数（qn、命名、缓存筛选、cookie-refresh、correspond-path）。没有组件/E2E。CI（`.github/workflows/lint.yml`）：`pnpm lint`（只检查、不 `--fix`）→ `pnpm typecheck` → `pnpm test`。打 `v*` tag 发版（win/mac/linux）。
+单测是 Vitest，统一放在顶层 `tests/`（镜像 `src/` 结构），覆盖 `shared/` 与主进程纯函数等。没有组件/E2E。CI（`.github/workflows/lint.yml`）：`pnpm lint`（只检查、不 `--fix`）→ `pnpm typecheck` → `pnpm test`。打 `v*` tag 发版（win/mac/linux）。
 
 `package.json` 脚本内部用 `npm run …`；顶层请用 `pnpm`。
 

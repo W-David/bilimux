@@ -1,30 +1,37 @@
 <template>
-  <ProgressCapsule
-    :percent="showProgress ? item.progress : null"
-    :label="idleLabel"
-    :busy="showProgress"
-    :paused="status === 'paused'"
-    :cancellable="canCancel"
-    :icon="statusIcon"
-    :icon-spin="isMerging"
-    :aria-label="ariaLabel"
-    @click="handleClick">
-    <template
-      v-if="canCancel"
-      #cancel>
-      <DeleteTaskDialog
-        title="取消下载？"
-        description="将中止下载，删除缓存文件并移除该任务记录，此操作不可恢复。"
-        @confirm="handleCancel">
-        <button
-          type="button"
-          class="progress-capsule__x"
-          aria-label="取消下载">
-          <XIcon class="size-3.5" />
-        </button>
-      </DeleteTaskDialog>
-    </template>
-  </ProgressCapsule>
+  <TaskActionBar :padded="false">
+    <ProgressCapsule
+      size="task"
+      :percent="showProgress ? item.progress : null"
+      :label="idleLabel"
+      :busy="showProgress"
+      :paused="status === 'paused'"
+      :cancellable="canCancel"
+      :icon="statusIcon"
+      :icon-spin="isMerging"
+      :hover-label="hoverActionLabel"
+      :hover-icon="hoverActionIcon"
+      :aria-label="ariaLabel"
+      @click="handleClick">
+      <template
+        v-if="canCancel"
+        #cancel>
+        <DeleteTaskDialog
+          title="取消下载？"
+          description="将中止下载，删除缓存文件并移除该任务记录，此操作不可恢复。"
+          @confirm="handleCancel">
+          <button
+            type="button"
+            aria-label="取消下载"
+            title="取消下载"
+            class="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10">
+            <XIcon
+              class="size-4 text-gray-400 transition-all duration-200 group-hover:scale-110 group-hover:text-red-400" />
+          </button>
+        </DeleteTaskDialog>
+      </template>
+    </ProgressCapsule>
+  </TaskActionBar>
 </template>
 
 <script setup lang="ts">
@@ -38,6 +45,7 @@ import {
   X as XIcon
 } from '@lucide/vue'
 import ProgressCapsule from '@renderer/components/ProgressCapsule.vue'
+import TaskActionBar from '@renderer/components/TaskActionBar.vue'
 import { emitter } from '@renderer/ipc'
 import { useDownloadStore } from '@renderer/store/download'
 import { openLocalPath } from '@renderer/utils/open-file'
@@ -65,6 +73,12 @@ const isProgressing = computed(() =>
 const isMerging = computed(() => ['preprocess', 'importing', 'writing'].includes(status.value))
 const canCancel = computed(() => isProgressing.value || status.value === 'paused')
 const showProgress = computed(() => canCancel.value)
+const canTogglePause = computed(() => ['waiting', 'downloading', 'paused'].includes(status.value))
+const hoverActionLabel = computed(() => (canTogglePause.value ? (status.value === 'paused' ? '继续' : '暂停') : ''))
+const hoverActionIcon = computed(() => {
+  if (!canTogglePause.value) return undefined
+  return status.value === 'paused' ? PlayIcon : PauseIcon
+})
 
 const idleLabel = computed(() => {
   switch (status.value) {

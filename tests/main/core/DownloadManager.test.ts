@@ -12,7 +12,7 @@ vi.mock('electron/main', () => ({
   app: { getPath: () => os.tmpdir() }
 }))
 
-vi.mock('./Logger', () => ({
+vi.mock('@main/core/Logger', () => ({
   default: {
     info: vi.fn(),
     warn: vi.fn(),
@@ -21,11 +21,11 @@ vi.mock('./Logger', () => ({
   }
 }))
 
-import type { ComposEngine } from './ComposEngine'
-import type ConfigManager from './ConfigManager'
-import DownloadHistoryStore from './DownloadHistoryStore'
-import DownloadManager from './DownloadManager'
-import type HttpClient from './HttpClient'
+import type { ComposEngine } from '@main/core/ComposEngine'
+import type ConfigManager from '@main/core/ConfigManager'
+import DownloadHistoryStore from '@main/core/DownloadHistoryStore'
+import DownloadManager from '@main/core/DownloadManager'
+import type HttpClient from '@main/core/HttpClient'
 
 async function flushAsync(): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, 20))

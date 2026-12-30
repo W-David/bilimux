@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseRefreshCsrf } from './cookie-refresh'
+import { parseRefreshCsrf } from '@shared/cookie-refresh'
 
 describe('parseRefreshCsrf', () => {
   it('reads the 1-name div from the correspond HTML', () => {

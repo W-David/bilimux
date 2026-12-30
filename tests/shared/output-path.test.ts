@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildOutputLayout, formatPartBadge } from './output-path'
+import { buildOutputLayout, formatPartBadge } from '@shared/output-path'
 
 describe('buildOutputLayout', () => {
   it('uses the title as a single file for a one-part ugc video', () => {

@@ -13,7 +13,7 @@ vi.mock('electron/main', () => ({
   app: { getPath: () => os.tmpdir() }
 }))
 
-vi.mock('./Logger', () => ({
+vi.mock('@main/core/Logger', () => ({
   default: {
     info: vi.fn(),
     warn: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock('./Logger', () => ({
   }
 }))
 
-import ConvertHistoryStore from './ConvertHistoryStore'
+import ConvertHistoryStore from '@main/core/ConvertHistoryStore'
 
 function makeVideoTask(dirPath: string, overrides: Partial<VideoTaskInfo> = {}): VideoTaskInfo {
   return {
@@ -253,5 +253,20 @@ describe('ConvertHistoryStore', () => {
     const afterDelete = await store.list()
     expect(afterDelete.find(r => r.bvid === 'BV1cov')?.coverPath).toBe('')
     expect(afterDelete.find(r => r.bvid === 'BV1start')?.coverPath).toBe('')
+  })
+
+  it('统计记录缓存大小并在清空后归零', () => {
+    store = new ConvertHistoryStore(dbPath)
+    expect(store.stats().entries).toBe(0)
+
+    const srcDir = createSourceDir(rootDir, 'stats-src')
+    store.markStarted('run-stats', makeVideoTask(srcDir, { bvid: 'BV1stats' }), undefined, 0)
+    const stats = store.stats()
+    expect(stats.entries).toBe(1)
+    expect(stats.bytes).toBe(fs.statSync(dbPath).size)
+    expect(stats.bytes).toBeGreaterThan(0)
+
+    store.clear()
+    expect(store.stats().entries).toBe(0)
   })
 })

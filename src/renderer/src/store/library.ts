@@ -6,6 +6,7 @@ import {
 } from '@renderer/services/library'
 import { usePreferenceStore } from '@renderer/store/preference'
 import type { BangumiFollowItem, FavoriteFolder } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 
@@ -81,7 +82,7 @@ export const useLibraryStore = defineStore('library', () => {
       target.loaded = true
       target.error = ''
     } catch (error) {
-      state.error = error instanceof Error ? error.message : String(error)
+      state.error = toErrorMessage(error)
       if (!append) {
         state.items = []
         state.loaded = false

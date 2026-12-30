@@ -232,6 +232,16 @@ type ImageCacheStats = {
   bytes: number
 }
 
+type RequestCacheStats = {
+  entries: number
+  bytes: number
+}
+
+type HistoryCacheStats = {
+  entries: number
+  bytes: number
+}
+
 // 下载事件映射
 type DownloadEventMap = {
   'download:item:start': [DownloadItemStartArgs]
@@ -445,11 +455,13 @@ export type {
   FavoriteResource,
   FavoriteUpper,
   FileInfo,
+  HistoryCacheStats,
   ImageCacheStats,
   Page,
   Pages,
   ProcessItemProgressArgs,
   ProgressStatus,
+  RequestCacheStats,
   UserInfo,
   UserStore,
   VideoTaskInfo,

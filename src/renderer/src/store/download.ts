@@ -1,7 +1,9 @@
-import { emitter, ipc, mittbus } from '@renderer/ipc'
+import { emitter, ipc } from '@renderer/ipc'
 import { fetchVideoPages } from '@renderer/services/video'
 import { downloadTaskId, isDownloadRecordMissing, type DownloadQn, type DownloadQualitiesQuery } from '@shared/download'
 import type { BiliVideoPage, DownloadHistoryRecord, DownloadProgressStatus, FavoriteResource } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
+import { toastError, toastSuccess } from '@renderer/utils/toast'
 import logger from 'electron-log/renderer'
 import { defineStore } from 'pinia'
 import { computed, reactive, ref } from 'vue'
@@ -485,16 +487,10 @@ export const useDownloadStore = defineStore('download', () => {
       const itemKey = downloadTaskId(key.bvid, key.cid)
       if (items[itemKey]) Object.assign(items[itemKey], emptyItem())
       delete snapshots[itemKey]
-      mittbus.emit('toast:add', {
-        severity: 'success',
-        message: deleteFile ? '已删除下载记录和文件' : '已删除下载记录'
-      })
+      toastSuccess(deleteFile ? '已删除下载记录和文件' : '已删除下载记录')
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message: `删除失败: ${message}`
-      })
+      const message = toErrorMessage(error)
+      toastError(`删除失败: ${message}`)
     }
   }
 

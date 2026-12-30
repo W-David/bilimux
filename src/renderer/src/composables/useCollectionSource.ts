@@ -1,4 +1,5 @@
 import type { CollectionMedia, CollectionSource } from '@shared/types'
+import { SKELETON_DELAY_MS } from '@renderer/constants/ui'
 import {
   episodeToResource,
   fetchBangumiEpisodes,
@@ -7,7 +8,6 @@ import {
 } from '@renderer/services/library'
 import { computed, getCurrentScope, onScopeDispose, ref, type Ref } from 'vue'
 
-const SKELETON_DELAY_MS = 150
 const MAX_SNAPSHOTS = 30
 
 type CollectionSnapshot = {

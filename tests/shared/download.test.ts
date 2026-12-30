@@ -6,7 +6,7 @@ import {
   pickDashAudio,
   pickDashVideo,
   pickPreferredDownloadQn
-} from './download'
+} from '@shared/download'
 
 describe('extractDownloadQns', () => {
   it('unions dash, accept_quality, support_formats and quality then keeps the whitelist', () => {

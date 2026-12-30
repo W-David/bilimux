@@ -1,5 +1,5 @@
 <template>
-  <div class="flex items-center gap-2 bg-white/4 px-2 py-1 rounded-full">
+  <TaskActionBar>
     <DeleteTaskDialog
       :title="deleteTitle"
       :description="deleteDescription"
@@ -42,7 +42,7 @@
     <slot
       v-else
       name="fail" />
-  </div>
+  </TaskActionBar>
 </template>
 
 <script setup lang="ts">
@@ -52,6 +52,7 @@ import {
   Info as InfoIcon,
   Trash2 as Trash2Icon
 } from '@lucide/vue'
+import TaskActionBar from '@renderer/components/TaskActionBar.vue'
 
 withDefaults(
   defineProps<{

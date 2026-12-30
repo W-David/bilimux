@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertAllowedHttpUrl, assertAllowedImageUrl } from './allowed-url'
+import { assertAllowedHttpUrl, assertAllowedImageUrl } from '@main/utils/allowed-url'
 
 describe('assertAllowedHttpUrl', () => {
   it('allows HTTPS requests to bilibili.com and bilivideo.com domains and subdomains', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getCorrespondPath } from './correspond-path'
+import { getCorrespondPath } from '@main/utils/correspond-path'
 
 describe('getCorrespondPath', () => {
   it('returns a 256-char hex string (1024-bit RSA-OAEP)', () => {

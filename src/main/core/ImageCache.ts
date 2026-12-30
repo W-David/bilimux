@@ -4,6 +4,7 @@ import { app, net, protocol } from 'electron'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { DESKTOP_USER_AGENT } from '../config/constants'
 import { assertAllowedPath, isPathInside } from '../utils/allowed-path'
 import { assertAllowedImageUrl } from '../utils/allowed-url'
 import type ConfigManager from './ConfigManager'
@@ -16,9 +17,6 @@ const TOUCH_INTERVAL_MS = 60 * 60 * 1000
 const EVICT_DEBOUNCE_MS = 5000
 const TMP_STALE_MS = 5 * 60 * 1000
 const FETCH_TIMEOUT_MS = 15_000
-const DESKTOP_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-
 type CachedPayload = {
   data: Uint8Array
   mime: string
@@ -176,7 +174,7 @@ export default class ImageCache {
     let response: Response
     try {
       response = await this.fetcher(url, {
-        headers: { 'User-Agent': DESKTOP_UA },
+        headers: { 'User-Agent': DESKTOP_USER_AGENT },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
       })
     } catch (error) {

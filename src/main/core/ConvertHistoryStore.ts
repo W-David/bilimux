@@ -1,10 +1,11 @@
-import { ConvertHistoryRecord, ConvertHistoryStatus, VideoTaskInfo } from '@shared/types'
+import { ConvertHistoryRecord, ConvertHistoryStatus, HistoryCacheStats, VideoTaskInfo } from '@shared/types'
 import { app } from 'electron/main'
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { VIDEO_INFO_FILE_NAME } from '../config/constants'
-import { checkFilesExist } from '../utils'
+import { checkFilesExist, safeStatSize } from '../utils'
+import { hasColumn, withTransaction } from '../utils/sqlite'
 
 type HistoryRow = {
   run_id: string
@@ -37,8 +38,10 @@ type EndArgs = {
 
 export default class ConvertHistoryStore {
   private db: DatabaseSync
+  private dbPath: string
 
   constructor(dbPath = path.join(app.getPath('userData'), 'converts.db')) {
+    this.dbPath = dbPath
     this.db = new DatabaseSync(dbPath)
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS convert_history (
@@ -63,14 +66,13 @@ export default class ConvertHistoryStore {
       )
       `)
     // 旧库迁移：补充 run_seq / cover_url / cover_path 列
-    const columns = this.db.prepare(`PRAGMA table_info(convert_history)`).all() as { name: string }[]
-    if (!columns.some(column => column.name === 'run_seq')) {
+    if (!hasColumn(this.db, 'convert_history', 'run_seq')) {
       this.db.exec(`ALTER TABLE convert_history ADD COLUMN run_seq INTEGER NOT NULL DEFAULT 0`)
     }
-    if (!columns.some(column => column.name === 'cover_url')) {
+    if (!hasColumn(this.db, 'convert_history', 'cover_url')) {
       this.db.exec(`ALTER TABLE convert_history ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''`)
     }
-    if (!columns.some(column => column.name === 'cover_path')) {
+    if (!hasColumn(this.db, 'convert_history', 'cover_path')) {
       this.db.exec(`ALTER TABLE convert_history ADD COLUMN cover_path TEXT NOT NULL DEFAULT ''`)
     }
     this.reconcile()
@@ -82,15 +84,6 @@ export default class ConvertHistoryStore {
 
   private sourceMarkerPath(sourceDir: string): string {
     return sourceDir ? path.join(sourceDir, VIDEO_INFO_FILE_NAME) : ''
-  }
-
-  private async safeStatSize(filePath: string, fallback: number): Promise<number> {
-    try {
-      const stat = await fs.promises.stat(filePath)
-      return stat.size
-    } catch {
-      return fallback
-    }
   }
 
   /**
@@ -216,7 +209,7 @@ export default class ConvertHistoryStore {
           updatedAt: now
         })
       } else if (row.status === 'missing' && outputExists) {
-        const fileSize = row.file_size > 0 ? row.file_size : await this.safeStatSize(row.output_path ?? '', 0)
+        const fileSize = row.file_size > 0 ? row.file_size : await safeStatSize(row.output_path ?? '', 0)
         toCompleted.push({ id: row.id, fileSize })
         records.push({
           ...this.toRecord(row, outputExists, sourceExists, coverPath),
@@ -237,19 +230,14 @@ export default class ConvertHistoryStore {
       const markCompletedStmt = this.db.prepare(
         `UPDATE convert_history SET status = 'completed', file_size = ?, updated_at = ? WHERE rowid = ?`
       )
-      this.db.exec('BEGIN')
-      try {
+      withTransaction(this.db, () => {
         for (const id of toMissing) {
           markMissingStmt.run(now, id)
         }
         for (const item of toCompleted) {
           markCompletedStmt.run(item.fileSize, now, item.id)
         }
-        this.db.exec('COMMIT')
-      } catch (error) {
-        this.db.exec('ROLLBACK')
-        throw error
-      }
+      })
     }
 
     return records
@@ -260,6 +248,35 @@ export default class ConvertHistoryStore {
    */
   public clear(): void {
     this.db.exec('DELETE FROM convert_history')
+    this.compact()
+  }
+
+  /** 记录缓存占用：记录条数与数据库文件大小 */
+  public stats(): HistoryCacheStats {
+    const row = this.db.prepare(`SELECT COUNT(*) AS entries FROM convert_history`).get() as unknown as
+      { entries: number } | undefined
+    return {
+      entries: row?.entries ?? 0,
+      bytes: this.dbFileSize()
+    }
+  }
+
+  private dbFileSize(): number {
+    if (this.dbPath === ':memory:') return 0
+    try {
+      return fs.statSync(this.dbPath).size
+    } catch {
+      return 0
+    }
+  }
+
+  /** 清空后回收 SQLite 空闲页，避免文件体积不下降 */
+  private compact(): void {
+    try {
+      this.db.exec('VACUUM')
+    } catch {
+      // 回收空间失败不影响清空结果
+    }
   }
 
   public getFinishedBvids(): Set<string> {
@@ -410,19 +427,14 @@ export default class ConvertHistoryStore {
       const markCompletedStmt = this.db.prepare(
         `UPDATE convert_history SET status = 'completed', file_size = ?, updated_at = ? WHERE rowid = ?`
       )
-      this.db.exec('BEGIN')
-      try {
+      withTransaction(this.db, () => {
         for (const id of toMissing) {
           markMissingStmt.run(now, id)
         }
         for (const item of toCompleted) {
           markCompletedStmt.run(item.fileSize, now, item.id)
         }
-        this.db.exec('COMMIT')
-      } catch (error) {
-        this.db.exec('ROLLBACK')
-        throw error
-      }
+      })
     }
   }
 

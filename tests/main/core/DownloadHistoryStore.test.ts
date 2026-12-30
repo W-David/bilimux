@@ -13,7 +13,7 @@ vi.mock('electron/main', () => ({
   app: { getPath: () => os.tmpdir() }
 }))
 
-vi.mock('./Logger', () => ({
+vi.mock('@main/core/Logger', () => ({
   default: {
     info: vi.fn(),
     warn: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock('./Logger', () => ({
   }
 }))
 
-import DownloadHistoryStore from './DownloadHistoryStore'
+import DownloadHistoryStore from '@main/core/DownloadHistoryStore'
 
 function makeTask(overrides: Partial<DownloadVideoTask> = {}): DownloadVideoTask {
   return {
@@ -220,5 +220,19 @@ describe('DownloadHistoryStore', () => {
     expect(recovered?.status).toBe('completed')
     expect(recovered?.fileExists).toBe(true)
     expect(recovered?.downloadedAt).toBe(originalDownloadedAt)
+  })
+
+  it('统计记录缓存大小并在清空后归零', () => {
+    store = new DownloadHistoryStore(dbPath)
+    expect(store.stats().entries).toBe(0)
+
+    store.markStarted(makeTask())
+    const stats = store.stats()
+    expect(stats.entries).toBe(1)
+    expect(stats.bytes).toBe(fs.statSync(dbPath).size)
+    expect(stats.bytes).toBeGreaterThan(0)
+
+    store.clear()
+    expect(store.stats().entries).toBe(0)
   })
 })

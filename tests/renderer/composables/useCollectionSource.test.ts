@@ -24,7 +24,7 @@ vi.mock('@renderer/services/library', () => ({
   })
 }))
 
-import { useCollectionSource } from './useCollectionSource'
+import { useCollectionSource } from '@renderer/composables/useCollectionSource'
 
 type Deferred<T> = {
   promise: Promise<T>

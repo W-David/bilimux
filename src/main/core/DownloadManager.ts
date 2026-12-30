@@ -15,6 +15,7 @@ import {
   type DownloadQualitiesQuery
 } from '@shared/download'
 import { DownloadEventMap, DownloadProgressStatus, DownloadTaskKey, DownloadVideoTask } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -427,7 +428,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
         return
       }
 
-      const message = error instanceof Error ? error.message : String(error)
+      const message = toErrorMessage(error)
       runtime.status = 'fail'
       this.historyStore.markFailed(this.taskKey(runtime))
       logger.error(`下载失败: ${title}`, error)

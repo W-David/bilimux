@@ -1,9 +1,16 @@
-import { DownloadHistoryRecord, DownloadHistoryStatus, DownloadTaskKey, DownloadVideoTask } from '@shared/types'
+import {
+  DownloadHistoryRecord,
+  DownloadHistoryStatus,
+  DownloadTaskKey,
+  DownloadVideoTask,
+  HistoryCacheStats
+} from '@shared/types'
 import { app } from 'electron/main'
 import fs from 'node:fs'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { checkFilesExist } from '../utils'
+import { checkFilesExist, safeStatSize } from '../utils'
+import { hasColumn, withTransaction } from '../utils/sqlite'
 
 type HistoryRow = {
   bvid: string
@@ -42,8 +49,10 @@ const CREATE_TABLE_SQL = `
 
 export default class DownloadHistoryStore {
   private db: DatabaseSync
+  private dbPath: string
 
   constructor(dbPath = path.join(app.getPath('userData'), 'downloads.db')) {
+    this.dbPath = dbPath
     this.db = new DatabaseSync(dbPath)
     this.db.exec(CREATE_TABLE_SQL)
     this.migrateToCidPrimaryKey()
@@ -60,11 +69,9 @@ export default class DownloadHistoryStore {
    * 旧库主键只有 bvid，迁移为 (bvid, cid)；旧记录 cid=0
    */
   private migrateToCidPrimaryKey(): void {
-    const columns = this.db.prepare(`PRAGMA table_info(download_history)`).all() as { name: string }[]
-    if (columns.some(column => column.name === 'cid')) return
+    if (hasColumn(this.db, 'download_history', 'cid')) return
 
-    this.db.exec('BEGIN')
-    try {
+    withTransaction(this.db, () => {
       this.db.exec(`
         CREATE TABLE download_history_v2 (
           bvid TEXT NOT NULL,
@@ -90,22 +97,16 @@ export default class DownloadHistoryStore {
       `)
       this.db.exec('DROP TABLE download_history')
       this.db.exec('ALTER TABLE download_history_v2 RENAME TO download_history')
-      this.db.exec('COMMIT')
-    } catch (error) {
-      this.db.exec('ROLLBACK')
-      throw error
-    }
+    })
   }
 
   private ensureCoverColumn(): void {
-    const columns = this.db.prepare(`PRAGMA table_info(download_history)`).all() as { name: string }[]
-    if (columns.some(column => column.name === 'cover')) return
+    if (hasColumn(this.db, 'download_history', 'cover')) return
     this.db.exec(`ALTER TABLE download_history ADD COLUMN cover TEXT NOT NULL DEFAULT ''`)
   }
 
   private ensureTaskJsonColumn(): void {
-    const columns = this.db.prepare(`PRAGMA table_info(download_history)`).all() as { name: string }[]
-    if (columns.some(column => column.name === 'task_json')) return
+    if (hasColumn(this.db, 'download_history', 'task_json')) return
     this.db.exec(`ALTER TABLE download_history ADD COLUMN task_json TEXT NOT NULL DEFAULT ''`)
   }
 
@@ -170,8 +171,7 @@ export default class DownloadHistoryStore {
    */
   public markStarted(task: DownloadVideoTask): void {
     const now = Date.now()
-    this.db.exec('BEGIN')
-    try {
+    withTransaction(this.db, () => {
       if (task.cid !== 0) {
         this.db.prepare(`DELETE FROM download_history WHERE bvid = ? AND cid = 0`).run(task.bvid)
       }
@@ -205,11 +205,7 @@ export default class DownloadHistoryStore {
           now,
           this.serializeTask(task)
         )
-      this.db.exec('COMMIT')
-    } catch (error) {
-      this.db.exec('ROLLBACK')
-      throw error
-    }
+    })
   }
 
   /**
@@ -338,19 +334,39 @@ export default class DownloadHistoryStore {
    */
   public clear(): void {
     this.db.exec('DELETE FROM download_history')
+    this.compact()
+  }
+
+  /** 记录缓存占用：记录条数与数据库文件大小 */
+  public stats(): HistoryCacheStats {
+    const row = this.db.prepare(`SELECT COUNT(*) AS entries FROM download_history`).get() as unknown as
+      { entries: number } | undefined
+    return {
+      entries: row?.entries ?? 0,
+      bytes: this.dbFileSize()
+    }
+  }
+
+  private dbFileSize(): number {
+    if (this.dbPath === ':memory:') return 0
+    try {
+      return fs.statSync(this.dbPath).size
+    } catch {
+      return 0
+    }
+  }
+
+  /** 清空后回收 SQLite 空闲页，避免文件体积不下降 */
+  private compact(): void {
+    try {
+      this.db.exec('VACUUM')
+    } catch {
+      // 回收空间失败不影响清空结果
+    }
   }
 
   private async toRecords(rows: HistoryRow[]): Promise<DownloadHistoryRecord[]> {
     return this.syncAndMapRows(rows)
-  }
-
-  private async safeStatSize(filePath: string, fallback: number): Promise<number> {
-    try {
-      const stat = await fs.promises.stat(filePath)
-      return stat.size
-    } catch {
-      return fallback
-    }
   }
 
   private async syncAndMapRows(rows: HistoryRow[]): Promise<DownloadHistoryRecord[]> {
@@ -372,7 +388,7 @@ export default class DownloadHistoryStore {
           updatedAt: now
         })
       } else if (row.status === 'missing' && exists) {
-        const fileSize = row.file_size > 0 ? row.file_size : await this.safeStatSize(row.output_path ?? '', 0)
+        const fileSize = row.file_size > 0 ? row.file_size : await safeStatSize(row.output_path ?? '', 0)
         toCompleted.push({ bvid: row.bvid, cid: row.cid, fileSize })
         records.push({
           ...this.toRecord(row, existence),
@@ -396,19 +412,14 @@ export default class DownloadHistoryStore {
          SET status = 'completed', file_size = ?, downloaded_at = COALESCE(downloaded_at, ?), updated_at = ?
          WHERE bvid = ? AND cid = ?`
       )
-      this.db.exec('BEGIN')
-      try {
+      withTransaction(this.db, () => {
         for (const item of toMissing) {
           markMissingStmt.run(now, item.bvid, item.cid)
         }
         for (const item of toCompleted) {
           markCompletedStmt.run(item.fileSize, now, now, item.bvid, item.cid)
         }
-        this.db.exec('COMMIT')
-      } catch (error) {
-        this.db.exec('ROLLBACK')
-        throw error
-      }
+      })
     }
 
     return records
@@ -459,19 +470,14 @@ export default class DownloadHistoryStore {
          SET status = 'completed', file_size = ?, downloaded_at = COALESCE(downloaded_at, ?), updated_at = ?
          WHERE bvid = ? AND cid = ?`
       )
-      this.db.exec('BEGIN')
-      try {
+      withTransaction(this.db, () => {
         for (const item of toMissing) {
           markMissingStmt.run(now, item.bvid, item.cid)
         }
         for (const item of toCompleted) {
           markCompletedStmt.run(item.fileSize, now, now, item.bvid, item.cid)
         }
-        this.db.exec('COMMIT')
-      } catch (error) {
-        this.db.exec('ROLLBACK')
-        throw error
-      }
+      })
     }
   }
 
