@@ -32,6 +32,7 @@ export default class Launcher {
       if (process.platform !== 'darwin') {
         Menu.setApplicationMenu(null)
       }
+      this.application.registerProtocols()
       // 首次启动打开主窗口；macOS 的 activate 事件会复用同一窗口
       this.application.windowManager.openWindow('main')
       this.application.windowManager.initTray()
@@ -39,6 +40,9 @@ export default class Launcher {
       app.on('activate', () => {
         this.application.windowManager.openWindow('main')
       })
+    })
+    app.on('before-quit', () => {
+      this.application.imageCache.dispose()
     })
     app.on('window-all-closed', () => {
       if (this.application.context.platform !== 'darwin') {
