@@ -35,7 +35,7 @@
 <!-- latest-downloads:end -->
 
 <p align="center">
-  <a href="#why-i-built-bilimux">Motivation</a> ·
+  <a href="#why-i-built-bilimux">Why</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#workflow">Workflow</a> ·
   <a href="#installation">Installation</a> ·
@@ -52,8 +52,9 @@ BiliMux is a cross-platform desktop app built with Electron for Windows, macOS, 
 
 ## Why I built BiliMux
 
-- **Video conversion**: Videos downloaded with the official Bilibili client can only be played in that client, so my goal was to turn downloaded videos into standard MP4 files — making it easier to take screenshots and edit clips.
-- **Sign-in to download**: Video downloads are designed to require sign-in. Without signing in, available video streams are limited in quality and download speeds are affected.
+Videos downloaded by the official Bilibili client only play inside that client, which makes screenshots and editing a pain. So I built BiliMux to turn downloaded videos into standard MP4 files.
+
+Downloads require signing in to a Bilibili account: without signing in, available quality is limited and download speeds suffer.
 
 ## Screenshots
 
