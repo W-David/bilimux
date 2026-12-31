@@ -40,7 +40,7 @@
     </div>
     <div class="min-w-0 px-0.5">
       <div
-        class="line-clamp-2 text-[13px] font-medium leading-5"
+        class="line-clamp-2 h-10 text-[13px] font-medium leading-5"
         :class="selected ? 'text-foreground' : 'text-foreground/85'">
         {{ video.title }}
       </div>
