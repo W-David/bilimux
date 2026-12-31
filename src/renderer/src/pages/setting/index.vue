@@ -78,58 +78,17 @@
         </nav>
       </div>
     </div>
-
-    <!-- 底部操作栏 -->
-    <div class="h-16 w-full shrink-0 border-t border-border bg-background/85 backdrop-blur-md">
-      <div class="mx-auto flex h-full w-full max-w-5xl items-center justify-end gap-2 px-8">
-        <Button
-          class="h-8 px-3 text-subtle hover:text-foreground"
-          variant="ghost"
-          @click="showResetDialog = true">
-          重置
-        </Button>
-        <Button
-          class="h-8 px-4"
-          @click="save">
-          <SaveIcon data-icon="inline-start" />
-          保存
-        </Button>
-      </div>
-    </div>
-
-    <!-- 重置确认弹窗 -->
-    <AlertDialog v-model:open="showResetDialog">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>重置所有设置</AlertDialogTitle>
-          <AlertDialogDescription>
-            <div class="flex flex-col gap-1">
-              <span>将重置：所有设置、登录信息。</span>
-              <span>不会删除：已下载的视频文件、下载记录缓存、转换记录缓存。</span>
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            @click="clear">
-            重置
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { RefreshCw as RefreshCwIcon, Save as SaveIcon } from '@lucide/vue'
+import { RefreshCw as RefreshCwIcon } from '@lucide/vue'
 import AboutSettings from '@renderer/pages/About.vue'
-import { emitter, ipc } from '@renderer/ipc'
+import { ipc } from '@renderer/ipc'
 import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { toCachedRemoteImageUrl } from '@renderer/utils/media'
-import { toastError, toastSuccess } from '@renderer/utils/toast'
+import { toastError } from '@renderer/utils/toast'
 import { toErrorMessage } from '@shared/error'
 import logger from 'electron-log/renderer'
 import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
@@ -149,11 +108,10 @@ type SectionId = (typeof SECTIONS)[number]['id']
 const SCROLL_SPY_OFFSET = 96
 
 const store = usePreferenceStore()
-const { fetchPreference, savePreference } = store
+const { fetchPreference } = store
 const authStore = useAuthStore()
 
 const sections = SECTIONS
-const showResetDialog = ref(false)
 const scrollRef = ref<HTMLElement | null>(null)
 const activeId = ref<SectionId>('setting-general')
 
@@ -225,17 +183,6 @@ const subscribe = ipc.on('fetch-preference', async () => {
     toastError(toErrorMessage(error))
   }
 })
-
-const save = (): void => {
-  savePreference()
-  toastSuccess('设置已保存')
-}
-
-const clear = (): void => {
-  showResetDialog.value = false
-  authStore.isAuthenticated = false
-  emitter.send('reset-preference')
-}
 
 const cancelRaf = (): void => {
   if (!rafId) return

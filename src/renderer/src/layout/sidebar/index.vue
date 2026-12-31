@@ -14,35 +14,40 @@
       </div>
       <div class="flex w-full min-w-0 flex-col items-center gap-1">
         <SidebarItem
-          v-for="item in menus"
+          v-for="item in primaryMenus"
           :key="String(item.name)"
           :to="String(item.name)" />
       </div>
       <div class="flex-1"></div>
-      <button
-        type="button"
-        class="no-drag w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex flex-col items-center gap-2 text-faint transition-colors duration-150 hover:bg-white/4 hover:text-subtle **:pointer-events-none"
-        :aria-label="identityLabel"
-        @click="onIdentityClick">
-        <Avatar
-          v-if="userFace"
-          class="size-8">
-          <AvatarImage
-            :src="toCachedRemoteImageUrl(userFace, 'avatar')"
-            alt="" />
-          <AvatarFallback>{{ identityInitial }}</AvatarFallback>
-        </Avatar>
-        <span
-          v-else
-          class="size-8 flex items-center justify-center rounded-full border border-border bg-white/6 text-xs font-medium text-subtle">
-          {{ identityInitial }}
-        </span>
-        <span
-          class="block w-full min-w-0 truncate text-center text-xs leading-none"
-          :class="authStore.isAuthenticated ? 'text-subtle' : 'text-primary'">
-          {{ identityLabel }}
-        </span>
-      </button>
+      <div class="flex w-full min-w-0 flex-col items-center gap-1">
+        <button
+          type="button"
+          class="no-drag w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex flex-col items-center gap-2 text-faint transition-colors duration-150 hover:bg-white/4 hover:text-subtle **:pointer-events-none"
+          :aria-label="identityLabel"
+          @click="onIdentityClick">
+          <Avatar
+            v-if="userFace"
+            class="size-10">
+            <AvatarImage
+              :src="toCachedRemoteImageUrl(userFace, 'avatar')"
+              alt="" />
+            <AvatarFallback>{{ identityInitial }}</AvatarFallback>
+          </Avatar>
+          <span
+            v-else
+            class="size-10 flex items-center justify-center rounded-full border border-border bg-white/6 text-sm font-medium text-subtle">
+            {{ identityInitial }}
+          </span>
+          <span
+            v-if="!authStore.isAuthenticated"
+            class="block w-full min-w-0 truncate text-center text-xs leading-none text-primary">
+            {{ identityLabel }}
+          </span>
+        </button>
+        <SidebarItem
+          v-if="secondaryMenu"
+          :to="String(secondaryMenu.name)" />
+      </div>
     </div>
   </div>
 </template>
@@ -62,6 +67,9 @@ const preferenceStore = usePreferenceStore()
 const isMac = window.electron.process.platform === 'darwin'
 const main = router.getRoutes().find(record => record.name === 'main')
 const menus = getChildMenus(main)
+
+const primaryMenus = menus.filter(item => String(item.name) !== 'prefer')
+const secondaryMenu = menus.find(item => String(item.name) === 'prefer')
 
 const user = computed(() => preferenceStore.preference['user-info'])
 const userFace = computed(() => user.value?.face || '')

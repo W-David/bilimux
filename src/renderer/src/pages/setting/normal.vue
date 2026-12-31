@@ -87,6 +87,21 @@
       </div>
     </section>
 
+    <section class="flex flex-col gap-2">
+      <div class="overflow-hidden rounded-xl border border-border bg-card">
+        <div class="flex h-13 items-center justify-between gap-4 px-4">
+          <div class="min-w-0 text-sm text-foreground">重置所有设置</div>
+          <Button
+            size="sm"
+            variant="outline"
+            class="h-8 shrink-0 px-3 text-xs text-[#c96a6d] hover:text-destructive"
+            @click="showResetDialog = true">
+            重置
+          </Button>
+        </div>
+      </div>
+    </section>
+
     <!-- 清空日志确认弹窗 -->
     <AlertDialog v-model:open="showClearDialog">
       <AlertDialogContent>
@@ -104,12 +119,36 @@
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
+    <!-- 重置确认弹窗 -->
+    <AlertDialog v-model:open="showResetDialog">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>重置所有设置</AlertDialogTitle>
+          <AlertDialogDescription>
+            <div class="flex flex-col gap-1">
+              <span>将重置：所有设置、登录信息。</span>
+              <span>不会删除：已下载的视频文件、下载记录缓存、转换记录缓存。</span>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            @click="resetAll">
+            重置
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from '@lucide/vue'
 import { emitter } from '@renderer/ipc'
+import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { clearLoadedImageCache } from '@renderer/utils/image-cache'
 import { formatFileSize } from '@renderer/utils/media'
@@ -122,10 +161,12 @@ import { computed, onActivated, onMounted, ref } from 'vue'
 import ClearHistoryRow from './ClearHistoryRow.vue'
 
 const store = usePreferenceStore()
+const authStore = useAuthStore()
 const { preference } = storeToRefs(store)
 
 const logLevelOptions = ref(['verbose', 'info', 'warn', 'error'])
 const showClearDialog = ref(false)
+const showResetDialog = ref(false)
 const cacheStats = ref<ImageCacheStats | null>(null)
 const requestCacheStats = ref<RequestCacheStats | null>(null)
 
@@ -193,6 +234,12 @@ const handleClearLog = async (): Promise<void> => {
     logger.error('清空日志失败:', error)
     toastError(toErrorMessage(error))
   }
+}
+
+const resetAll = (): void => {
+  showResetDialog.value = false
+  authStore.isAuthenticated = false
+  emitter.send('reset-preference')
 }
 </script>
 
