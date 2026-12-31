@@ -532,7 +532,7 @@ const onQnChange = (value: unknown): void => {
 
 const episodeRowClass = (row: EpisodeRow): string => {
   if (row.disabled) return 'border-transparent bg-white/3'
-  if (row.checked) return 'cursor-pointer border-primary bg-primary/10'
+  if (row.checked) return 'cursor-pointer border-transparent bg-primary/10'
   return 'cursor-pointer border-transparent bg-white/4 hover:border-border hover:bg-white/6'
 }
 
