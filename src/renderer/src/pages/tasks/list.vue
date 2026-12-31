@@ -71,8 +71,8 @@
               <div
                 class="grid h-9 grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_72px_104px] items-center gap-4 border-b border-border px-2 text-xs text-faint">
                 <div class="text-left">任务</div>
-                <div class="text-center">进度</div>
-                <div class="text-center">大小</div>
+                <div class="text-left">进度</div>
+                <div class="text-left">大小</div>
                 <div class="text-right">操作</div>
               </div>
             </div>

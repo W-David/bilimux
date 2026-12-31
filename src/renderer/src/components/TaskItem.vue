@@ -43,8 +43,8 @@
     </div>
 
     <!-- 进度与状态 -->
-    <div class="min-w-0 text-center">
-      <div class="flex items-center justify-center gap-2 text-xs leading-4">
+    <div class="min-w-0">
+      <div class="flex items-center justify-start gap-2 text-xs leading-4">
         <span
           class="inline-flex min-w-0 items-center gap-1.5"
           :class="statusTextClass">
@@ -82,7 +82,7 @@
 
     <!-- 大小 -->
     <div
-      class="text-center text-xs tabular-nums"
+      class="text-left text-xs tabular-nums"
       :class="sizeText ? 'text-subtle' : 'text-faint/60'">
       {{ sizeText || '—' }}
     </div>
