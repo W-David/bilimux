@@ -22,10 +22,11 @@
       </span>
     </div>
 
-    <!-- 收藏夹内实际视频封面：从左到右依次往上叠压，最多 10 张 -->
+    <!-- 收藏夹内实际视频封面：同一行，从左到右按 30% 宽度递增叠压，最多 10 张 -->
     <div
+      ref="stackRef"
       class="relative w-full"
-      :style="{ height: `${stackHeight}px` }">
+      :style="{ height: `${coverHeight}px` }">
       <template v-if="preview.covers.length">
         <div
           v-for="(cover, index) in preview.covers"
@@ -33,9 +34,9 @@
           class="absolute top-0 left-0 overflow-hidden rounded-sm bg-muted shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
           :class="selected && index === preview.covers.length - 1 ? 'ring-2 ring-primary' : 'ring-1 ring-white/10'"
           :style="{
-            width: `${COVER_WIDTH}px`,
-            height: `${COVER_HEIGHT}px`,
-            transform: `translate(${index * STEP_X}px, ${(preview.covers.length - 1 - index) * STEP_Y}px)`,
+            width: `${coverWidth}px`,
+            height: `${coverHeight}px`,
+            transform: `translateX(${index * stepX}px) rotate(${tiltOf(index)}deg)`,
             zIndex: index + 1
           }">
           <BiliImage
@@ -46,10 +47,12 @@
       </template>
       <div
         v-else-if="loading"
-        class="h-[60px] w-24 animate-pulse rounded-sm bg-white/8" />
+        class="animate-pulse rounded-sm bg-white/8"
+        :style="{ width: `${coverWidth}px`, height: `${coverHeight}px` }" />
       <div
         v-else
-        class="flex h-[60px] w-24 items-center justify-center rounded-sm bg-muted">
+        class="flex items-center justify-center rounded-sm bg-muted"
+        :style="{ width: `${coverWidth}px`, height: `${coverHeight}px` }">
         <FolderIcon class="size-5 text-faint" />
       </div>
     </div>
@@ -69,12 +72,14 @@ import BiliImage from '@renderer/components/BiliImage.vue'
 import { useFolderPreview } from '@renderer/composables/useFolderPreview'
 import { isDefaultFolder, isPrivateFolder } from '@renderer/utils/media'
 import type { FavoriteFolder } from '@shared/types'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const COVER_WIDTH = 96
-const COVER_HEIGHT = 60
-const STEP_X = 10
-const STEP_Y = 2
+/** 相邻封面按封面宽度的 30% 递增错位（每张露出约 30% 的宽度） */
+const OVERLAP_RATIO = 0.3
+const MAX_COVER_WIDTH = 96
+const COVER_RATIO = 60 / 96
+/** 轻微的左右倾斜，略微不规则 */
+const TILTS = [-3, 2.5, -1.5, 3.5, -2, 2, -3.5, 1.5, -2.5, 3]
 
 const props = defineProps<{
   folder: FavoriteFolder
@@ -87,7 +92,41 @@ const emit = defineEmits<{
 
 const { preview, loading } = useFolderPreview(() => props.folder)
 
-const stackHeight = computed(() => COVER_HEIGHT + (Math.max(preview.value.covers.length, 1) - 1) * STEP_Y)
+const stackRef = ref<HTMLElement | null>(null)
+const stackWidth = ref(192)
+let resizeObserver: ResizeObserver | null = null
+
+onMounted(() => {
+  const el = stackRef.value
+  if (!el) return
+  const measure = (width?: number): void => {
+    const next = Math.floor(width ?? el.clientWidth)
+    if (next > 0) stackWidth.value = next
+  }
+  measure()
+  resizeObserver = new ResizeObserver(entries => {
+    const entry = entries[0]
+    if (entry) measure(entry.contentRect.width)
+  })
+  resizeObserver.observe(el)
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
+
+/** 保证 count 张封面按 30% 错位后仍能落在同一行内 */
+const coverWidth = computed(() => {
+  const count = preview.value.covers.length
+  if (count <= 1) return MAX_COVER_WIDTH
+  const fitted = Math.floor(stackWidth.value / (1 + OVERLAP_RATIO * (count - 1)))
+  return Math.max(24, Math.min(MAX_COVER_WIDTH, fitted))
+})
+const coverHeight = computed(() => Math.round(coverWidth.value * COVER_RATIO))
+const stepX = computed(() => coverWidth.value * OVERLAP_RATIO)
+
+const tiltOf = (index: number): number => TILTS[index % TILTS.length]
 
 const isDefault = computed(() => isDefaultFolder(props.folder))
 const isPrivate = computed(() => isPrivateFolder(props.folder))
