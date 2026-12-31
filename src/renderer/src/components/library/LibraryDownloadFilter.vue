@@ -12,7 +12,7 @@
         :key="option.value"
         type="button"
         role="radio"
-        class="cursor-pointer text-sm transition-colors"
+        class="cursor-pointer rounded px-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
         :aria-checked="option.value === model"
         :class="option.value === model ? 'text-pink-400' : 'text-zinc-400 hover:text-gray-200'"
         @click="onChange(option.value)">

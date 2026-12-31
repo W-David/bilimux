@@ -143,29 +143,40 @@
           <div
             v-for="row in episodeRows"
             :key="row.key"
-            class="flex w-full items-center h-8 gap-2 rounded-md border px-2 text-xs transition-colors"
-            :class="episodeRowClass(row)"
-            @click="onEpisodeRowClick(row)">
+            class="flex w-full items-center h-8 gap-2 rounded-md border px-2 text-xs transition-colors focus-within:ring-2 focus-within:ring-pink-400/60"
+            :class="episodeRowClass(row)">
+            <button
+              type="button"
+              :disabled="row.disabled"
+              :aria-pressed="row.checked"
+              class="flex h-full min-w-0 flex-1 items-center text-left focus-visible:outline-none disabled:cursor-default"
+              :class="row.disabled ? '' : 'cursor-pointer'"
+              @click="onEpisodeRowClick(row)">
+              <span
+                class="truncate"
+                :class="row.checked ? 'text-[#f6f6f6]' : 'text-gray-300'">
+                {{ row.label }}
+              </span>
+            </button>
             <span
-              class="min-w-0 flex-1 truncate"
-              :class="row.checked ? 'text-[#f6f6f6]' : 'text-gray-300'">
-              {{ row.label }}
-            </span>
-            <span
-              v-show="row.active"
+              v-if="row.active"
               class="flex shrink-0 items-center justify-center"
               aria-label="下载中">
               <Loader class="animate-pulse size-4 text-gray-400"></Loader>
             </span>
-            <button
-              v-show="row.downloaded"
-              type="button"
-              class="group flex shrink-0 items-center justify-center"
-              aria-label="播放"
-              @click.stop="playEpisode(row.key)">
-              <CirclePlayIcon
-                class="size-4 text-gray-400 transition-all duration-200 group-hover:scale-110 group-hover:text-green-400" />
-            </button>
+            <Tooltip v-if="row.downloaded">
+              <TooltipTrigger as-child>
+                <button
+                  type="button"
+                  class="group flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+                  aria-label="播放"
+                  @click.stop="playEpisode(row.key)">
+                  <CirclePlayIcon
+                    class="size-4 text-gray-400 transition-all duration-200 group-hover:scale-110 group-hover:text-green-400" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="left">播放</TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </div>
@@ -537,8 +548,8 @@ const onQnChange = (value: unknown): void => {
 
 const episodeRowClass = (row: EpisodeRow): string => {
   if (row.disabled) return 'border-transparent bg-white/4'
-  if (row.checked) return 'cursor-pointer border-pink-400 bg-pink-400/10'
-  return 'cursor-pointer border-transparent hover:border-white/15 bg-white/4'
+  if (row.checked) return 'border-pink-400 bg-pink-400/10'
+  return 'border-transparent hover:border-white/15 bg-white/4'
 }
 
 const onEpisodeRowClick = (row: EpisodeRow): void => {

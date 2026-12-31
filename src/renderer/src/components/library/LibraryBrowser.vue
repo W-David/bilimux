@@ -23,20 +23,25 @@
       <div class="relative min-h-0 min-w-0">
         <div
           ref="gridRoot"
-          class="h-full overflow-x-hidden overflow-y-auto px-4 py-4"
+          class="h-full overflow-x-hidden overflow-y-auto px-4 pt-4 pb-20"
           @scroll="onGridScroll">
           <slot />
         </div>
-        <button
-          type="button"
-          class="absolute right-4 bottom-4 z-10 flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#2a2a2a] text-gray-200 shadow-lg shadow-black/40 hover:bg-[#333]"
-          :disabled="loading"
-          aria-label="刷新"
-          @click="emit('refresh')">
-          <RefreshCwIcon
-            class="size-5"
-            :class="loading ? 'animate-spin' : ''" />
-        </button>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <button
+              type="button"
+              class="absolute right-4 bottom-4 z-10 flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-[#2a2a2a] text-gray-200 shadow-lg shadow-black/40 transition-colors hover:bg-[#333] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60 disabled:pointer-events-none disabled:opacity-60"
+              :disabled="loading"
+              aria-label="刷新列表"
+              @click="emit('refresh')">
+              <RefreshCwIcon
+                class="size-5"
+                :class="loading ? 'animate-spin' : ''" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="left">刷新列表</TooltipContent>
+        </Tooltip>
       </div>
       <aside class="min-h-0 overflow-hidden border-l border-secondary bg-[#141414]">
         <slot name="preview" />
