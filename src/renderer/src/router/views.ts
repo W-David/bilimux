@@ -13,10 +13,7 @@ const ROUTE_VIEWS: Record<string, LazyViewKey[]> = {
   'library-bangumi': ['libraryFollow'],
   'library-cinema': ['libraryFollow'],
   'library-cache': ['libraryCache'],
-  tasks: ['tasksList'],
-  'tasks-all': ['tasksList'],
-  'tasks-active': ['tasksList'],
-  'tasks-complete': ['tasksList']
+  tasks: ['tasksList']
 }
 
 const loadedViews = new Set<LazyViewKey>()

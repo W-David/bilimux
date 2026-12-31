@@ -156,6 +156,10 @@ type DownloadItemProgressArgs = {
   cid: number
   type: DownloadProgressStatus
   progress: number
+  /** 已接收字节（DASH 为音视频合计，durl 为单路） */
+  received?: number
+  /** 总字节；尚无有效总大小时为 0 */
+  total?: number
 }
 
 type DownloadItemEndArgs = {

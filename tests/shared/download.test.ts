@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  calculateDownloadBytes,
   calculateDownloadProgress,
   extractDownloadQns,
   isDownloadRecordMissing,
@@ -120,5 +121,34 @@ describe('isDownloadRecordMissing', () => {
     for (const status of ['paused', 'downloading', 'failed', 'interrupted', 'cancelled']) {
       expect(isDownloadRecordMissing({ status, outputPath: null, fileExists: false })).toBe(false)
     }
+  })
+})
+
+describe('calculateDownloadBytes', () => {
+  it('sums DASH bytes and only reports total when both streams have total', () => {
+    expect(
+      calculateDownloadBytes('dash', {
+        video: { received: 10, total: 100, completed: false },
+        audio: { received: 5, total: 5, completed: true }
+      })
+    ).toEqual({ received: 15, total: 105 })
+    expect(
+      calculateDownloadBytes('dash', {
+        video: { received: 10, total: 0, completed: false },
+        audio: { received: 5, total: 5, completed: true }
+      })
+    ).toEqual({ received: 15, total: 0 })
+  })
+
+  it('handles durl and missing streams', () => {
+    expect(calculateDownloadBytes('durl', { durl: { received: 30, total: 120 } })).toEqual({
+      received: 30,
+      total: 120
+    })
+    expect(calculateDownloadBytes('durl', { durl: { received: 20, total: 0, completed: true } })).toEqual({
+      received: 20,
+      total: 20
+    })
+    expect(calculateDownloadBytes('durl', {})).toEqual({ received: 0, total: 0 })
   })
 })

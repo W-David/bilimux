@@ -1,11 +1,8 @@
 import {
   Bookmark as BookmarkIcon,
-  CircleCheck as CircleCheckIcon,
   Clapperboard as ClapperboardIcon,
-  Download as DownloadIcon,
   HardDrive as HardDriveIcon,
   Library as LibraryIcon,
-  List as ListIcon,
   ListTodo as ListTodoIcon,
   Settings as SettingsIcon,
   Tv as TvIcon
@@ -14,14 +11,12 @@ import Layout from '@renderer/layout/index.vue'
 import Main from '@renderer/layout/Main.vue'
 import LibraryIndex from '@renderer/pages/library/index.vue'
 import SettingIndex from '@renderer/pages/setting/index.vue'
-import TasksIndex from '@renderer/pages/tasks/index.vue'
 import { useAuthStore } from '@renderer/store/auth'
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
 import { findChildIndex, sectionRecord } from './utils'
 import { lazyViews } from './views'
 
 let lastLibraryTabName = 'library-created'
-let lastTasksTabName = 'tasks-all'
 
 export function defaultLibraryTabName(authenticated: boolean): string {
   if (!authenticated) return 'library-cache'
@@ -85,38 +80,11 @@ const routes: RouteRecordRaw[] = [
           {
             path: 'tasks',
             name: 'tasks',
-            component: TasksIndex,
-            redirect: () => ({ name: lastTasksTabName }),
+            component: lazyViews.tasksList,
             meta: {
               switchTransition: true,
               menu: { label: '任务', icon: ListTodoIcon, description: '下载与转换任务' }
-            },
-            children: [
-              {
-                path: 'all',
-                name: 'tasks-all',
-                component: lazyViews.tasksList,
-                meta: {
-                  tab: { label: '全部', icon: ListIcon }
-                }
-              },
-              {
-                path: 'active',
-                name: 'tasks-active',
-                component: lazyViews.tasksList,
-                meta: {
-                  tab: { label: '进行中', icon: DownloadIcon }
-                }
-              },
-              {
-                path: 'complete',
-                name: 'tasks-complete',
-                component: lazyViews.tasksList,
-                meta: {
-                  tab: { label: '已完成', icon: CircleCheckIcon }
-                }
-              }
-            ]
+            }
           },
           {
             path: 'prefer',
@@ -156,8 +124,6 @@ router.afterEach((to, from) => {
     const section = sectionRecord(to)
     if (section?.name === 'library' && to.meta.tab) {
       lastLibraryTabName = to.name
-    } else if (section?.name === 'tasks' && to.meta.tab) {
-      lastTasksTabName = to.name
     }
   }
 

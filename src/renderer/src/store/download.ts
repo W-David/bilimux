@@ -15,6 +15,12 @@ type DownloadItemState = {
   progress: number
   message: string
   outputPath: string
+  /** 已接收字节（DASH 为音视频合计） */
+  received: number
+  /** 总字节；未知时为 0 */
+  total: number
+  /** 实时下载速度（bytes/s） */
+  speed: number
 }
 
 type DownloadPartLane = 'waiting' | 'active' | 'completed'
@@ -45,6 +51,9 @@ const ACTIVE_STATUS = new Set<DownloadItemStatus>([
 ])
 
 const COMPLETED_HISTORY_STATUS = new Set(['completed', 'failed', 'interrupted', 'cancelled'])
+const FAILED_HISTORY_STATUS = new Set(['failed', 'interrupted', 'cancelled'])
+
+const speedSamples = new Map<string, { time: number; received: number }>()
 
 let ipcListenersRegistered = false
 let historyLoadVersion = 0
@@ -54,7 +63,10 @@ function emptyItem(): DownloadItemState {
     status: 'idle',
     progress: 0,
     message: '',
-    outputPath: ''
+    outputPath: '',
+    received: 0,
+    total: 0,
+    speed: 0
   }
 }
 
@@ -79,6 +91,9 @@ function applyHistoryToState(state: DownloadItemState, record: DownloadHistoryRe
     state.progress = 100
     state.message = ''
     state.outputPath = path || ''
+    state.received = record.fileSize || 0
+    state.total = record.fileSize || 0
+    state.speed = 0
     return
   }
   if (state.status !== 'idle') return
@@ -315,6 +330,26 @@ export const useDownloadStore = defineStore('download', () => {
     return rows
   })
 
+  function isDownloadFailed(bvid: string, cid: number): boolean {
+    const item = peekItem(bvid, cid)
+    if (item) {
+      if (item.status === 'fail') return true
+      if (item.status === 'success' || ACTIVE_STATUS.has(item.status)) return false
+    }
+    const record = historyFor(bvid, cid)
+    return Boolean(record && FAILED_HISTORY_STATUS.has(record.status))
+  }
+
+  function isDownloadCompleted(bvid: string, cid: number): boolean {
+    const item = peekItem(bvid, cid)
+    if (item) {
+      if (item.status === 'success') return true
+      if (item.status === 'fail' || ACTIVE_STATUS.has(item.status)) return false
+    }
+    const record = historyFor(bvid, cid)
+    return Boolean(record && record.status === 'completed' && !isDownloadRecordMissing(record))
+  }
+
   function videoBadge(bvid: string, expectedPages = 0): VideoBadge {
     const loaded = pagesByBvid[bvid]
     const cids = new Set<number>(cidsByBvid[bvid] ?? [])
@@ -387,18 +422,46 @@ export const useDownloadStore = defineStore('download', () => {
 
     ipc.on('download:item:start', (_, { bvid, cid }) => {
       const item = getItem(bvid, cid)
+      const key = downloadTaskId(bvid, cid)
       const previous = item.status
       item.status = 'downloading'
       if (previous !== 'paused' && previous !== 'fail') {
         item.progress = 0
+        item.received = 0
+        item.total = 0
       }
+      if (previous === 'fail') {
+        item.received = 0
+        item.total = 0
+      }
+      item.speed = 0
       item.message = ''
+      if (previous !== 'paused') speedSamples.delete(key)
     })
 
-    ipc.on('download:item:progress', (_, { bvid, cid, type, progress }) => {
+    ipc.on('download:item:progress', (_, { bvid, cid, type, progress, received, total }) => {
+      const key = downloadTaskId(bvid, cid)
       const item = getItem(bvid, cid)
       item.status = type
       item.progress = progress
+      if (typeof received === 'number') item.received = Math.max(0, received)
+      if (typeof total === 'number') item.total = Math.max(0, total)
+      if (type === 'downloading') {
+        if (typeof received === 'number') {
+          const now = Date.now()
+          const prev = speedSamples.get(key)
+          if (!prev || received < prev.received) {
+            speedSamples.set(key, { time: now, received })
+          } else if (now - prev.time >= 250) {
+            const instant = ((received - prev.received) * 1000) / (now - prev.time)
+            item.speed = item.speed > 0 ? item.speed * 0.55 + instant * 0.45 : instant
+            speedSamples.set(key, { time: now, received })
+          }
+        }
+      } else {
+        item.speed = 0
+        speedSamples.delete(key)
+      }
     })
 
     ipc.on('download:item:end', (_, { bvid, cid, success, message, outputPath, cancelled }) => {
@@ -406,16 +469,21 @@ export const useDownloadStore = defineStore('download', () => {
         const itemKey = downloadTaskId(bvid, cid)
         if (items[itemKey]) Object.assign(items[itemKey], emptyItem())
         delete snapshots[itemKey]
+        speedSamples.delete(itemKey)
         history.value = history.value.filter(record => !(record.bvid === bvid && record.cid === cid))
         return
       }
       const item = getItem(bvid, cid)
+      const key = downloadTaskId(bvid, cid)
       item.status = success ? 'success' : 'fail'
+      item.speed = 0
       if (success) {
         item.progress = 100
+        if (item.total > 0) item.received = item.total
       }
       item.message = message
       item.outputPath = outputPath || ''
+      speedSamples.delete(key)
       void refreshHistoryRecord({ bvid, cid })
     })
   }
@@ -494,8 +562,86 @@ export const useDownloadStore = defineStore('download', () => {
     }
   }
 
+  const totalSpeed = computed(() =>
+    Object.values(items).reduce((sum, item) => sum + (item.status === 'downloading' ? item.speed : 0), 0)
+  )
+
+  const canPauseAllDownloads = computed(() =>
+    Object.values(items).some(item => item.status === 'waiting' || item.status === 'downloading')
+  )
+
+  const canResumeAllDownloads = computed(() => Object.values(items).some(item => item.status === 'paused'))
+
+  /** 全部暂停：仅作用于下载任务（等待中/下载中） */
+  const pauseAllDownloads = (): void => {
+    for (const key of Object.keys(items)) {
+      const parsed = parseTaskKey(key)
+      if (!parsed) continue
+      const item = items[key]
+      if (item.status !== 'waiting' && item.status !== 'downloading') continue
+      emitter.invoke('download:pause', { bvid: parsed.bvid, cid: parsed.cid })
+    }
+  }
+
+  /** 全部继续：仅作用于已暂停的下载任务 */
+  const resumeAllDownloads = (): void => {
+    for (const key of Object.keys(items)) {
+      const parsed = parseTaskKey(key)
+      if (!parsed) continue
+      const item = items[key]
+      if (item.status !== 'paused') continue
+      emitter.invoke('download:resume', { bvid: parsed.bvid, cid: parsed.cid })
+      item.status = 'waiting'
+      item.speed = 0
+      speedSamples.delete(key)
+    }
+  }
+
+  /** 清空下载历史：只清理非活跃任务历史与内存记录，不动进行中的下载和本地文件 */
+  const clearFinishedHistory = async (): Promise<void> => {
+    const activeKeys = new Set(
+      Object.entries(items)
+        .filter(([, item]) => ACTIVE_STATUS.has(item.status))
+        .map(([key]) => key)
+    )
+    const keys = new Map<string, { bvid: string; cid: number }>()
+    for (const [key, item] of Object.entries(items)) {
+      if (activeKeys.has(key)) continue
+      if (item.status === 'success' || item.status === 'fail') {
+        const parsed = parseTaskKey(key)
+        if (parsed) keys.set(key, parsed)
+      }
+    }
+    for (const record of history.value) {
+      const key = downloadTaskId(record.bvid, record.cid)
+      if (activeKeys.has(key)) continue
+      keys.set(key, { bvid: record.bvid, cid: record.cid })
+    }
+    if (keys.size === 0) return
+    const results = await Promise.allSettled(
+      [...keys.values()].map(key => emitter.invoke('download:history:remove', key, false))
+    )
+    const rejected = results.find(result => result.status === 'rejected')
+    if (rejected && rejected.status === 'rejected') throw rejected.reason
+    const keySet = new Set(keys.keys())
+    history.value = history.value.filter(record => !keySet.has(downloadTaskId(record.bvid, record.cid)))
+    for (const key of keys.keys()) {
+      if (items[key] && !activeKeys.has(key)) Object.assign(items[key], emptyItem())
+      delete snapshots[key]
+      speedSamples.delete(key)
+    }
+  }
+
   return {
     getItem,
+    isDownloadFailed,
+    isDownloadCompleted,
+    totalSpeed,
+    canPauseAllDownloads,
+    canResumeAllDownloads,
+    pauseAllDownloads,
+    resumeAllDownloads,
+    clearFinishedHistory,
     loadPages,
     loadQualities,
     pagesByBvid,

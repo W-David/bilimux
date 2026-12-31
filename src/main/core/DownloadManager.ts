@@ -1,5 +1,6 @@
 import { clampConcurrent } from '@shared/concurrent'
 import {
+  calculateDownloadBytes,
   calculateDownloadProgress,
   clampDownloadCodec,
   clampDownloadQn,
@@ -709,11 +710,14 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
   }
 
   private emitProgress(runtime: TaskRuntime, type: DownloadProgressStatus, progress: number): void {
+    const { received, total } = calculateDownloadBytes(runtime.mode, runtime.streams)
     this.emit('download:item:progress', {
       bvid: runtime.task.bvid,
       cid: runtime.task.cid,
       type,
-      progress
+      progress,
+      received,
+      total
     })
   }
 
