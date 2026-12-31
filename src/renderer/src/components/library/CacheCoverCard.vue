@@ -36,15 +36,15 @@
         <button
           v-if="playable"
           type="button"
-          class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
+          class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-white/8 bg-white/6 px-3 text-xs font-medium text-foreground/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-sm transition-all duration-150 hover:border-primary/25 hover:bg-primary/10 hover:text-primary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           @click="emit('play')">
-          <PlayIcon class="size-3.5" />
+          <PlayIcon class="size-3.5 fill-current" />
           播放
         </button>
         <button
           v-else-if="canConvert"
           type="button"
-          class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border border-primary/25 bg-primary/8 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/12 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary/8"
+          class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-3 text-xs font-medium text-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 hover:border-primary/35 hover:bg-primary/16 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-primary/20 disabled:hover:bg-primary/10 disabled:active:scale-100"
           :disabled="busy || converting"
           @click="emit('convert')">
           <FilmIcon class="size-3.5" />
