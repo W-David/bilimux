@@ -1,11 +1,34 @@
 <script setup lang="ts">
 import { useUpdateStore } from '@renderer/store/update'
 import { storeToRefs } from 'pinia'
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 
 const updateStore = useUpdateStore()
-const { updateAvailable, updateDownloaded, downloading, downloadProgress } = storeToRefs(updateStore)
+const { updateAvailable, updateDownloaded, downloading, downloadProgress, updateVersion } = storeToRefs(updateStore)
 const { startDownload, quitAndInstall, init, destroy } = updateStore
+
+const versionSuffix = computed(() => (updateVersion.value ? ` v${updateVersion.value}` : ''))
+
+const buttonLabel = computed(() => {
+  if (downloading.value) return `下载 ${downloadProgress.value}%`
+  if (updateDownloaded.value) return '重启安装'
+  return '更新可用'
+})
+
+const tooltipText = computed(() => {
+  if (downloading.value) return `正在下载新版本${versionSuffix.value}（${downloadProgress.value}%）`
+  if (updateDownloaded.value) return `新版本${versionSuffix.value}已就绪，点击重启安装`
+  return `发现新版本${versionSuffix.value}，点击更新`
+})
+
+const onAction = (): void => {
+  if (downloading.value) return
+  if (updateDownloaded.value) {
+    void quitAndInstall()
+    return
+  }
+  void startDownload()
+}
 
 onMounted(() => {
   init()
@@ -17,40 +40,26 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div
-    v-if="updateAvailable"
-    class="no-drag fixed bottom-4 z-50 h-8 w-25 select-none left-[calc(var(--sidebar-width)+1rem)]">
-    <div
-      class="relative h-full w-full cursor-pointer overflow-hidden backdrop-blur ring-1 ring-pink-400/40 hover:ring-pink-400 text-sm text-pink-400 transition-all duration-300 flex items-center justify-center gap-2 bg-pink-400/10 rounded-full"
-      :class="{ 'bg-transparent pointer-events-none': downloading }">
-      <div
-        v-if="downloading"
-        class="absolute bottom-0 left-0 top-0 bg-pink-400/30"
-        :style="{ width: `${downloadProgress}%` }"></div>
-
-      <div
-        v-if="downloading"
-        class="text-[#f6f6f6]">
-        <span>下载中</span>
-      </div>
-
-      <div v-else>
+  <Tooltip v-if="updateAvailable">
+    <TooltipTrigger as-child>
+      <button
+        type="button"
+        :disabled="downloading"
+        :aria-label="tooltipText"
+        class="no-drag relative flex h-8 w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-pink-400/35 bg-pink-400/10 px-1.5 text-2xs font-medium text-pink-300 transition-colors hover:border-pink-400/70 hover:bg-pink-400/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60 disabled:cursor-default disabled:hover:border-pink-400/35"
+        @click="onAction">
         <span
-          v-if="updateDownloaded"
-          @click="quitAndInstall">
-          重启安装
-        </span>
-
+          v-if="downloading"
+          class="pointer-events-none absolute inset-y-0 left-0 bg-pink-400/30 transition-[width] duration-200"
+          :style="{ width: `${downloadProgress}%` }"
+          aria-hidden="true" />
         <span
-          v-else
-          @click="startDownload">
-          新版本可用
+          class="relative z-10 truncate tabular-nums"
+          :class="downloading ? 'text-[#f6f6f6]' : ''">
+          {{ buttonLabel }}
         </span>
-      </div>
-    </div>
-  </div>
+      </button>
+    </TooltipTrigger>
+    <TooltipContent side="right">{{ tooltipText }}</TooltipContent>
+  </Tooltip>
 </template>
-
-<style scoped>
-/* Add any specific animations or transitions if needed */
-</style>

@@ -6,7 +6,8 @@
       <HeadbarItem
         v-for="item in tabs"
         :key="String(item.name)"
-        :to="String(item.name)" />
+        :to="String(item.name)"
+        :badge="item.name === 'tasks-active' ? activeTaskCount : 0" />
     </div>
     <div
       v-if="isTasks"
@@ -31,6 +32,7 @@
 
 <script setup lang="ts">
 import { FolderOpen as FolderOpenIcon } from '@lucide/vue'
+import { useUnifiedTasks } from '@renderer/pages/tasks/unified'
 import { getChildTabs, sectionRecord } from '@renderer/router/utils'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { openLocalPath } from '@renderer/utils/open-file'
@@ -40,10 +42,12 @@ import HeadbarItem from './Item.vue'
 
 const route = useRoute()
 const preferenceStore = usePreferenceStore()
+const { active: activeTasks } = useUnifiedTasks()
 
 const section = computed(() => sectionRecord(route))
 const tabs = computed(() => getChildTabs(section.value))
 const isTasks = computed(() => section.value?.name === 'tasks')
+const activeTaskCount = computed(() => activeTasks.value.length)
 
 const openDir = async (dir: string): Promise<void> => {
   await openLocalPath(dir, '找不到这个文件夹，可能已被删除或移动')

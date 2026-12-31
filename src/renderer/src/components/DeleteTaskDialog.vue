@@ -1,6 +1,16 @@
 <template>
   <AlertDialog @update:open="onOpenChange">
-    <AlertDialogTrigger as-child>
+    <Tooltip v-if="tooltip">
+      <TooltipTrigger as-child>
+        <AlertDialogTrigger as-child>
+          <slot />
+        </AlertDialogTrigger>
+      </TooltipTrigger>
+      <TooltipContent side="top">{{ tooltip }}</TooltipContent>
+    </Tooltip>
+    <AlertDialogTrigger
+      v-else
+      as-child>
       <slot />
     </AlertDialogTrigger>
     <AlertDialogContent>
@@ -22,7 +32,11 @@
       </Field>
       <AlertDialogFooter>
         <AlertDialogCancel>取消</AlertDialogCancel>
-        <AlertDialogAction @click="emit('confirm', deleteFile)">删除</AlertDialogAction>
+        <AlertDialogAction
+          variant="destructive"
+          @click="emit('confirm', deleteFile)">
+          {{ confirmLabel }}
+        </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
@@ -35,10 +49,14 @@ const props = withDefaults(
   defineProps<{
     title: string
     description: string
+    confirmLabel?: string
+    tooltip?: string
     fileOptionLabel?: string
     defaultDeleteFile?: boolean
   }>(),
   {
+    confirmLabel: '删除',
+    tooltip: '',
     fileOptionLabel: '',
     defaultDeleteFile: false
   }

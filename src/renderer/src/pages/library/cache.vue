@@ -6,7 +6,7 @@
       <LibraryDownloadFilter v-model="filter" />
     </div>
     <div
-      class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-4"
+      class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-20"
       :class="showFilter ? undefined : 'pt-4'">
       <LibraryGridSkeleton
         v-if="busy && !items.length"
@@ -43,17 +43,21 @@
           @convert="convertTask(item)" />
       </div>
     </div>
-    <button
-      v-if="items.length"
-      type="button"
-      class="absolute right-4 bottom-4 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full bg-[#2a2a2a] text-gray-200 shadow-lg shadow-black/40 hover:bg-[#333] disabled:pointer-events-none disabled:opacity-60"
-      :disabled="busy"
-      aria-label="缓存扫描"
-      @click="scanAndConvert">
-      <RefreshCwIcon
-        class="size-6"
-        :class="busy ? 'animate-spin' : ''" />
-    </button>
+    <Tooltip v-if="items.length">
+      <TooltipTrigger as-child>
+        <button
+          type="button"
+          class="absolute right-4 bottom-4 z-10 flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-[#2a2a2a] text-gray-200 shadow-lg shadow-black/40 transition-colors hover:bg-[#333] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60 disabled:pointer-events-none disabled:opacity-60"
+          :disabled="busy"
+          aria-label="扫描并转换缓存"
+          @click="scanAndConvert">
+          <RefreshCwIcon
+            class="size-5"
+            :class="busy ? 'animate-spin' : ''" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="left">扫描并转换缓存</TooltipContent>
+    </Tooltip>
   </div>
 </template>
 

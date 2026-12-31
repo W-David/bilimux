@@ -25,12 +25,32 @@
               <tr
                 v-for="row in rows"
                 :key="row.label"
-                class="border-b border-white/5 last:border-0">
+                class="group border-b border-white/5 last:border-0">
                 <td class="w-24 py-2 pr-3 align-top whitespace-nowrap text-gray-500 text-xs">
                   {{ row.label }}
                 </td>
-                <td class="py-2 text-right break-all text-gray-300 text-2xs">
-                  {{ row.value }}
+                <td class="py-2 text-right text-xs text-gray-300 select-text">
+                  <div class="flex items-start justify-end gap-1.5">
+                    <span class="min-w-0 break-all">{{ row.value }}</span>
+                    <Tooltip v-if="row.value && row.value !== '—'">
+                      <TooltipTrigger as-child>
+                        <button
+                          type="button"
+                          :aria-label="`复制${row.label}`"
+                          class="mt-0.5 flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-gray-500 transition-all hover:text-gray-200 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+                          :class="copiedLabel === row.label ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
+                          @click="copyValue(row)">
+                          <CheckIcon
+                            v-if="copiedLabel === row.label"
+                            class="size-3 text-green-400" />
+                          <CopyIcon
+                            v-else
+                            class="size-3" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="left">{{ copiedLabel === row.label ? '已复制' : '复制' }}</TooltipContent>
+                    </Tooltip>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -42,9 +62,11 @@
 </template>
 
 <script setup lang="ts">
-import { XIcon } from '@lucide/vue'
+import { Check as CheckIcon, Copy as CopyIcon, XIcon } from '@lucide/vue'
 import type { TaskDetailRow } from '@renderer/components/taskDetails'
+import { toastError } from '@renderer/utils/toast'
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import { onBeforeUnmount, ref } from 'vue'
 
 defineProps<{
   title: string
@@ -56,7 +78,33 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const copiedLabel = ref('')
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearCopyTimer = (): void => {
+  if (!copyTimer) return
+  clearTimeout(copyTimer)
+  copyTimer = null
+}
+
+const copyValue = async (row: TaskDetailRow): Promise<void> => {
+  if (!row.value || row.value === '—') return
+  try {
+    await navigator.clipboard.writeText(row.value)
+    copiedLabel.value = row.label
+    clearCopyTimer()
+    copyTimer = setTimeout(() => {
+      copyTimer = null
+      copiedLabel.value = ''
+    }, 1500)
+  } catch {
+    toastError('复制失败')
+  }
+}
+
 const onOpenChange = (open: boolean): void => {
   if (!open) emit('close')
 }
+
+onBeforeUnmount(clearCopyTimer)
 </script>
