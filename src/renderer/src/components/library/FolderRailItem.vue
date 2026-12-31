@@ -1,8 +1,8 @@
 <template>
   <button
     type="button"
-    class="group flex w-full min-w-0 flex-col gap-2 rounded-xl p-2 text-left transition-colors duration-150"
-    :class="selected ? 'bg-white/5' : 'hover:bg-white/4'"
+    class="group flex w-full min-w-0 flex-col gap-2 rounded-xl border-b-2 p-2 text-left transition-colors duration-150"
+    :class="selected ? 'border-primary bg-white/5' : 'border-transparent hover:bg-white/4'"
     :aria-pressed="selected"
     @click="emit('select', folder)">
     <!-- 标题：视频标题，独占卡片一行 -->
