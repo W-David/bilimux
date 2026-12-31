@@ -16,12 +16,13 @@
         <SidebarItem
           v-for="item in menus"
           :key="String(item.name)"
-          :to="String(item.name)" />
+          :to="String(item.name)"
+          :badge="item.name === 'tasks' ? activeTaskCount : 0" />
       </div>
       <div class="flex-1"></div>
       <button
         type="button"
-        class="no-drag w-full min-w-0 cursor-pointer rounded-xl px-1 py-2.5 flex flex-col items-center gap-3 text-gray-400 transition-colors hover:bg-white/5 hover:text-gray-200 **:pointer-events-none"
+        class="no-drag w-full min-w-0 cursor-pointer rounded-xl px-1 py-2.5 flex flex-col items-center gap-3 text-gray-400 transition-colors hover:bg-white/5 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60 **:pointer-events-none"
         :aria-label="identityLabel"
         @click="onIdentityClick">
         <Avatar
@@ -48,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { useUnifiedTasks } from '@renderer/pages/tasks/unified'
 import { getChildMenus } from '@renderer/router/utils'
 import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
@@ -59,9 +61,11 @@ import SidebarItem from './Item.vue'
 const router = useRouter()
 const authStore = useAuthStore()
 const preferenceStore = usePreferenceStore()
+const { active: activeTasks } = useUnifiedTasks()
 const isMac = window.electron.process.platform === 'darwin'
 const main = router.getRoutes().find(record => record.name === 'main')
 const menus = getChildMenus(main)
+const activeTaskCount = computed(() => activeTasks.value.length)
 
 const user = computed(() => preferenceStore.preference['user-info'])
 const userFace = computed(() => user.value?.face || '')
