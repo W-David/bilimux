@@ -50,7 +50,11 @@
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction @click="clear">重置</AlertDialogAction>
+          <AlertDialogAction
+            variant="destructive"
+            @click="clear">
+            重置
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

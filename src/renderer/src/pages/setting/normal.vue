@@ -76,7 +76,11 @@
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction @click="handleClearLog">清空日志</AlertDialogAction>
+          <AlertDialogAction
+            variant="destructive"
+            @click="handleClearLog">
+            清空日志
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
