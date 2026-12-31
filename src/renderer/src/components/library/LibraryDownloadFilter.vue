@@ -11,6 +11,10 @@
       :class="[option.value === model ? 'text-primary' : 'text-faint hover:text-subtle', index > 0 ? 'ml-5' : '']"
       :aria-pressed="option.value === model"
       @click="onChange(option.value)">
+      <component
+        :is="icons[option.value]"
+        class="size-3.5 shrink-0"
+        aria-hidden="true" />
       {{ option.label }}
       <span
         class="text-xs font-normal tabular-nums"
@@ -22,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import { CircleCheck as CircleCheckIcon, Hourglass as HourglassIcon, LayoutGrid as LayoutGridIcon } from '@lucide/vue'
 import {
   DEFAULT_LIBRARY_CACHE_FILTER,
   isLibraryCacheFilter,
@@ -46,6 +51,11 @@ const emit = defineEmits<{
 }>()
 
 const options = LIBRARY_CACHE_FILTERS
+const icons = {
+  all: LayoutGridIcon,
+  downloaded: CircleCheckIcon,
+  undownloaded: HourglassIcon
+}
 const ariaLabel = computed(() => props.ariaLabel)
 
 const model = computed(() => (isLibraryCacheFilter(props.modelValue) ? props.modelValue : DEFAULT_LIBRARY_CACHE_FILTER))

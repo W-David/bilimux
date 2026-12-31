@@ -17,6 +17,10 @@
                   ]"
                   :aria-pressed="activeFilter === option.value"
                   @click="activeFilter = option.value">
+                  <component
+                    :is="option.icon"
+                    class="size-3.5 shrink-0"
+                    aria-hidden="true" />
                   {{ option.label }}
                   <span
                     class="text-xs font-normal tabular-nums"
@@ -125,10 +129,15 @@
 </template>
 
 <script setup lang="ts">
+import type { Component } from 'vue'
 import { computed, ref, watch } from 'vue'
 import {
   ArrowDown as ArrowDownIcon,
+  CircleAlert as CircleAlertIcon,
+  CircleCheck as CircleCheckIcon,
   Inbox as InboxIcon,
+  ListTodo as ListTodoIcon,
+  LoaderCircle as LoaderCircleIcon,
   Pause as PauseIcon,
   Play as PlayIcon,
   Trash2 as Trash2Icon
@@ -152,11 +161,11 @@ const clearingHistory = ref(false)
 const hasAnyTasks = computed(() => all.value.length > 0)
 const hasHistory = computed(() => completed.value.length + failed.value.length > 0)
 
-const filters = computed<{ value: TaskFilter; label: string; count: number }[]>(() => [
-  { value: 'all', label: '全部', count: all.value.length },
-  { value: 'active', label: '进行中', count: active.value.length },
-  { value: 'completed', label: '已完成', count: completed.value.length },
-  { value: 'failed', label: '失败', count: failed.value.length }
+const filters = computed<{ value: TaskFilter; label: string; count: number; icon: Component }[]>(() => [
+  { value: 'all', label: '全部', count: all.value.length, icon: ListTodoIcon },
+  { value: 'active', label: '进行中', count: active.value.length, icon: LoaderCircleIcon },
+  { value: 'completed', label: '已完成', count: completed.value.length, icon: CircleCheckIcon },
+  { value: 'failed', label: '失败', count: failed.value.length, icon: CircleAlertIcon }
 ])
 
 const visibleItems = computed(() => {
