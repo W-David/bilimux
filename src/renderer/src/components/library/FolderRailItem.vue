@@ -9,7 +9,7 @@
     <div
       class="h-4 w-full truncate text-[13px] leading-4 transition-colors duration-150"
       :class="selected ? 'font-medium text-foreground' : 'text-subtle group-hover:text-foreground'">
-      {{ title }}
+      {{ folder.title }}
     </div>
 
     <!-- 收藏夹内实际视频封面：统一 96×60，同一行 5 张 25% 错位正好放下 -->
@@ -82,9 +82,6 @@ const emit = defineEmits<{
 }>()
 
 const { preview, loading } = useFolderPreview(() => props.folder)
-
-/** 卡片标题 = 最上层（最新）视频的标题；无视频时回退收藏夹名称 */
-const title = computed(() => preview.value.videoTitle || props.folder.title)
 
 const tiltOf = (index: number): number => TILTS[index % TILTS.length]
 
