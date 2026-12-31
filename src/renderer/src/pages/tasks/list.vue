@@ -135,9 +135,9 @@ import {
   ArrowDown as ArrowDownIcon,
   CircleAlert as CircleAlertIcon,
   CircleCheck as CircleCheckIcon,
+  CirclePlay as CirclePlayIcon,
   Inbox as InboxIcon,
   ListTodo as ListTodoIcon,
-  LoaderCircle as LoaderCircleIcon,
   Pause as PauseIcon,
   Play as PlayIcon,
   Trash2 as Trash2Icon
@@ -163,7 +163,7 @@ const hasHistory = computed(() => completed.value.length + failed.value.length >
 
 const filters = computed<{ value: TaskFilter; label: string; count: number; icon: Component }[]>(() => [
   { value: 'all', label: '全部', count: all.value.length, icon: ListTodoIcon },
-  { value: 'active', label: '进行中', count: active.value.length, icon: LoaderCircleIcon },
+  { value: 'active', label: '进行中', count: active.value.length, icon: CirclePlayIcon },
   { value: 'completed', label: '已完成', count: completed.value.length, icon: CircleCheckIcon },
   { value: 'failed', label: '失败', count: failed.value.length, icon: CircleAlertIcon }
 ])
