@@ -2,7 +2,7 @@
   <div class="relative h-full min-h-0 flex flex-col">
     <div
       v-if="showToolbar"
-      class="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-4">
+      class="flex shrink-0 items-center justify-between gap-3 pb-1 pl-6 pr-4 pt-4">
       <LibraryDownloadFilter
         v-if="showFilter"
         v-model="filter"

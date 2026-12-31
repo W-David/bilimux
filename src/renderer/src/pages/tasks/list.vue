@@ -4,7 +4,7 @@
       <div class="flex min-h-full flex-col">
         <template v-if="hasAnyTasks">
           <div class="sticky top-0 z-20 bg-background/95 backdrop-blur-sm">
-            <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 px-6 pt-3">
+            <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 pl-8 pr-6 pt-3">
               <div class="flex items-center">
                 <button
                   v-for="(option, index) in filters"
