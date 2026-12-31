@@ -8,36 +8,36 @@
         <DialogDescription>查看账号信息，刷新或退出登录</DialogDescription>
       </DialogHeader>
 
-      <div class="px-5 pb-4 pt-8">
+      <div class="px-5 pb-4 pt-6">
         <UserCard
           v-if="currentUserInfo"
           :user="currentUserInfo" />
         <div
           v-else
-          class="py-2 text-center text-sm text-gray-400">
+          class="py-2 text-center text-sm text-faint">
           尚未登录
         </div>
       </div>
 
-      <Separator class="bg-secondary" />
+      <Separator class="bg-border" />
 
       <div class="flex flex-col p-2">
         <button
           type="button"
-          class="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-200 transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex h-10 cursor-pointer items-center justify-between rounded-lg px-3 text-sm text-subtle transition-colors duration-150 hover:bg-white/4 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="refreshingUserInfo || !currentUserInfo"
           @click="refreshUserInfo">
           <span>刷新用户信息</span>
           <Spinner
             v-if="refreshingUserInfo"
-            class="size-4 text-pink-400" />
+            class="size-4 text-faint" />
           <RefreshCwIcon
             v-else
-            class="size-4 text-gray-400" />
+            class="size-4 text-faint" />
         </button>
         <button
           type="button"
-          class="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm text-red-400 transition-colors hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex h-10 cursor-pointer items-center justify-between rounded-lg px-3 text-sm text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!currentUserInfo || loggingOut"
           @click="showLogoutDialog = true">
           <span>退出登录</span>
@@ -61,6 +61,7 @@
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="loggingOut">取消</AlertDialogCancel>
         <AlertDialogAction
+          variant="destructive"
           :disabled="loggingOut"
           @click="handleLogout">
           <Spinner

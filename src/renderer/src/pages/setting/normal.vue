@@ -1,71 +1,91 @@
 <template>
-  <div class="flex flex-col gap-4 py-4">
-    <div class="flex items-center justify-between">
-      <label class="font-normal">开机自启</label>
-      <Switch v-model="preference['open-at-login']" />
-    </div>
-    <div class="flex items-center justify-between">
-      <label class="font-normal">失焦自动隐藏窗口</label>
-      <Switch v-model="preference['auto-hide-window']" />
-    </div>
-    <div class="flex items-center justify-between">
-      <label class="font-normal">关闭时隐藏到托盘</label>
-      <Switch v-model="preference['bind-close-to-hide']" />
-    </div>
-    <div class="flex items-center justify-between">
-      <div>
-        <label class="font-normal">日志等级</label>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger>
-              <span
-                class="ml-2 inline-block cursor-pointer hover:text-pink-400"
-                @click="openLog">
-                <ExternalLinkIcon class="size-3" />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">查看日志文件</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger>
-              <span
-                class="ml-1 inline-block cursor-pointer hover:text-pink-400"
-                @click="showClearDialog = true">
-                <Trash2Icon class="size-3" />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">清空日志文件</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-8 py-6">
+    <section class="flex flex-col gap-2">
+      <h2 class="px-1 text-xs font-medium text-faint">启动与窗口</h2>
+      <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <div class="flex h-13 items-center justify-between gap-4 px-4">
+          <label class="text-sm text-foreground">开机自启</label>
+          <Switch v-model="preference['open-at-login']" />
+        </div>
+        <div class="flex h-13 items-center justify-between gap-4 px-4">
+          <label class="text-sm text-foreground">失焦自动隐藏窗口</label>
+          <Switch v-model="preference['auto-hide-window']" />
+        </div>
+        <div class="flex h-13 items-center justify-between gap-4 px-4">
+          <label class="text-sm text-foreground">关闭时隐藏到托盘</label>
+          <Switch v-model="preference['bind-close-to-hide']" />
+        </div>
       </div>
-      <ToggleGroup
-        v-model="preference['log-level']"
-        type="single"
-        size="sm">
-        <ToggleGroupItem
-          v-for="opt in logLevelOptions"
-          :key="opt"
-          :value="opt">
-          {{ opt }}
-        </ToggleGroupItem>
-      </ToggleGroup>
-    </div>
+    </section>
 
-    <ClearHistoryRow
-      label="图片缓存"
-      :size="imageCacheSize"
-      dialog-title="清空图片缓存"
-      dialog-description="确定要清空本地磁盘中的封面图片缓存吗？清空后需要重新联网加载。"
-      success-message="图片缓存已清空"
-      :clear="clearImageCache" />
+    <section class="flex flex-col gap-2">
+      <h2 class="px-1 text-xs font-medium text-faint">日志</h2>
+      <div class="overflow-hidden rounded-xl border border-border bg-card">
+        <div class="flex h-13 items-center justify-between gap-4 px-4">
+          <div class="flex items-center gap-1">
+            <label class="text-sm text-foreground">日志等级</label>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <button
+                    type="button"
+                    aria-label="查看日志文件"
+                    class="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
+                    @click="openLog">
+                    <ExternalLinkIcon class="size-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">查看日志文件</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <button
+                    type="button"
+                    aria-label="清空日志文件"
+                    class="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
+                    @click="showClearDialog = true">
+                    <Trash2Icon class="size-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">清空日志文件</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+          <ToggleGroup
+            v-model="preference['log-level']"
+            type="single"
+            class="h-8 shrink-0 rounded-lg border border-border bg-white/4 p-0.5">
+            <ToggleGroupItem
+              v-for="opt in logLevelOptions"
+              :key="opt"
+              :value="opt"
+              class="h-7 min-w-14 rounded-md px-2 text-xs text-faint">
+              {{ opt }}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      </div>
+    </section>
 
-    <ClearHistoryRow
-      label="接口缓存"
-      :size="requestCacheSize"
-      dialog-title="清空接口缓存"
-      dialog-description="确定要清空本地接口缓存吗？清空后需要重新联网请求接口数据。"
-      success-message="接口缓存已清空"
-      :clear="clearRequestCache" />
+    <section class="flex flex-col gap-2">
+      <h2 class="px-1 text-xs font-medium text-faint">缓存</h2>
+      <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <ClearHistoryRow
+          label="图片缓存"
+          :size="imageCacheSize"
+          dialog-title="清空图片缓存"
+          dialog-description="确定要清空本地磁盘中的封面图片缓存吗？清空后需要重新联网加载。"
+          success-message="图片缓存已清空"
+          :clear="clearImageCache" />
+        <ClearHistoryRow
+          label="接口缓存"
+          :size="requestCacheSize"
+          dialog-title="清空接口缓存"
+          dialog-description="确定要清空本地接口缓存吗？清空后需要重新联网请求接口数据。"
+          success-message="接口缓存已清空"
+          :clear="clearRequestCache" />
+      </div>
+    </section>
 
     <!-- 清空日志确认弹窗 -->
     <AlertDialog v-model:open="showClearDialog">
@@ -76,7 +96,11 @@
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction @click="handleClearLog">清空日志</AlertDialogAction>
+          <AlertDialogAction
+            variant="destructive"
+            @click="handleClearLog">
+            清空日志
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -1,29 +1,23 @@
 <template>
   <div
-    class="flex items-center gap-2.5 select-none px-2"
+    class="inline-flex select-none items-center gap-0.5 rounded-lg border border-border bg-card p-0.5"
     role="radiogroup"
     :aria-label="ariaLabel">
-    <ListFilterIcon
-      class="size-3.5 shrink-0 text-zinc-500"
-      aria-hidden="true" />
-    <div class="flex items-center gap-4">
-      <button
-        v-for="option in options"
-        :key="option.value"
-        type="button"
-        role="radio"
-        class="cursor-pointer text-sm transition-colors"
-        :aria-checked="option.value === model"
-        :class="option.value === model ? 'text-pink-400' : 'text-zinc-400 hover:text-gray-200'"
-        @click="onChange(option.value)">
-        {{ option.label }}
-      </button>
-    </div>
+    <button
+      v-for="option in options"
+      :key="option.value"
+      type="button"
+      role="radio"
+      class="h-7 cursor-pointer rounded-md px-3 text-xs font-medium transition-colors duration-150"
+      :aria-checked="option.value === model"
+      :class="option.value === model ? 'bg-white/8 text-foreground' : 'text-faint hover:text-subtle'"
+      @click="onChange(option.value)">
+      {{ option.label }}
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ListFilter as ListFilterIcon } from '@lucide/vue'
 import {
   DEFAULT_LIBRARY_CACHE_FILTER,
   isLibraryCacheFilter,

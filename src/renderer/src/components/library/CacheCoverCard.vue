@@ -4,19 +4,19 @@
     class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
     :class="actionable ? 'cursor-pointer hover:bg-white/4' : 'cursor-default'"
     @click="onClick">
-    <div class="relative aspect-video overflow-hidden bg-gray-900 rounded-lg">
+    <div class="relative aspect-video overflow-hidden bg-muted rounded-lg">
       <BiliImage
         :src="cover"
         :local-path="task.coverPath"
         preset="card"
         :eager="eager">
         <template #fallback>
-          <TvIcon class="size-8" />
+          <TvIcon class="size-8 text-faint" />
         </template>
       </BiliImage>
       <div
         v-if="pendingBadge"
-        class="absolute top-1.5 left-1.5 rounded-sm px-1.5 py-0.5 text-2xs text-white"
+        class="absolute top-2 left-2 rounded-sm px-1.5 py-0.5 text-[11px] font-medium leading-none"
         :class="pendingBadge.cls">
         {{ pendingBadge.label }}
       </div>
@@ -29,24 +29,24 @@
       </div>
       <div
         v-else-if="playable"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <div class="flex size-12 items-center justify-center rounded-full bg-black/60 text-white">
-          <PlayIcon class="size-6 fill-white" />
+        class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+        <div class="flex size-10 items-center justify-center rounded-full bg-black/65 text-white">
+          <PlayIcon class="size-5 fill-white" />
         </div>
       </div>
       <div
         v-else-if="convertible && !props.busy"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <div class="flex size-12 items-center justify-center rounded-full bg-black/60 text-white">
+        class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+        <div class="flex size-10 items-center justify-center rounded-full bg-black/65 text-white">
           <component
             :is="convertActionIcon"
-            class="size-6" />
+            class="size-5" />
         </div>
       </div>
     </div>
     <div class="min-w-0 flex flex-col flex-1">
-      <div class="line-clamp-2 text-xs text-zinc leading-5 flex-1">{{ task.title }}</div>
-      <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-2xs text-gray-500 shrink-0">
+      <div class="line-clamp-2 text-[13px] text-foreground/85 leading-5 flex-1">{{ task.title }}</div>
+      <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-faint shrink-0">
         <template v-if="task.uname">
           <span class="min-w-0 truncate">{{ task.uname }}</span>
         </template>
@@ -98,9 +98,9 @@ const convertible = computed(() => !converting.value && !playable.value && props
 const actionable = computed(() => playable.value || (convertible.value && !props.busy))
 const pendingBadge = computed(() => {
   if (!convertible.value) return null
-  if (props.task.status === 'fail') return { label: '转换失败', cls: 'bg-red-500/80' }
-  if (props.task.status === 'interrupted') return { label: '转换中断', cls: 'bg-amber-500/80' }
-  return { label: '待转换', cls: 'bg-pink-500/85' }
+  if (props.task.status === 'fail') return { label: '转换失败', cls: 'bg-[#b9383d] text-white' }
+  if (props.task.status === 'interrupted') return { label: '转换中断', cls: 'bg-[#9a6418] text-white' }
+  return { label: '待转换', cls: 'bg-primary text-primary-foreground' }
 })
 const convertActionIcon = computed(() =>
   props.task.status === 'fail' || props.task.status === 'interrupted' ? RotateCcwIcon : FilmIcon

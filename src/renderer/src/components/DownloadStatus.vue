@@ -24,9 +24,8 @@
             type="button"
             aria-label="取消下载"
             title="取消下载"
-            class="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10">
-            <XIcon
-              class="size-4 text-gray-400 transition-all duration-200 group-hover:scale-110 group-hover:text-red-400" />
+            class="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/8">
+            <XIcon class="size-4 text-subtle transition-colors duration-150 group-hover:text-destructive" />
           </button>
         </DeleteTaskDialog>
       </template>

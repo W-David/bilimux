@@ -22,7 +22,11 @@
       </Field>
       <AlertDialogFooter>
         <AlertDialogCancel>取消</AlertDialogCancel>
-        <AlertDialogAction @click="emit('confirm', deleteFile)">删除</AlertDialogAction>
+        <AlertDialogAction
+          variant="destructive"
+          @click="emit('confirm', deleteFile)">
+          删除
+        </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

@@ -1,51 +1,51 @@
 <template>
-  <div class="card-border relative rounded-2xl p-3">
-    <div class="relative flex items-center justify-between gap-3 pr-16">
-      <div class="relative h-18 w-28 shrink-0 overflow-hidden rounded-lg bg-gray-900 shadow shadow-black/20">
+  <div class="rounded-xl border border-border bg-card p-3 transition-colors duration-150 hover:border-white/12">
+    <div class="flex items-center gap-4">
+      <div class="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-muted">
         <BiliImage
           :src="cover"
           :local-path="localCoverPath"
           preset="thumb">
           <template #fallback>
-            <TvIcon class="size-6" />
+            <TvIcon class="size-6 text-faint" />
           </template>
         </BiliImage>
         <span
           v-if="partBadge"
-          class="absolute top-1 right-1 rounded-sm bg-black/60 px-1 py-0.5 text-2xs text-gray-50">
+          class="absolute top-1.5 right-1.5 rounded-sm bg-black/65 px-1.5 py-0.5 text-[11px] font-medium leading-none text-white/90">
           {{ partBadge }}
         </span>
-        <div class="absolute top-1.5 left-1.5 size-4.5 flex justify-center items-center bg-black/65 rounded-[3px]">
+        <div class="absolute top-1.5 left-1.5 flex size-5 items-center justify-center rounded-sm bg-black/65">
           <component
             :is="kindIcon"
             class="size-3 text-white" />
         </div>
       </div>
 
-      <div class="min-w-0 flex-1 flex flex-col justify-between gap-2">
-        <div class="mb-4 flex items-center">
-          <div class="truncate text-sm text-[#f6f6f6] font-medium">{{ title }}</div>
-        </div>
-        <div class="min-w-0 flex items-center gap-1 text-xs text-gray-400">
-          <span
-            v-if="upName"
-            class="h-4 w-6 flex shrink-0 items-center justify-center rounded-sm bg-pink-400/20 text-3xs text-pink-400 font-bold leading-none">
-            UP
-          </span>
+      <div class="min-w-0 flex-1">
+        <div class="truncate text-sm font-medium text-foreground">{{ title }}</div>
+        <div
+          v-if="upName || metaText"
+          class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-faint">
           <span
             v-if="upName"
             class="truncate">
             {{ upName }}
           </span>
           <span
+            v-if="upName && metaText"
+            class="shrink-0 text-faint/60">
+            ·
+          </span>
+          <span
             v-if="metaText"
-            class="min-w-0 truncate">
-            {{ upName ? `· ${metaText}` : metaText }}
+            class="min-w-0 truncate tabular-nums">
+            {{ metaText }}
           </span>
         </div>
       </div>
 
-      <div class="absolute right-0 bottom-0 flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <template v-if="item.kind === 'download'">
           <DownloadStatus
             v-if="lane === 'active'"
@@ -56,7 +56,7 @@
         </template>
         <div
           v-else-if="lane === 'active'"
-          class="size-9 shrink-0 flex items-center justify-center rounded-full"
+          class="size-8 shrink-0 flex items-center justify-center rounded-full"
           :class="convertBadgeClass">
           <component
             :is="convertStatusIcon"
@@ -79,23 +79,23 @@
               v-if="canRetryDownload"
               type="button"
               aria-label="重试下载"
-              class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10"
+              title="重试下载"
+              class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/8"
               @click="retryDownload">
-              <RotateCcwIcon
-                class="size-4 text-pink-400 transition-all duration-200 group-hover:scale-110 group-hover:text-pink-300" />
+              <RotateCcwIcon class="size-4 text-subtle transition-colors duration-150 group-hover:text-foreground" />
             </button>
             <div
               v-else-if="isDownload"
-              class="size-6 rounded-full shrink-0 flex items-center justify-center bg-red-500/10 text-red-400 ring-1 ring-red-500/20">
-              <CircleAlertIcon class="size-3" />
+              class="size-6 shrink-0 flex items-center justify-center rounded-full bg-white/4 text-faint">
+              <CircleAlertIcon class="size-3.5" />
             </div>
             <div
               v-else
-              class="size-6 rounded-full shrink-0 flex items-center justify-center"
+              class="size-6 shrink-0 flex items-center justify-center rounded-full"
               :class="convertBadgeClass">
               <component
                 :is="convertStatusIcon"
-                class="size-3" />
+                class="size-3.5" />
             </div>
           </template>
         </TaskCompleteActions>
@@ -175,10 +175,12 @@ const metaText = computed(() => {
   if (props.item.kind === 'download') {
     const row = props.item.row
     const badge = partBadge.value
-    const name = row.page.part?.trim()
-    if (!badge && !name) return ''
-    if (name && name !== badge) return badge ? `${badge} ${name}` : name
-    return badge
+    const name = row.page.part?.trim() || ''
+    const parts = [badge, name].filter((part, index, list) => {
+      if (!part || part === title.value) return false
+      return list.indexOf(part) === index
+    })
+    return parts.join(' ')
   }
   return props.item.task.bvid || ''
 })
@@ -233,15 +235,13 @@ const convertBadgeClass = computed(() => {
   if (props.item.kind !== 'convert') return {}
   const status = props.item.task.status
   return {
-    'bg-orange-500/10 text-orange-400 ring-1 ring-orange-500/20': status === 'importing' || status === 'writing',
-    'bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/20': status === 'preprocess',
-    'bg-green-500/10 text-green-400 ring-1 ring-green-500/20': status === 'success',
-    'bg-red-500/10 text-red-400 ring-1 ring-red-500/20': status === 'fail',
-    'bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/20': status === 'skipped',
-    'bg-slate-500/10 text-slate-300 ring-1 ring-slate-500/20': status === 'interrupted',
-    'bg-red-400/10 text-red-300 ring-1 ring-red-400/30': status === 'missing',
-    'bg-gray-500/10 text-gray-400 ring-1 ring-gray-500/20': status === 'waiting' || status === 'scanned',
-    'animate-pulse': status === 'preprocess' || status === 'importing' || status === 'writing'
+    'border border-[#e0a458]/20 bg-[#e0a458]/10 text-[#e0a458]':
+      status === 'importing' || status === 'writing' || status === 'skipped',
+    'border border-[#7fb8e8]/20 bg-[#7fb8e8]/10 text-[#7fb8e8]': status === 'preprocess',
+    'border border-[#6fca9f]/20 bg-[#6fca9f]/10 text-[#6fca9f]': status === 'success',
+    'border border-destructive/25 bg-destructive/10 text-destructive': status === 'fail' || status === 'missing',
+    'border border-border bg-white/4 text-faint':
+      status === 'interrupted' || status === 'waiting' || status === 'scanned'
   }
 })
 

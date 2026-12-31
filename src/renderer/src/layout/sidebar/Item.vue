@@ -8,15 +8,16 @@
       :draggable="false"
       :title="label"
       :aria-label="label"
-      class="no-drag w-full min-w-0 cursor-pointer rounded-xl px-1 py-2.5 flex select-none flex-col items-center gap-1 transition-all duration-300 **:pointer-events-none"
-      :class="isActive ? ' text-pink-400' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'"
+      class="no-drag group w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex select-none flex-col items-center gap-1.5 transition-colors duration-150 **:pointer-events-none"
+      :class="isActive ? 'bg-white/6 text-foreground' : 'text-faint hover:bg-white/4 hover:text-subtle'"
       @mouseenter="preload"
       @focus="preload"
       @click="navigate">
       <component
         :is="icon"
-        class="size-5" />
-      <span class="block w-full min-w-0 truncate text-center text-caption leading-none">{{ label }}</span>
+        class="size-5 transition-colors duration-150"
+        :class="isActive ? 'text-primary' : 'text-faint group-hover:text-subtle'" />
+      <span class="block w-full min-w-0 truncate text-center text-xs leading-none">{{ label }}</span>
     </a>
   </RouterLink>
 </template>

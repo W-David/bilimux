@@ -9,35 +9,32 @@
         type="button"
         aria-label="删除任务"
         :disabled="!canDelete"
-        class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
-        <Trash2Icon
-          class="size-4 text-red-400 transition-all duration-200 group-hover:scale-110 group-hover:text-red-300 group-disabled:scale-100" />
+        class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
+        <Trash2Icon class="size-4 text-subtle transition-colors duration-150 group-hover:text-destructive" />
       </button>
     </DeleteTaskDialog>
     <button
       type="button"
       aria-label="打开文件所在位置"
       :disabled="!canReveal"
-      class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+      class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
       @click="emit('reveal')">
-      <FolderOpenIcon
-        class="size-4 text-gray-300 transition-all duration-200 group-hover:scale-110 group-hover:text-white group-disabled:scale-100" />
+      <FolderOpenIcon class="size-4 text-subtle transition-colors duration-150 group-hover:text-foreground" />
     </button>
     <button
       type="button"
       aria-label="文件详情"
-      class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10"
+      class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/8"
       @click="emit('details')">
-      <InfoIcon class="size-4 text-gray-300 transition-all duration-200 group-hover:scale-110 group-hover:text-white" />
+      <InfoIcon class="size-4 text-subtle transition-colors duration-150 group-hover:text-foreground" />
     </button>
     <button
       v-if="canPlay"
       type="button"
       aria-label="打开文件"
-      class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10"
+      class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/8"
       @click="emit('play')">
-      <CirclePlayIcon
-        class="size-4 text-gray-400 transition-all duration-200 group-hover:scale-110 group-hover:text-green-400" />
+      <CirclePlayIcon class="size-4 text-subtle transition-colors duration-150 group-hover:text-foreground" />
     </button>
     <slot
       v-else

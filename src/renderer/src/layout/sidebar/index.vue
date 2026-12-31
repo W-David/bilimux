@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full min-w-0 overflow-x-hidden bg-secondary">
+  <div class="h-full min-w-0 overflow-x-hidden border-r border-border bg-sidebar">
     <div
       class="h-full min-w-0 flex flex-col items-center px-2 pb-4"
       :class="isMac ? 'pt-(--headbar-height)' : ''">
@@ -12,7 +12,7 @@
           aria-hidden="true"
           class="size-10 pointer-events-none select-none" />
       </div>
-      <div class="flex w-full min-w-0 flex-col items-center gap-2">
+      <div class="flex w-full min-w-0 flex-col items-center gap-1">
         <SidebarItem
           v-for="item in menus"
           :key="String(item.name)"
@@ -21,7 +21,7 @@
       <div class="flex-1"></div>
       <button
         type="button"
-        class="no-drag w-full min-w-0 cursor-pointer rounded-xl px-1 py-2.5 flex flex-col items-center gap-3 text-gray-400 transition-colors hover:bg-white/5 hover:text-gray-200 **:pointer-events-none"
+        class="no-drag w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex flex-col items-center gap-2 text-faint transition-colors duration-150 hover:bg-white/4 hover:text-subtle **:pointer-events-none"
         :aria-label="identityLabel"
         @click="onIdentityClick">
         <Avatar
@@ -34,12 +34,12 @@
         </Avatar>
         <span
           v-else
-          class="size-8 flex items-center justify-center rounded-full border border-white/10 bg-[#2a2a2a] text-caption text-gray-300">
+          class="size-8 flex items-center justify-center rounded-full border border-border bg-white/6 text-xs font-medium text-subtle">
           {{ identityInitial }}
         </span>
         <span
           class="block w-full min-w-0 truncate text-center text-xs leading-none"
-          :class="authStore.isAuthenticated ? 'text-gray-300' : 'text-pink-400'">
+          :class="authStore.isAuthenticated ? 'text-subtle' : 'text-primary'">
           {{ identityLabel }}
         </span>
       </button>

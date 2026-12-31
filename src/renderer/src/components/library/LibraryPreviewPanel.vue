@@ -11,30 +11,30 @@
       <div class="mt-2 h-5 flex items-center">
         <Skeleton class="h-4 w-28" />
       </div>
-      <div class="mt-3 h-36 shrink-0 overflow-hidden p-2 border-t border-[#252525]">
-        <div class="leading-8 text-sm font-bold text-left">简介</div>
-        <div class="h-24 flex flex-col gap-2 py-2">
+      <div class="mt-4 border-t border-border pt-3">
+        <div class="text-[13px] font-semibold text-subtle">简介</div>
+        <div class="mt-2 h-24 flex flex-col gap-2">
           <Skeleton class="h-4 w-full" />
           <Skeleton class="h-4 w-11/12" />
           <Skeleton class="h-4 w-2/3" />
         </div>
       </div>
-      <div class="mt-1.5 p-2 border-t border-[#252525]">
-        <div class="leading-8 text-sm font-bold text-left">分集</div>
-        <div class="flex flex-col gap-2">
+      <div class="mt-4 border-t border-border pt-3">
+        <div class="text-[13px] font-semibold text-subtle">分集</div>
+        <div class="mt-2 flex flex-col gap-1.5">
           <div class="h-8 flex items-center">
             <Skeleton class="h-4 w-36" />
           </div>
           <Skeleton
             v-for="n in 4"
             :key="n"
-            class="h-8 w-full rounded-md" />
+            class="h-9 w-full rounded-md" />
         </div>
       </div>
     </div>
-    <div class="h-14 shrink-0 flex items-center px-4 border-t border-secondary">
-      <Skeleton class="h-7 w-30 rounded-lg" />
-      <Skeleton class="ml-auto h-6.5 w-20 rounded-full" />
+    <div class="h-14 shrink-0 flex items-center px-4 border-t border-border">
+      <Skeleton class="h-8 w-28 rounded-lg" />
+      <Skeleton class="ml-auto h-7 w-24 rounded-full" />
     </div>
   </div>
   <div
@@ -42,7 +42,7 @@
     class="flex h-full min-h-0 flex-col">
     <div class="preview-scroll">
       <div
-        class="relative w-full overflow-hidden rounded-xl bg-gray-900"
+        class="relative w-full overflow-hidden rounded-xl bg-muted"
         :class="isSeason ? 'aspect-3/4' : 'aspect-video'">
         <BiliImage
           :src="cover"
@@ -50,29 +50,26 @@
           :placeholder-preset="isSeason ? 'poster' : 'card'"
           eager>
           <template #fallback>
-            <TvIcon class="size-8" />
+            <TvIcon class="size-8 text-faint" />
           </template>
         </BiliImage>
       </div>
-      <h2 class="mt-3 h-12 line-clamp-2 break-words text-base text-[#f6f6f6] font-medium leading-6">
+      <h2 class="mt-3 h-12 line-clamp-2 break-words text-[15px] text-foreground font-semibold leading-6">
         {{ title }}
       </h2>
       <div
         v-if="isSeason"
-        class="mt-2 h-5 flex items-center overflow-hidden whitespace-nowrap text-xs text-gray-500">
+        class="mt-2 h-5 flex items-center overflow-hidden whitespace-nowrap text-xs text-faint">
         <span class="truncate">{{ seasonSubtitle }}</span>
       </div>
       <div
         v-else
-        class="ml-1 mt-2 h-5 flex items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-gray-400">
+        class="mt-2 h-5 flex items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-faint">
         <span
           v-if="upName"
           class="min-w-0 inline-flex items-center gap-1">
-          <span
-            class="h-4 w-6 shrink-0 flex items-center justify-center rounded-sm bg-pink-400/20 text-3xs text-pink-400 font-bold">
-            UP
-          </span>
-          <span class="truncate">{{ upName }}</span>
+          <span class="shrink-0 text-[11px] font-medium text-faint">UP</span>
+          <span class="truncate text-subtle">{{ upName }}</span>
         </span>
         <span
           v-if="dateText"
@@ -81,26 +78,26 @@
         </span>
       </div>
 
-      <div class="mt-3 h-36 shrink-0 overflow-hidden p-2 border-t border-[#252525]">
-        <div class="leading-8 text-sm font-bold text-left">简介</div>
+      <div class="mt-4 border-t border-border pt-3">
+        <div class="text-[13px] font-semibold text-subtle">简介</div>
         <div
           v-if="introLoading"
-          class="h-24 flex flex-col gap-2 py-2">
+          class="mt-2 h-24 flex flex-col gap-2">
           <Skeleton class="h-4 w-full" />
           <Skeleton class="h-4 w-11/12" />
           <Skeleton class="h-4 w-2/3" />
         </div>
         <div
           v-else
-          class="h-24 overflow-x-hidden overflow-y-auto pr-1">
+          class="mt-2 h-24 overflow-x-hidden overflow-y-auto pr-1">
           <p
             v-if="intro"
-            class="min-w-0 whitespace-pre-wrap wrap-anywhere text-xs text-zinc-400 leading-6">
+            class="min-w-0 whitespace-pre-wrap wrap-anywhere text-[13px] text-subtle leading-6">
             {{ introText }}
           </p>
           <p
             v-else
-            class="text-xs text-gray-600">
+            class="text-[13px] text-faint">
             暂无简介
           </p>
         </div>
@@ -108,11 +105,11 @@
 
       <div
         v-if="showEpisodes"
-        class="mt-1.5 p-2 border-t border-[#252525]">
-        <div class="leading-8 text-sm font-bold text-left">分集</div>
+        class="mt-4 border-t border-border pt-3">
+        <div class="text-[13px] font-semibold text-subtle">分集</div>
         <div
           v-if="episodesLoading"
-          class="flex flex-col gap-2">
+          class="mt-2 flex flex-col gap-1.5">
           <div class="h-8 flex items-center">
             <Skeleton class="h-4 w-36" />
           </div>
@@ -125,17 +122,17 @@
           v-else
           class="flex flex-col gap-2">
           <div class="h-8 flex items-center justify-between gap-2">
-            <div class="min-w-0 flex items-center gap-1.5 text-xs text-gray-400">
+            <div class="min-w-0 flex items-center gap-1.5 text-xs text-faint">
               <component
                 :is="episodeStatusIcon"
                 class="size-3.5 shrink-0"
-                :class="fullyDownloaded ? 'text-green-400' : hasActiveDownload ? 'text-pink-400' : 'text-gray-500'" />
+                :class="fullyDownloaded ? 'text-[#4cc38a]' : hasActiveDownload ? 'text-primary' : 'text-faint'" />
               <span class="truncate">{{ episodeSummary }}</span>
             </div>
             <button
               v-if="showSelectAll"
               type="button"
-              class="shrink-0 text-xs text-pink-400"
+              class="shrink-0 cursor-pointer text-xs text-subtle transition-colors duration-150 hover:text-primary"
               @click="toggleAll">
               {{ allSelectableChecked ? '取消全选' : '全选未下载' }}
             </button>
@@ -143,28 +140,27 @@
           <div
             v-for="row in episodeRows"
             :key="row.key"
-            class="flex w-full items-center h-8 gap-2 rounded-md border px-2 text-xs transition-colors"
+            class="flex h-9 w-full items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150"
             :class="episodeRowClass(row)"
             @click="onEpisodeRowClick(row)">
             <span
               class="min-w-0 flex-1 truncate"
-              :class="row.checked ? 'text-[#f6f6f6]' : 'text-gray-300'">
+              :class="row.checked ? 'text-foreground' : 'text-subtle'">
               {{ row.label }}
             </span>
             <span
               v-show="row.active"
               class="flex shrink-0 items-center justify-center"
               aria-label="下载中">
-              <Loader class="animate-pulse size-4 text-gray-400"></Loader>
+              <Loader class="size-3.5 animate-spin text-faint" />
             </span>
             <button
               v-show="row.downloaded"
               type="button"
-              class="group flex shrink-0 items-center justify-center"
+              class="group flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 hover:bg-white/8"
               aria-label="播放"
               @click.stop="playEpisode(row.key)">
-              <CirclePlayIcon
-                class="size-4 text-gray-400 transition-all duration-200 group-hover:scale-110 group-hover:text-green-400" />
+              <CirclePlayIcon class="size-3.5 text-faint transition-colors duration-150 group-hover:text-foreground" />
             </button>
           </div>
         </div>
@@ -173,10 +169,10 @@
 
     <div
       v-if="invalid || showFooterDownload"
-      class="h-14 shrink-0 flex items-center px-4 border-t border-secondary">
+      class="h-14 shrink-0 flex items-center px-4 border-t border-border">
       <div
         v-if="invalid"
-        class="text-xs text-gray-400">
+        class="text-xs text-faint">
         该视频已失效，无法下载
       </div>
       <div
@@ -184,15 +180,14 @@
         class="flex w-full items-center gap-2">
         <Skeleton
           v-if="showFooterDownload && showQualitiesSkeleton"
-          class="h-7 w-30 shrink-0 rounded-lg" />
+          class="h-8 w-28 shrink-0 rounded-lg" />
         <Select
           v-else-if="showFooterDownload"
           :model-value="qnValue"
           :disabled="qualityDisabled"
           @update:model-value="onQnChange">
           <SelectTrigger
-            size="sm"
-            class="w-30 shrink-0 [&_svg]:rotate-180"
+            class="h-8 w-28 shrink-0 text-xs [&_svg]:rotate-180"
             aria-label="清晰度">
             <SelectValue placeholder="清晰度" />
           </SelectTrigger>
@@ -214,7 +209,7 @@
         <div class="ml-auto flex items-center gap-2">
           <Skeleton
             v-if="showFooterDownload && pagesLoading"
-            class="h-6.5 w-20 shrink-0 rounded-full" />
+            class="h-7 w-24 shrink-0 rounded-full" />
           <ProgressCapsule
             v-else-if="showFooterDownload"
             size="sm"
@@ -536,9 +531,9 @@ const onQnChange = (value: unknown): void => {
 }
 
 const episodeRowClass = (row: EpisodeRow): string => {
-  if (row.disabled) return 'border-transparent bg-white/4'
-  if (row.checked) return 'cursor-pointer border-pink-400 bg-pink-400/10'
-  return 'cursor-pointer border-transparent hover:border-white/15 bg-white/4'
+  if (row.disabled) return 'border-transparent bg-white/3'
+  if (row.checked) return 'cursor-pointer border-primary bg-primary/10'
+  return 'cursor-pointer border-transparent bg-white/4 hover:border-border hover:bg-white/6'
 }
 
 const onEpisodeRowClick = (row: EpisodeRow): void => {

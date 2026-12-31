@@ -1,16 +1,17 @@
 <template>
-  <div class="flex items-center justify-between gap-4">
-    <label class="font-normal">
-      {{ label }}
+  <div class="flex h-13 items-center justify-between gap-4 px-4">
+    <div class="min-w-0 flex items-center gap-1.5 text-sm text-foreground">
+      <span class="truncate">{{ label }}</span>
       <span
         v-if="size"
-        class="text-gray-300">
+        class="shrink-0 text-xs text-faint tabular-nums">
         （{{ size }}）
       </span>
-    </label>
+    </div>
     <Button
       size="sm"
       variant="outline"
+      class="h-8 shrink-0 px-3 text-xs"
       :disabled="clearing"
       @click="showDialog = true">
       <Spinner
@@ -31,7 +32,11 @@
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>取消</AlertDialogCancel>
-        <AlertDialogAction @click="confirm">清空</AlertDialogAction>
+        <AlertDialogAction
+          variant="destructive"
+          @click="confirm">
+          清空
+        </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

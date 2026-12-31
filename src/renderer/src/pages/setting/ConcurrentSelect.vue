@@ -1,10 +1,10 @@
 <template>
-  <div class="flex items-center justify-between">
-    <label class="font-normal">{{ label }}</label>
+  <div class="flex h-13 items-center justify-between gap-4 px-4">
+    <label class="text-sm text-foreground">{{ label }}</label>
     <Select
       :model-value="String(modelValue)"
       @update:model-value="onChange">
-      <SelectTrigger class="w-15">
+      <SelectTrigger class="h-8 w-44 text-xs">
         <SelectValue :placeholder="placeholder" />
       </SelectTrigger>
       <SelectContent>

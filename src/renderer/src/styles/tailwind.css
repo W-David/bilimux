@@ -1,5 +1,5 @@
 @utility card-border {
-  @apply border-white/5 bg-black/10 ring-black/20 shadow-black/30 border shadow-md ring-1;
+  @apply border border-border bg-card;
 }
 
 @utility card-glassy {
@@ -18,7 +18,7 @@
 
 /* 缓存 */
 @utility cache-video-grid {
-  @apply grid grid-cols-4 gap-x-1 gap-y-2 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-8;
+  @apply grid grid-cols-4 gap-x-2 gap-y-4 xl:grid-cols-5 2xl:grid-cols-6 3xl:grid-cols-8;
 }
 
 /* 跳过视口外卡片绘制以保持滚动流畅 */

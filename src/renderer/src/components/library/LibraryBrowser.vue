@@ -10,7 +10,7 @@
       v-if="error && !loading"
       class="flex flex-col items-center justify-center gap-3"
       :class="hasRail ? 'col-span-3' : 'col-span-2'">
-      <p class="text-sm text-red-400">{{ error }}</p>
+      <p class="text-sm text-destructive">{{ error }}</p>
       <Button
         size="sm"
         variant="outline"
@@ -23,22 +23,23 @@
       <div class="relative min-h-0 min-w-0">
         <div
           ref="gridRoot"
-          class="h-full overflow-x-hidden overflow-y-auto px-4 py-4"
+          class="h-full overflow-x-hidden overflow-y-auto p-4"
           @scroll="onGridScroll">
           <slot />
         </div>
         <button
           type="button"
-          class="absolute right-4 bottom-4 z-10 flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#2a2a2a] text-gray-200 shadow-lg shadow-black/40 hover:bg-[#333]"
+          class="absolute right-4 bottom-4 z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-subtle transition-colors duration-150 hover:bg-white/6 hover:text-foreground"
           :disabled="loading"
           aria-label="刷新"
+          title="刷新"
           @click="emit('refresh')">
           <RefreshCwIcon
-            class="size-5"
+            class="size-4"
             :class="loading ? 'animate-spin' : ''" />
         </button>
       </div>
-      <aside class="min-h-0 overflow-hidden border-l border-secondary bg-[#141414]">
+      <aside class="min-h-0 overflow-hidden border-l border-border bg-panel">
         <slot name="preview" />
       </aside>
     </template>

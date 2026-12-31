@@ -1,7 +1,7 @@
 <template>
   <div class="mx-auto h-full w-full flex flex-col text-sm">
     <!-- 分组视图（KeepAlive 缓存） -->
-    <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6">
+    <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
       <RouterView v-slot="{ Component, route: currentRoute }">
         <Transition
           :name="route.meta.transition || 'fade'"
@@ -19,16 +19,16 @@
     <!-- 底部操作栏 -->
     <div
       v-if="route.name !== 'prefer-about'"
-      class="h-15 w-full shrink-0 bg-transparent pl-4 shadow backdrop-blur">
-      <div class="h-full w-full flex justify-end gap-4 p-3">
+      class="h-16 w-full shrink-0 border-t border-border bg-background/85 backdrop-blur-md">
+      <div class="mx-auto flex h-full w-full max-w-3xl items-center justify-end gap-2 px-8">
         <Button
-          size="sm"
+          class="h-8 px-3 text-subtle hover:text-foreground"
           variant="ghost"
           @click="showResetDialog = true">
           重置
         </Button>
         <Button
-          size="sm"
+          class="h-8 px-4"
           @click="save">
           <SaveIcon data-icon="inline-start" />
           保存
@@ -50,7 +50,11 @@
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction @click="clear">重置</AlertDialogAction>
+          <AlertDialogAction
+            variant="destructive"
+            @click="clear">
+            重置
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

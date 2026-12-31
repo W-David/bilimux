@@ -8,7 +8,7 @@
       'is-sm': size === 'sm',
       'is-task': size === 'task'
     }"
-    :style="{ '--progress': `${clamped}%` }">
+    :style="{ '--progress': clamped / 100 }">
     <button
       type="button"
       class="progress-capsule__main"
@@ -116,30 +116,30 @@ const displayText = computed(() => {
 
 <style scoped>
 .progress-capsule {
-  --progress: 0%;
+  --progress: 0;
   position: relative;
   isolation: isolate;
   display: inline-flex;
   flex-shrink: 0;
   height: 28px;
-  min-width: 4.25rem;
+  min-width: 4rem;
   overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 8%);
   border-radius: 999px;
-  background: rgb(255 255 255 / 6%);
+  background: rgb(255 255 255 / 5%);
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease;
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .progress-capsule.is-sm {
-  height: 26px;
-  min-width: 3.75rem;
+  height: 28px;
+  min-width: 4rem;
 }
 
 .progress-capsule:hover:not(.is-disabled) {
-  border-color: rgb(255 255 255 / 16%);
-  background: rgb(255 255 255 / 9%);
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 8%);
 }
 
 .progress-capsule.is-disabled {
@@ -157,7 +157,7 @@ const displayText = computed(() => {
   padding: 0 10px;
   border: 0;
   background: transparent;
-  color: #e5e7eb;
+  color: #ededef;
   cursor: pointer;
 }
 
@@ -179,24 +179,26 @@ const displayText = computed(() => {
 }
 
 .progress-capsule:focus-within {
-  border-color: rgb(236 72 153 / 55%);
+  border-color: rgb(251 114 153 / 55%);
 }
 
 .progress-capsule__fill {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   z-index: 0;
-  width: var(--progress);
-  background: rgb(236 72 153 / 35%);
-  transition: width 200ms ease;
+  width: 100%;
+  transform: scaleX(var(--progress));
+  transform-origin: left center;
+  background: rgb(251 114 153 / 32%);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .progress-capsule.is-paused .progress-capsule__fill {
-  background: rgb(148 163 184 / 28%);
+  background: rgb(148 163 184 / 24%);
 }
 
 .progress-capsule:not(.is-busy):not(.is-paused) .progress-capsule__fill {
-  width: 0;
+  transform: scaleX(0);
 }
 
 .progress-capsule__content {
@@ -211,7 +213,7 @@ const displayText = computed(() => {
 }
 
 .progress-capsule.is-sm .progress-capsule__content {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .progress-capsule__cancel {
@@ -239,16 +241,16 @@ const displayText = computed(() => {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: rgb(156 163 175);
+  color: #a6a6ae;
   cursor: pointer;
   transition:
-    background-color 160ms ease,
-    color 160ms ease;
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .progress-capsule__x:hover {
   background: rgb(255 255 255 / 8%);
-  color: #f87171;
+  color: #e5484d;
 }
 
 .progress-capsule.is-task {
@@ -286,15 +288,15 @@ const displayText = computed(() => {
   justify-content: center;
   gap: 4px;
   border-radius: inherit;
-  background: rgb(24 24 24 / 78%);
+  background: rgb(22 22 24 / 82%);
   backdrop-filter: blur(4px);
-  color: #f3f4f6;
+  color: #f2f2f4;
   font-size: 12px;
   font-weight: 500;
   line-height: 1;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms ease;
+  transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .progress-capsule__main:hover .progress-capsule__hint,

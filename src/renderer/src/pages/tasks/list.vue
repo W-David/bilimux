@@ -2,15 +2,15 @@
   <div class="h-full w-full overflow-x-hidden overflow-y-auto">
     <div
       v-if="items.length === 0"
-      class="h-full flex flex-col items-center justify-center gap-3 text-gray-400">
+      class="h-full flex flex-col items-center justify-center gap-3 text-subtle">
       <component
         :is="emptyIcon"
-        class="size-10" />
+        class="size-8 text-faint" />
       <span class="text-sm">{{ emptyText }}</span>
     </div>
     <div
       v-else
-      class="flex flex-col gap-3 p-4">
+      class="flex flex-col gap-2 p-4">
       <TaskItem
         v-for="item in items"
         :key="item.id"

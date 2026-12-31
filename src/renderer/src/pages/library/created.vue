@@ -22,9 +22,8 @@
     <div
       v-else-if="collection.error"
       class="flex h-full flex-col items-center justify-center gap-3">
-      <p class="text-sm text-red-400">{{ collection.error }}</p>
+      <p class="text-sm text-destructive">{{ collection.error }}</p>
       <Button
-        size="sm"
         variant="outline"
         @click="collection.retry()">
         重试
@@ -32,7 +31,7 @@
     </div>
     <div
       v-else-if="!collection.items.length"
-      class="flex h-full items-center justify-center text-sm text-gray-500">
+      class="flex h-full items-center justify-center text-sm text-faint">
       {{ created.loading ? '' : emptyCopy }}
     </div>
     <div

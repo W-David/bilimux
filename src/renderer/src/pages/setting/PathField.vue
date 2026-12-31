@@ -1,17 +1,22 @@
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="flex items-center justify-start gap-4">
-      <label class="font-normal">{{ label }}</label>
+  <div class="flex flex-col gap-2 px-4 py-4">
+    <div class="flex items-center justify-start gap-2">
+      <label class="text-[13px] font-medium text-subtle">{{ label }}</label>
       <slot name="label-extra" />
     </div>
-    <InputGroup>
+    <InputGroup class="h-9 rounded-lg border-border bg-white/4 has-disabled:opacity-75">
       <InputGroupInput
+        class="px-3 font-mono text-xs text-foreground placeholder:text-faint"
         :model-value="modelValue"
         :placeholder="placeholder"
         :disabled="disabled"
         @update:model-value="emit('update:modelValue', String($event ?? ''))" />
-      <InputGroupButton @click="onButton">
-        <FolderOpenIcon />
+      <InputGroupButton
+        size="icon-sm"
+        class="mr-1 size-7 rounded-md text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
+        :aria-label="action === 'reveal' ? '打开所在位置' : '选择目录'"
+        @click="onButton">
+        <FolderOpenIcon class="size-4" />
       </InputGroupButton>
     </InputGroup>
   </div>

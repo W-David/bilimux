@@ -5,7 +5,7 @@
       class="bili-img-shimmer pointer-events-none absolute inset-0" />
     <div
       v-if="!activeSrc || failed"
-      class="flex h-full w-full items-center justify-center text-gray-600">
+      class="flex h-full w-full items-center justify-center text-faint">
       <slot name="fallback">
         <TvIcon class="size-6" />
       </slot>

@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="tabs.length"
-    class="titlebar-end-pad draggable flex h-headbar shrink-0 items-stretch border-b border-secondary bg-background pl-4">
+    class="titlebar-end-pad draggable flex h-headbar shrink-0 items-stretch border-b border-border bg-background pl-2">
     <div class="flex h-full items-stretch">
       <HeadbarItem
         v-for="item in tabs"
@@ -12,14 +12,14 @@
       v-if="isTasks"
       class="no-drag ml-auto flex h-full items-center gap-2">
       <Button
-        size="sm"
+        class="h-8 px-3"
         variant="outline"
         @click="openDownloadFolder">
         <FolderOpenIcon data-icon="inline-start" />
         下载目录
       </Button>
       <Button
-        size="sm"
+        class="h-8 px-3"
         variant="outline"
         @click="openConvertFolder">
         <FolderOpenIcon data-icon="inline-start" />
