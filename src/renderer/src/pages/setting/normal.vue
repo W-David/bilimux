@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-4 py-4">
+  <div class="mx-auto flex w-full max-w-2xl flex-col gap-4 py-4">
     <div class="flex items-center justify-between">
       <label class="font-normal">开机自启</label>
       <Switch v-model="preference['open-at-login']" />
@@ -13,30 +13,32 @@
       <Switch v-model="preference['bind-close-to-hide']" />
     </div>
     <div class="flex items-center justify-between">
-      <div>
+      <div class="flex items-center gap-1.5">
         <label class="font-normal">日志等级</label>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger>
-              <span
-                class="ml-2 inline-block cursor-pointer hover:text-pink-400"
-                @click="openLog">
-                <ExternalLinkIcon class="size-3" />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">查看日志文件</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger>
-              <span
-                class="ml-1 inline-block cursor-pointer hover:text-pink-400"
-                @click="showClearDialog = true">
-                <Trash2Icon class="size-3" />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">清空日志文件</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <button
+              type="button"
+              aria-label="查看日志文件"
+              class="inline-flex size-5 cursor-pointer items-center justify-center rounded text-gray-400 transition-colors hover:text-pink-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+              @click="openLog">
+              <ExternalLinkIcon class="size-3" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">查看日志文件</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <button
+              type="button"
+              aria-label="清空日志文件"
+              class="inline-flex size-5 cursor-pointer items-center justify-center rounded text-gray-400 transition-colors hover:text-pink-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+              @click="showClearDialog = true">
+              <Trash2Icon class="size-3" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">清空日志文件</TooltipContent>
+        </Tooltip>
       </div>
       <ToggleGroup
         v-model="preference['log-level']"

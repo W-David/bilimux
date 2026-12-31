@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-4 py-4">
+  <div class="mx-auto flex w-full max-w-2xl flex-col gap-4 py-4">
     <PathField
       v-model="preference['download-config'].outputDir"
       label="输出目录"

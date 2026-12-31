@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-4 py-4">
+  <div class="mx-auto flex w-full max-w-2xl flex-col gap-4 py-4">
     <PathField
       v-model="preference['convert-config'].cachePath"
       label="缓存目录 (B站下载目录)"
@@ -10,24 +10,24 @@
       placeholder="选择输出目录" />
     <PathField
       :model-value="preference['convert-config'].gpacBinPath"
-      label="内置 GPAC(Mp4box) 路径"
+      label="内置 GPAC (MP4Box) 路径"
       placeholder="系统默认路径"
       disabled
       action="reveal">
       <template #label-extra>
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <span
-                class="cursor-pointer"
-                :class="[isValidEngine ? 'text-green-400' : 'text-red-400']"
-                @click="checkMp4Box(true)">
-                <ZapIcon class="size-4" />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">检测Mp4box是否正常</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <button
+              type="button"
+              aria-label="检测 MP4Box 是否正常"
+              class="inline-flex size-5 cursor-pointer items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+              :class="[isValidEngine ? 'text-green-400' : 'text-red-400']"
+              @click="checkMp4Box(true)">
+              <ZapIcon class="size-4" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">检测 MP4Box 是否正常</TooltipContent>
+        </Tooltip>
       </template>
     </PathField>
 
@@ -93,6 +93,7 @@ const clearConvertHistory = async (): Promise<void> => {
 
 onMounted(() => {
   void loadConvertCacheStats()
+  void checkMp4Box(false)
 })
 
 onActivated(() => {
@@ -103,7 +104,7 @@ const checkMp4Box = async (toastShow?: boolean): Promise<void> => {
   const isValid = await emitter.invoke('check-engine')
   isValidEngine.value = isValid
   if (toastShow) {
-    showToast(isValid ? 'success' : 'error', isValid ? '已成功安装Mp4box' : '请确认您已安装Mp4Box')
+    showToast(isValid ? 'success' : 'error', isValid ? 'MP4Box 检测正常' : '未检测到可用的 MP4Box')
   }
 }
 </script>
