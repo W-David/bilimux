@@ -126,7 +126,7 @@
               <component
                 :is="episodeStatusIcon"
                 class="size-3.5 shrink-0"
-                :class="fullyDownloaded ? 'text-[#4cc38a]' : hasActiveDownload ? 'text-primary' : 'text-faint'" />
+                :class="fullyDownloaded ? 'text-subtle' : hasActiveDownload ? 'text-primary' : 'text-faint'" />
               <span class="truncate">{{ episodeSummary }}</span>
             </div>
             <button
