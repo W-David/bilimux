@@ -346,7 +346,7 @@ const statusTone = computed<'active' | 'paused' | 'done' | 'failed'>(() => {
 
 const statusTextClass = computed(() => {
   if (statusTone.value === 'failed') return 'text-destructive'
-  if (statusTone.value === 'done') return 'text-subtle'
+  if (statusTone.value === 'done') return 'text-[#4cc38a]'
   if (statusTone.value === 'paused') return 'text-subtle'
   return 'text-foreground'
 })

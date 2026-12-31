@@ -25,7 +25,9 @@
         </span>
       </div>
       <div class="mt-2 flex items-center justify-between gap-2">
-        <span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-subtle">
+        <span
+          class="inline-flex min-w-0 items-center gap-1.5 text-xs"
+          :class="playable ? 'text-[#4cc38a]' : 'text-subtle'">
           <component
             :is="playable ? CircleCheckIcon : HourglassIcon"
             class="size-3.5 shrink-0" />
