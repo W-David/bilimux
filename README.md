@@ -13,8 +13,6 @@
   <a href="https://github.com/W-David/bilimux/blob/main/LICENSE">
     <img src="https://img.shields.io/github/license/W-David/bilimux?style=flat-square" alt="License" />
   </a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-2f2f33?style=flat-square" alt="Platform" />
-  <img src="https://img.shields.io/badge/stack-Electron%2045%20%C2%B7%20Vue%203%20%C2%B7%20TypeScript-2f2f33?style=flat-square" alt="Electron 45 · Vue 3 · TypeScript" />
 </p>
 
 <!-- latest-downloads:start -->
@@ -25,21 +23,15 @@
   <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.3.0.dmg">
     <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-2f2f33?style=for-the-badge&logo=apple&logoColor=white" alt="macOS Apple Silicon 下载" />
   </a>
-  <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.3.0.AppImage">
-    <img src="https://img.shields.io/badge/Linux-AppImage-2f2f33?style=for-the-badge&logo=linux&logoColor=white" alt="Linux AppImage 下载" />
-  </a>
-  <a href="https://github.com/W-David/bilimux/releases/latest/download/bilimux_2.3.0_amd64.deb">
-    <img src="https://img.shields.io/badge/Linux-deb-2f2f33?style=for-the-badge&logo=debian&logoColor=white" alt="Linux deb 下载" />
-  </a>
 </p>
 <!-- latest-downloads:end -->
 
 <p align="center">
+  <a href="#这是什么">这是什么</a> ·
   <a href="#为什么">为什么</a> ·
+  <a href="#安装">安装</a> ·
   <a href="#界面预览">界面预览</a> ·
   <a href="#使用流程">使用流程</a> ·
-  <a href="#安装">安装</a> ·
-  <a href="#开发">开发</a> ·
   <a href="#技术栈">技术栈</a> ·
   <a href="#数据与隐私">数据与隐私</a>
 </p>
@@ -55,6 +47,22 @@ BiliMux 是一个基于 Electron 的跨平台桌面应用，支持 Windows、mac
 B 站客户端下载的视频只能在官方客户端里播放，想截图或剪辑都很不方便。所以做了 BiliMux，把下载的视频转成通用的 MP4。
 
 下载功能需要先登录 B 站账号：未登录时能获取的清晰度有限，下载速度也会受影响。
+
+## 安装
+
+Windows / macOS 可点击顶部按钮直接下载最新版本；Linux 请到 [Releases](https://github.com/W-David/bilimux/releases) 下载：
+
+| 平台    | 架构          | 安装包                |
+| ------- | ------------- | --------------------- |
+| Windows | x64           | NSIS 安装包（`.exe`） |
+| macOS   | Apple Silicon | DMG（`.dmg`）         |
+| Linux   | x64           | AppImage 与 deb       |
+
+Windows / Linux 可在应用内检查更新；macOS 未签名，需手动下载安装。首次打开若提示「已损坏」，执行：
+
+```bash
+sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
+```
 
 ## 界面预览
 
@@ -88,21 +96,16 @@ B 站客户端下载的视频只能在官方客户端里播放，想截图或剪
 
 **转换**：在「设置 → 视频转换」确认缓存目录 → 打开「片库 → 本机缓存」→ 缓存扫描 → 点击转换。
 
-## 安装
+## 技术栈
 
-点击顶部按钮可直接下载最新版本，或到 [Releases](https://github.com/W-David/bilimux/releases) 选择其他版本：
-
-| 平台    | 架构          | 安装包                |
-| ------- | ------------- | --------------------- |
-| Windows | x64           | NSIS 安装包（`.exe`） |
-| macOS   | Apple Silicon | DMG（`.dmg`）         |
-| Linux   | x64           | AppImage 与 deb       |
-
-Windows / Linux 可在应用内检查更新；macOS 未签名，需手动下载安装。首次打开若提示「已损坏」，执行：
-
-```bash
-sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
-```
+| 领域         | 技术                                                                |
+| ------------ | ------------------------------------------------------------------- |
+| 桌面框架     | Electron 45、electron-vite 6、electron-builder 26、electron-updater |
+| 渲染层       | Vue 3、Vue Router、Pinia、Tailwind CSS v4、Reka UI、Lucide Icons    |
+| 语言与构建   | TypeScript、Vite 8                                                  |
+| 主进程与存储 | got、tough-cookie、electron-store、SQLite                           |
+| 媒体处理     | GPAC MP4Box（内置）、Bilibili DASH 音视频分轨下载                   |
+| 测试与规范   | ESLint 10、Prettier 3、Vitest 5                                     |
 
 ## 开发
 
@@ -119,17 +122,6 @@ pnpm build:mac    # 或 build:win / build:linux → dist/
 ```
 
 开发模式使用独立的 `bilimux-dev` 目录；推送 `v*` tag 会触发 GitHub Actions 构建三平台安装包并生成 draft Release。
-
-## 技术栈
-
-| 领域         | 技术                                                                |
-| ------------ | ------------------------------------------------------------------- |
-| 桌面框架     | Electron 45、electron-vite 6、electron-builder 26、electron-updater |
-| 渲染层       | Vue 3、Vue Router、Pinia、Tailwind CSS v4、Reka UI、Lucide Icons    |
-| 语言与构建   | TypeScript、Vite 8                                                  |
-| 主进程与存储 | got、tough-cookie、electron-store、SQLite                           |
-| 媒体处理     | GPAC MP4Box（内置）、Bilibili DASH 音视频分轨下载                   |
-| 测试与规范   | ESLint 10、Prettier 3、Vitest 5                                     |
 
 ## 目录结构
 
