@@ -1,12 +1,10 @@
 <template>
   <button
     type="button"
-    class="cv-poster-card flex w-full cursor-pointer flex-col gap-2 rounded-lg p-1.5 text-left transition-colors duration-150"
-    :class="selected ? 'bg-white/4' : 'hover:bg-white/4'"
+    class="cv-poster-card flex w-full cursor-pointer flex-col gap-2 rounded-lg border-b-2 p-1.5 text-left transition-colors duration-150"
+    :class="selected ? 'border-primary bg-white/5' : 'border-transparent hover:bg-white/4'"
     @click="emit('select', item)">
-    <div
-      class="relative aspect-2/3 overflow-hidden rounded-lg bg-muted"
-      :class="selected ? 'outline-2 outline-offset-2 outline-primary' : ''">
+    <div class="relative aspect-2/3 overflow-hidden rounded-lg bg-muted">
       <BiliImage
         :src="item.cover"
         preset="poster"
@@ -15,11 +13,10 @@
           <TvIcon class="size-8 text-faint" />
         </template>
       </BiliImage>
-      <span
+      <BangumiBadge
         v-if="item.badge"
-        class="absolute top-2 right-2 rounded-sm bg-black/65 px-1.5 py-0.5 text-[11px] font-medium leading-none text-white/90">
-        {{ item.badge }}
-      </span>
+        :badge="item.badge"
+        class="absolute top-1.5 right-0 z-10" />
       <span
         v-if="item.newEpIndexShow"
         class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/30 to-transparent px-2 pb-1.5 pt-7 text-right text-xs font-medium text-white/90">
@@ -39,6 +36,7 @@
 
 <script setup lang="ts">
 import { Tv as TvIcon } from '@lucide/vue'
+import BangumiBadge from '@renderer/components/library/BangumiBadge.vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
 import type { BangumiFollowItem } from '@shared/types'
 

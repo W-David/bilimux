@@ -23,6 +23,7 @@ declare module 'vue' {
     Avatar: typeof import('./src/components/ui/avatar/Avatar.vue')['default']
     AvatarFallback: typeof import('./src/components/ui/avatar/AvatarFallback.vue')['default']
     AvatarImage: typeof import('./src/components/ui/avatar/AvatarImage.vue')['default']
+    BangumiBadge: typeof import('./src/components/library/BangumiBadge.vue')['default']
     BangumiPosterCard: typeof import('./src/components/library/BangumiPosterCard.vue')['default']
     BiliImage: typeof import('./src/components/BiliImage.vue')['default']
     Button: typeof import('./src/components/ui/button/Button.vue')['default']
