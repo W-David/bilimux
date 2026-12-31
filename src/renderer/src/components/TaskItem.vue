@@ -19,21 +19,25 @@
           :title="title">
           {{ title }}
         </div>
-        <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-subtle">
-          <span
-            class="inline-flex size-4 shrink-0 items-center justify-center rounded-sm"
-            :class="isDownload ? 'bg-white/6 text-subtle' : 'bg-primary/12 text-primary'"
-            :title="isDownload ? '下载' : '转换'"
-            :aria-label="isDownload ? '下载' : '转换'">
-            <component
-              :is="isDownload ? DownloadIcon : FilmIcon"
-              class="size-3.5" />
-          </span>
-          <span
-            v-if="upName"
-            class="min-w-0 truncate">
-            {{ upName }}
-          </span>
+        <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-faint">
+          <component
+            :is="isDownload ? DownloadIcon : FilmIcon"
+            class="size-3.5 shrink-0"
+            :title="isDownload ? '下载' : '转换'" />
+          <template
+            v-for="(part, index) in metaParts"
+            :key="index">
+            <span
+              v-if="index > 0"
+              class="shrink-0 text-faint/55">
+              ·
+            </span>
+            <span
+              class="min-w-0 truncate"
+              :class="[index === 0 ? 'text-subtle' : '', { 'tabular-nums': index === metaParts.length - 1 }]">
+              {{ part }}
+            </span>
+          </template>
         </div>
       </div>
     </div>
@@ -195,8 +199,16 @@ import { emitter } from '@renderer/ipc'
 import { isConvertActive, isConvertCompleted, isConvertFailed, type UnifiedTask } from '@renderer/pages/tasks/unified'
 import { useConvertStore } from '@renderer/store/convert'
 import { useDownloadStore } from '@renderer/store/download'
-import { formatDurationMs, formatEta, formatFileSize, formatSpeed, formatTaskTime } from '@renderer/utils/media'
+import {
+  formatDuration,
+  formatDurationMs,
+  formatEta,
+  formatFileSize,
+  formatSpeed,
+  formatTaskTime
+} from '@renderer/utils/media'
 import { openLocalPath, revealLocalPath } from '@renderer/utils/open-file'
+import { formatPartBadge } from '@shared/output-path'
 
 const props = defineProps<{
   item: UnifiedTask
@@ -227,6 +239,41 @@ const localCoverPath = computed(() => (props.item.kind === 'convert' ? props.ite
 const title = computed(() => (row.value ? row.value.video.title : task.value?.title || ''))
 const upName = computed(() => (row.value ? row.value.video.upper.name : task.value?.uname || ''))
 const historyStatus = computed(() => row.value?.history?.status ?? null)
+
+const partBadge = computed(() => {
+  if (!row.value) return ''
+  const current = row.value
+  return formatPartBadge({
+    title: current.video.title,
+    part: current.page.part,
+    page: current.page.page,
+    pages: current.pagesTotal,
+    kind: current.kind,
+    ogvCategory: current.ogvCategory
+  })
+})
+
+const metaParts = computed<string[]>(() => {
+  if (row.value) {
+    const current = row.value
+    const badge = partBadge.value
+    const name = current.page.part?.trim() || ''
+    const parts: string[] = []
+    if (upName.value) parts.push(upName.value)
+    if (badge && badge !== title.value) parts.push(badge)
+    if (name && name !== badge && name !== title.value) parts.push(name)
+    const duration = current.page.duration || current.video.duration
+    if (duration > 0) parts.push(formatDuration(duration))
+    return parts
+  }
+  if (!task.value) return []
+  const parts: string[] = []
+  if (task.value.uname) parts.push(task.value.uname)
+  parts.push('缓存转 MP4')
+  const group = task.value.groupTitle?.trim()
+  if (group) parts.push(group)
+  return parts
+})
 
 const downloadCategory = computed<'active' | 'completed' | 'failed' | 'none'>(() => {
   if (props.item.kind !== 'download') return 'none'
