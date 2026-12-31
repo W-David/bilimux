@@ -1,10 +1,10 @@
 <template>
   <button
     type="button"
-    class="cv-video-card flex w-full cursor-pointer flex-col gap-2 rounded-lg border-b-2 p-2 text-left transition-colors duration-150"
+    class="cv-video-card flex w-full cursor-pointer flex-col gap-2 rounded-xl border-b-2 p-2 text-left transition-colors duration-150"
     :class="selected ? 'border-primary bg-white/5' : 'border-transparent hover:bg-white/4'"
     @click="emit('select')">
-    <div class="relative aspect-video overflow-hidden rounded-lg bg-muted">
+    <div class="relative aspect-video overflow-hidden rounded-sm bg-muted">
       <BiliImage
         :src="video.cover"
         preset="card"

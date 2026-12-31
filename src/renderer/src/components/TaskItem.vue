@@ -1,9 +1,9 @@
 <template>
   <div
-    class="grid h-18 grid-cols-[minmax(0,1fr)_244px_84px_152px] items-center gap-4 rounded-lg px-2 transition-colors duration-150 hover:bg-white/4">
+    class="grid h-18 grid-cols-[minmax(0,1fr)_244px_84px_152px] items-center gap-4 rounded-xl p-2 transition-colors duration-150 hover:bg-white/4">
     <!-- 任务信息 -->
     <div class="flex min-w-0 items-center gap-3">
-      <div class="relative h-12 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
+      <div class="relative h-12 w-20 shrink-0 overflow-hidden rounded-sm bg-muted">
         <BiliImage
           :src="cover"
           :local-path="localCoverPath"
@@ -87,7 +87,7 @@
       <button
         v-if="canPause"
         type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
+        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
         @click="handlePause">
         <PauseIcon class="size-3.5" />
         暂停
@@ -95,7 +95,7 @@
       <button
         v-else-if="canResume"
         type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
+        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
         @click="handleResume">
         <PlayIcon class="size-3.5" />
         继续
@@ -103,7 +103,7 @@
       <button
         v-else-if="canRetry"
         type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/8 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/12"
+        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-primary/25 bg-primary/8 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/12"
         @click="retryDownload">
         <RotateCcwIcon class="size-3.5" />
         重试
@@ -111,7 +111,7 @@
       <button
         v-else-if="isPlayable"
         type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
+        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
         @click="play">
         <PlayIcon class="size-3.5" />
         播放

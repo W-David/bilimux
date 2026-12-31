@@ -4,7 +4,7 @@
       <label class="text-[13px] font-medium text-subtle">{{ label }}</label>
       <slot name="label-extra" />
     </div>
-    <InputGroup class="h-9 rounded-lg border-border bg-white/4 has-disabled:opacity-75">
+    <InputGroup class="h-8 rounded-lg border-border bg-white/4 has-disabled:opacity-75">
       <InputGroupInput
         class="px-3 font-mono text-xs text-foreground placeholder:text-faint"
         :model-value="modelValue"

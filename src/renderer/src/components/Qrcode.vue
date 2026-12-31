@@ -15,7 +15,7 @@
         <!-- Loaded QR Code Image -->
         <div
           v-else-if="status === 'loaded' && qrCodeUrl"
-          class="h-full w-full rounded-lg bg-white p-2">
+          class="h-full w-full rounded-xl bg-white p-2">
           <img
             :src="qrCodeUrl"
             class="h-full w-full object-contain"

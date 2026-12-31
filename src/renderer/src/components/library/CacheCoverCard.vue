@@ -1,10 +1,10 @@
 <template>
   <button
     type="button"
-    class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
+    class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-150 p-2"
     :class="actionable ? 'cursor-pointer hover:bg-white/4' : 'cursor-default'"
     @click="onClick">
-    <div class="relative aspect-video overflow-hidden bg-muted rounded-lg">
+    <div class="relative aspect-video overflow-hidden bg-muted rounded-sm">
       <BiliImage
         :src="cover"
         :local-path="task.coverPath"
@@ -44,9 +44,9 @@
         </div>
       </div>
     </div>
-    <div class="min-w-0 flex flex-col flex-1">
-      <div class="line-clamp-2 text-[13px] text-foreground/85 leading-5 flex-1">{{ task.title }}</div>
-      <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-faint shrink-0">
+    <div class="min-w-0 flex flex-col flex-1 px-0.5">
+      <div class="line-clamp-2 h-10 text-[13px] text-foreground/85 leading-5">{{ task.title }}</div>
+      <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-faint shrink-0">
         <template v-if="task.uname">
           <span class="min-w-0 truncate">{{ task.uname }}</span>
         </template>

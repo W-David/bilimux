@@ -21,7 +21,7 @@
       </div>
       <div class="mt-4 border-t border-border pt-3">
         <div class="text-[13px] font-semibold text-subtle">分集</div>
-        <div class="mt-2 flex flex-col gap-1.5">
+        <div class="mt-2 flex flex-col gap-2">
           <div class="h-8 flex items-center">
             <Skeleton class="h-4 w-36" />
           </div>
@@ -116,7 +116,7 @@
           <Skeleton
             v-for="n in episodeSkeletonCount"
             :key="n"
-            class="h-8 w-full rounded-md" />
+            class="h-9 w-full rounded-lg" />
         </div>
         <div
           v-else
@@ -140,7 +140,7 @@
           <div
             v-for="row in episodeRows"
             :key="row.key"
-            class="flex h-9 w-full items-center gap-2 rounded-md border px-3 text-[13px] transition-colors duration-150"
+            class="flex h-9 w-full items-center gap-2 rounded-lg border px-3 text-[13px] transition-colors duration-150"
             :class="episodeRowClass(row)"
             @click="onEpisodeRowClick(row)">
             <span
@@ -157,7 +157,7 @@
             <button
               v-show="row.downloaded"
               type="button"
-              class="group flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 hover:bg-white/8"
+              class="group flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 hover:bg-white/8"
               aria-label="播放"
               @click.stop="playEpisode(row.key)">
               <CirclePlayIcon class="size-3.5 text-faint transition-colors duration-150 group-hover:text-foreground" />

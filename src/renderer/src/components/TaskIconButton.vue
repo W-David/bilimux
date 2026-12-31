@@ -26,7 +26,7 @@ const emit = defineEmits<{
         type="button"
         :aria-label="label"
         :disabled="disabled"
-        class="flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors duration-150 hover:bg-white/6 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+        class="flex size-8 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 hover:bg-white/6 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
         :class="danger ? 'text-subtle hover:text-destructive' : 'text-subtle hover:text-foreground'"
         @click="emit('click', $event)">
         <component

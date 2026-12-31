@@ -26,7 +26,7 @@ const emit = defineEmits<{
           <button
             type="button"
             aria-label="更多操作"
-            class="flex size-8 cursor-pointer items-center justify-center rounded-lg text-subtle transition-colors duration-150 hover:bg-white/6 hover:text-foreground">
+            class="flex size-8 cursor-pointer items-center justify-center rounded-sm text-subtle transition-colors duration-150 hover:bg-white/6 hover:text-foreground">
             <MoreHorizontalIcon class="size-4" />
           </button>
         </DropdownMenuTrigger>
@@ -45,7 +45,7 @@ const emit = defineEmits<{
         <DropdownMenuItem
           v-for="item in items"
           :key="item.key"
-          class="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] outline-none select-none data-[highlighted]:bg-white/6"
+          class="flex h-8 cursor-pointer items-center gap-2 rounded-[5px] px-2.5 text-[13px] outline-none select-none data-[highlighted]:bg-white/6"
           :class="item.danger ? 'text-destructive' : 'text-foreground'"
           @select="emit('select', item.key)">
           <component

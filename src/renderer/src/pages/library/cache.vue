@@ -21,7 +21,7 @@
       :class="showToolbar ? 'pt-2' : 'pt-4'">
       <LibraryGridSkeleton
         v-if="busy && !items.length"
-        variant="video"
+        variant="cache"
         :count="8" />
       <div
         v-else-if="!items.length"

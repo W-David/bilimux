@@ -42,13 +42,13 @@ const openConvertFolder = (): void => {
         :side-offset="6"
         class="data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 z-50 min-w-32 rounded-lg border border-border bg-popover p-1 shadow-xl outline-none">
         <DropdownMenuItem
-          class="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] text-foreground outline-none select-none data-[highlighted]:bg-white/6"
+          class="flex h-8 cursor-pointer items-center gap-2 rounded-[5px] px-2.5 text-[13px] text-foreground outline-none select-none data-[highlighted]:bg-white/6"
           @select="openDownloadFolder">
           <FolderOpenIcon class="size-3.5 text-faint" />
           下载目录
         </DropdownMenuItem>
         <DropdownMenuItem
-          class="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] text-foreground outline-none select-none data-[highlighted]:bg-white/6"
+          class="flex h-8 cursor-pointer items-center gap-2 rounded-[5px] px-2.5 text-[13px] text-foreground outline-none select-none data-[highlighted]:bg-white/6"
           @select="openConvertFolder">
           <FolderOpenIcon class="size-3.5 text-faint" />
           转换目录

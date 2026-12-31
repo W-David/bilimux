@@ -54,12 +54,13 @@
           <ToggleGroup
             v-model="preference['log-level']"
             type="single"
+            :spacing="0.5"
             class="h-8 shrink-0 rounded-lg border border-border bg-white/4 p-0.5">
             <ToggleGroupItem
               v-for="opt in logLevelOptions"
               :key="opt"
               :value="opt"
-              class="h-7 min-w-14 rounded-md px-2 text-xs text-faint">
+              class="h-6.5 min-w-14 rounded-[7px] px-2 text-xs text-faint">
               {{ opt }}
             </ToggleGroupItem>
           </ToggleGroup>

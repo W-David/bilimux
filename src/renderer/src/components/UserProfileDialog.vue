@@ -24,7 +24,7 @@
       <div class="flex flex-col p-2">
         <button
           type="button"
-          class="flex h-10 cursor-pointer items-center justify-between rounded-lg px-3 text-sm text-subtle transition-colors duration-150 hover:bg-white/4 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex h-10 cursor-pointer items-center justify-between rounded-sm px-3 text-sm text-subtle transition-colors duration-150 hover:bg-white/4 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="refreshingUserInfo || !currentUserInfo"
           @click="refreshUserInfo">
           <span>刷新用户信息</span>
@@ -37,7 +37,7 @@
         </button>
         <button
           type="button"
-          class="flex h-10 cursor-pointer items-center justify-between rounded-lg px-3 text-sm text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
+          class="flex h-10 cursor-pointer items-center justify-between rounded-sm px-3 text-sm text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!currentUserInfo || loggingOut"
           @click="showLogoutDialog = true">
           <span>退出登录</span>

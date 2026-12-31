@@ -8,7 +8,7 @@
       :key="option.value"
       type="button"
       role="radio"
-      class="h-7 cursor-pointer rounded-md px-3 text-xs font-medium transition-colors duration-150"
+      class="h-7 cursor-pointer rounded-[7px] px-3 text-xs font-medium transition-colors duration-150"
       :aria-checked="option.value === model"
       :class="option.value === model ? 'bg-white/8 text-foreground' : 'text-faint hover:text-subtle'"
       @click="onChange(option.value)">

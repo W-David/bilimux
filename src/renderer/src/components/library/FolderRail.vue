@@ -8,10 +8,10 @@
       :key="folder.id">
       <button
         type="button"
-        class="relative mb-0.5 grid w-full grid-cols-[40px_1fr] items-center gap-3 rounded-lg border-l-2 p-2 text-left transition-colors duration-150"
+        class="relative mb-0.5 grid w-full grid-cols-[40px_1fr] items-center gap-3 rounded-xl border-l-2 p-2 text-left transition-colors duration-150"
         :class="folder.id === selectedId ? 'border-l-primary bg-white/5' : 'border-l-transparent hover:bg-white/4'"
         @click="emit('select', folder)">
-        <div class="size-10 overflow-hidden rounded-md bg-muted">
+        <div class="size-10 overflow-hidden rounded-sm bg-muted">
           <BiliImage
             :src="folder.cover"
             preset="avatar">

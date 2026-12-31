@@ -109,7 +109,7 @@ const versionList = computed(() => [
         :target="item.link ? '_blank' : undefined"
         :rel="item.link ? 'noreferrer' : undefined"
         :type="item.link ? undefined : 'button'"
-        class="group flex h-14 w-full cursor-pointer items-center gap-3 px-4 text-left transition-colors duration-150 hover:bg-white/4"
+        class="group flex h-13 w-full cursor-pointer items-center gap-3 px-4 text-left transition-colors duration-150 hover:bg-white/4"
         @click="item.action && item.action()">
         <component
           :is="item.icon"
