@@ -21,10 +21,11 @@
       <div class="flex-1"></div>
       <div class="flex w-full min-w-0 flex-col items-center gap-1">
         <button
+          v-if="authStore.isAuthenticated"
           type="button"
-          class="no-drag w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex flex-col items-center gap-2 text-faint transition-colors duration-150 hover:bg-white/4 hover:text-subtle **:pointer-events-none"
+          class="no-drag size-10 shrink-0 cursor-pointer overflow-hidden rounded-full outline-none transition-shadow duration-150 hover:ring-2 hover:ring-white/15 focus-visible:ring-2 focus-visible:ring-primary/60 active:ring-2 active:ring-white/25 **:pointer-events-none"
           :aria-label="identityLabel"
-          @click="onIdentityClick">
+          @click="openProfile">
           <Avatar
             v-if="userFace"
             class="size-10">
@@ -37,11 +38,6 @@
             v-else
             class="size-10 flex items-center justify-center rounded-full border border-border bg-white/6 text-sm font-medium text-subtle">
             {{ identityInitial }}
-          </span>
-          <span
-            v-if="!authStore.isAuthenticated"
-            class="block w-full min-w-0 truncate text-center text-xs leading-none text-primary">
-            {{ identityLabel }}
           </span>
         </button>
         <SidebarItem
@@ -73,15 +69,11 @@ const secondaryMenu = menus.find(item => String(item.name) === 'prefer')
 
 const user = computed(() => preferenceStore.preference['user-info'])
 const userFace = computed(() => user.value?.face || '')
-const identityLabel = computed(() => (authStore.isAuthenticated ? user.value?.uname || '已登录' : '未登录'))
-const identityInitial = computed(() => (!authStore.isAuthenticated ? '未' : identityLabel.value.slice(0, 1)))
+const identityLabel = computed(() => user.value?.uname || '已登录')
+const identityInitial = computed(() => identityLabel.value.slice(0, 1) || '未')
 
-const onIdentityClick = (): void => {
-  if (authStore.isAuthenticated) {
-    authStore.openProfile()
-    return
-  }
-  authStore.openLogin()
+const openProfile = (): void => {
+  authStore.openProfile()
 }
 </script>
 
