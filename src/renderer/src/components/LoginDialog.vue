@@ -4,8 +4,8 @@
     @update:open="onOpenChange">
     <DialogContent class="w-80 gap-3 p-6">
       <DialogHeader class="text-center">
-        <DialogTitle>扫码登录 B 站</DialogTitle>
-        <DialogDescription>查看收藏、追番和追剧</DialogDescription>
+        <DialogTitle class="text-base font-semibold">扫码登录 B 站</DialogTitle>
+        <DialogDescription class="text-[13px] text-faint">查看收藏、追番和追剧</DialogDescription>
       </DialogHeader>
       <div class="py-2">
         <Qrcode auto-start />

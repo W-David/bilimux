@@ -12,6 +12,8 @@ const PREFERENCE_KEYS = [
   'open-at-login',
   'auto-hide-window',
   'bind-close-to-hide',
+  'ignore-invalid-videos',
+  'auto-select-episodes',
   'log-level'
 ] as const
 
@@ -42,6 +44,8 @@ function mergePreference(app: Application, incoming: UserStore): Required<UserSt
     'open-at-login': incoming['open-at-login'] ?? current['open-at-login'],
     'auto-hide-window': incoming['auto-hide-window'] ?? current['auto-hide-window'],
     'bind-close-to-hide': incoming['bind-close-to-hide'] ?? current['bind-close-to-hide'],
+    'ignore-invalid-videos': incoming['ignore-invalid-videos'] ?? current['ignore-invalid-videos'] ?? true,
+    'auto-select-episodes': incoming['auto-select-episodes'] ?? current['auto-select-episodes'] ?? false,
     'log-level': incoming['log-level'] ?? current['log-level']
   }
 }
@@ -57,12 +61,15 @@ export function registerPreferenceIpc(app: Application): void {
   })
 
   app.ipcManager.mainIpc.on('reset-preference', () => {
+    // 重置设置与登录状态相互独立：保留登录用户信息，不动 Cookie / refresh token
+    const userInfo = app.configManager.store.get('user-info') ?? null
     app.configManager.store.clear()
-    void app.cookieSession.clearRefreshToken()
-    void app.httpClient.logout()
+    if (userInfo) {
+      app.configManager.store.set('user-info', userInfo)
+    }
     app.requestService.clear()
     app.windowManager.sendCommandToAll('fetch-preference')
-    logger.debug('preference reseted')
+    logger.debug('preference reseted (login preserved)')
   })
 
   app.ipcManager.mainIpc.handle('get-preference', async () => {

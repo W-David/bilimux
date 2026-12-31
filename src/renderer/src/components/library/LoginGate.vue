@@ -1,9 +1,9 @@
 <template>
   <div class="h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
-    <h2 class="text-base text-[#f6f6f6] font-medium">{{ title }}</h2>
-    <p class="text-sm text-gray-500">{{ description }}</p>
+    <h2 class="text-base text-foreground font-semibold">{{ title }}</h2>
+    <p class="text-sm text-faint">{{ description }}</p>
     <Button
-      size="sm"
+      class="h-8 px-4"
       @click="authStore.openLogin()">
       扫码登录
     </Button>

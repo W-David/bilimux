@@ -6,14 +6,14 @@
       <DialogOverlay
         class="data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
       <DialogContent
-        class="data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right border-white/10 bg-[#0d0d0d]/95 shadow-black/40 fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-105 flex-col border-l p-0 shadow-2xl outline-none duration-300 backdrop-blur-2xl">
-        <header class="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <DialogTitle class="text-sm font-semibold text-gray-100">{{ title }}</DialogTitle>
+        class="data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right border-border bg-panel/95 fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-100 flex-col border-l p-0 outline-none duration-200 backdrop-blur-md">
+        <header class="flex items-center justify-between border-b border-border px-5 py-4">
+          <DialogTitle class="text-[15px] font-semibold text-foreground">{{ title }}</DialogTitle>
           <DialogClose as-child>
             <button
               type="button"
               aria-label="关闭详情"
-              class="flex size-6 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors duration-200 hover:bg-white/10 hover:text-white">
+              class="flex size-7 cursor-pointer items-center justify-center rounded-full text-subtle transition-colors duration-150 hover:bg-white/8 hover:text-foreground">
               <XIcon class="size-4" />
             </button>
           </DialogClose>
@@ -25,11 +25,11 @@
               <tr
                 v-for="row in rows"
                 :key="row.label"
-                class="border-b border-white/5 last:border-0">
-                <td class="w-24 py-2 pr-3 align-top whitespace-nowrap text-gray-500 text-xs">
+                class="border-b border-border last:border-0">
+                <td class="w-24 py-2.5 pr-3 align-top whitespace-nowrap text-faint text-xs">
                   {{ row.label }}
                 </td>
-                <td class="py-2 text-right break-all text-gray-300 text-2xs">
+                <td class="py-2.5 text-right break-all text-[13px] leading-5 text-subtle tabular-nums">
                   {{ row.value }}
                 </td>
               </tr>

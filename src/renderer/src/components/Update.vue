@@ -19,22 +19,24 @@ onUnmounted(() => {
 <template>
   <div
     v-if="updateAvailable"
-    class="no-drag fixed bottom-4 z-50 h-8 w-25 select-none left-[calc(var(--sidebar-width)+1rem)]">
+    class="no-drag fixed bottom-4 z-50 h-8 w-28 select-none left-[calc(var(--sidebar-width)+1rem)]">
     <div
-      class="relative h-full w-full cursor-pointer overflow-hidden backdrop-blur ring-1 ring-pink-400/40 hover:ring-pink-400 text-sm text-pink-400 transition-all duration-300 flex items-center justify-center gap-2 bg-pink-400/10 rounded-full"
-      :class="{ 'bg-transparent pointer-events-none': downloading }">
+      class="relative flex h-full w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full border border-primary/30 bg-primary/10 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/15"
+      :class="{ 'pointer-events-none border-transparent': downloading }">
       <div
         v-if="downloading"
-        class="absolute bottom-0 left-0 top-0 bg-pink-400/30"
-        :style="{ width: `${downloadProgress}%` }"></div>
+        class="absolute inset-0 origin-left bg-primary/20"
+        :style="{ transform: `scaleX(${Math.min(100, Math.max(0, downloadProgress)) / 100})` }"></div>
 
       <div
         v-if="downloading"
-        class="text-[#f6f6f6]">
+        class="relative text-foreground tabular-nums">
         <span>下载中</span>
       </div>
 
-      <div v-else>
+      <div
+        v-else
+        class="relative">
         <span
           v-if="updateDownloaded"
           @click="quitAndInstall">

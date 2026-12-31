@@ -3,6 +3,7 @@ import {
   convertStatusToCacheFilter,
   DEFAULT_LIBRARY_CACHE_FILTER,
   isCacheTaskVisible,
+  isInvalidFavoriteVideo,
   isLibraryCacheFilter,
   LIBRARY_CACHE_FILTERS,
   matchesLibraryCacheFilter
@@ -83,5 +84,20 @@ describe('isCacheTaskVisible', () => {
       expect(isCacheTaskVisible({ status, sourceExists: false })).toBe(false)
       expect(isCacheTaskVisible({ status })).toBe(false)
     }
+  })
+})
+
+describe('isInvalidFavoriteVideo', () => {
+  it('treats attr 1 or the placeholder title as invalid', () => {
+    expect(isInvalidFavoriteVideo({ attr: 1, title: '普通标题' })).toBe(true)
+    expect(isInvalidFavoriteVideo({ attr: 0, title: '已失效视频' })).toBe(true)
+    expect(isInvalidFavoriteVideo({ attr: 0, title: ' 已失效视频 ' })).toBe(true)
+  })
+
+  it('keeps normal videos and tolerates missing input', () => {
+    expect(isInvalidFavoriteVideo({ attr: 0, title: '这一眼，像看穿了轮回' })).toBe(false)
+    expect(isInvalidFavoriteVideo({ title: '普通标题' })).toBe(false)
+    expect(isInvalidFavoriteVideo(null)).toBe(false)
+    expect(isInvalidFavoriteVideo(undefined)).toBe(false)
   })
 })

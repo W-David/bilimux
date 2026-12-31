@@ -1,52 +1,20 @@
 <template>
-  <button
-    type="button"
-    class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
-    :class="actionable ? 'cursor-pointer hover:bg-white/4' : 'cursor-default'"
-    @click="onClick">
-    <div class="relative aspect-video overflow-hidden bg-gray-900 rounded-lg">
+  <div
+    class="cv-video-card flex w-full flex-col gap-2 overflow-hidden rounded-xl p-2 text-left transition-colors duration-150 hover:bg-white/4">
+    <div class="relative aspect-video overflow-hidden bg-muted rounded-sm">
       <BiliImage
         :src="cover"
         :local-path="task.coverPath"
         preset="card"
         :eager="eager">
         <template #fallback>
-          <TvIcon class="size-8" />
+          <TvIcon class="size-8 text-faint" />
         </template>
       </BiliImage>
-      <div
-        v-if="pendingBadge"
-        class="absolute top-1.5 left-1.5 rounded-sm px-1.5 py-0.5 text-2xs text-white"
-        :class="pendingBadge.cls">
-        {{ pendingBadge.label }}
-      </div>
-      <div
-        v-if="converting"
-        class="absolute inset-0 flex items-center justify-center bg-black/40">
-        <ProgressRing
-          compact
-          :percent="task.progress" />
-      </div>
-      <div
-        v-else-if="playable"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <div class="flex size-12 items-center justify-center rounded-full bg-black/60 text-white">
-          <PlayIcon class="size-6 fill-white" />
-        </div>
-      </div>
-      <div
-        v-else-if="convertible && !props.busy"
-        class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-        <div class="flex size-12 items-center justify-center rounded-full bg-black/60 text-white">
-          <component
-            :is="convertActionIcon"
-            class="size-6" />
-        </div>
-      </div>
     </div>
-    <div class="min-w-0 flex flex-col flex-1">
-      <div class="line-clamp-2 text-xs text-zinc leading-5 flex-1">{{ task.title }}</div>
-      <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-2xs text-gray-500 shrink-0">
+    <div class="min-w-0 flex flex-col flex-1 px-0.5">
+      <div class="line-clamp-2 h-10 text-[13px] text-foreground/85 leading-5">{{ task.title }}</div>
+      <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-faint shrink-0">
         <template v-if="task.uname">
           <span class="min-w-0 truncate">{{ task.uname }}</span>
         </template>
@@ -56,14 +24,48 @@
           {{ sizeText }}
         </span>
       </div>
+      <div class="mt-2 flex items-center justify-between gap-2">
+        <span
+          class="inline-flex min-w-0 items-center gap-1.5 text-xs"
+          :class="playable ? 'text-[#4cc38a]' : 'text-subtle'">
+          <component
+            :is="playable ? CircleCheckIcon : HourglassIcon"
+            class="size-3.5 shrink-0" />
+          <span class="truncate">{{ playable ? '已完成' : '待转换' }}</span>
+        </span>
+        <Button
+          v-if="playable"
+          variant="ghost"
+          size="sm"
+          class="h-8 shrink-0 gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium text-subtle hover:bg-white/8 hover:text-primary dark:hover:bg-white/8"
+          @click="emit('play')">
+          <PlayIcon class="size-3.5" />
+          播放
+        </Button>
+        <Button
+          v-else-if="canConvert"
+          variant="ghost"
+          size="sm"
+          class="h-8 shrink-0 gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium text-subtle hover:bg-white/8 hover:text-primary dark:hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
+          :disabled="busy || converting"
+          @click="emit('convert')">
+          <FilmIcon class="size-3.5" />
+          转换
+        </Button>
+      </div>
     </div>
-  </button>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { Film as FilmIcon, Play as PlayIcon, RotateCcw as RotateCcwIcon, Tv as TvIcon } from '@lucide/vue'
+import {
+  CircleCheck as CircleCheckIcon,
+  Film as FilmIcon,
+  Hourglass as HourglassIcon,
+  Play as PlayIcon,
+  Tv as TvIcon
+} from '@lucide/vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
-import ProgressRing from '@renderer/components/ProgressRing.vue'
 import type { ConvertTask } from '@renderer/types/convert'
 import { formatFileSize } from '@renderer/utils/media'
 import { computed } from 'vue'
@@ -94,26 +96,6 @@ const playable = computed(() => {
   if (props.task.fileExists === false) return false
   return props.task.status === 'success' || props.task.status === 'skipped'
 })
-const convertible = computed(() => !converting.value && !playable.value && props.task.sourceExists === true)
-const actionable = computed(() => playable.value || (convertible.value && !props.busy))
-const pendingBadge = computed(() => {
-  if (!convertible.value) return null
-  if (props.task.status === 'fail') return { label: '转换失败', cls: 'bg-red-500/80' }
-  if (props.task.status === 'interrupted') return { label: '转换中断', cls: 'bg-amber-500/80' }
-  return { label: '待转换', cls: 'bg-pink-500/85' }
-})
-const convertActionIcon = computed(() =>
-  props.task.status === 'fail' || props.task.status === 'interrupted' ? RotateCcwIcon : FilmIcon
-)
+const canConvert = computed(() => !playable.value && props.task.sourceExists === true)
 const sizeText = computed(() => formatFileSize(props.task.fileSize) || '')
-
-const onClick = (): void => {
-  if (playable.value) {
-    emit('play')
-    return
-  }
-  if (convertible.value && !props.busy) {
-    emit('convert')
-  }
-}
 </script>

@@ -1,43 +1,42 @@
 <template>
   <button
     type="button"
-    class="cv-poster-card flex w-full cursor-pointer flex-col gap-2 p-1.5 text-left"
+    class="cv-poster-card flex w-full cursor-pointer flex-col gap-2 rounded-xl border-b-2 border-transparent p-2 text-left transition-colors duration-150"
+    :class="selected ? 'bg-white/4' : 'hover:bg-white/4'"
     @click="emit('select', item)">
-    <div
-      class="relative aspect-2/3 overflow-hidden rounded-lg bg-gray-900"
-      :class="selected ? 'outline-2 outline-offset-2 outline-pink-400' : ''">
+    <div class="relative aspect-2/3 overflow-hidden rounded-sm bg-muted">
       <BiliImage
         :src="item.cover"
         preset="poster"
         :eager="eager">
         <template #fallback>
-          <TvIcon class="size-8" />
+          <TvIcon class="size-8 text-faint" />
         </template>
       </BiliImage>
-      <span
+      <BangumiBadge
         v-if="item.badge"
-        class="absolute top-1.5 right-1.5 rounded-sm bg-sky-500 px-1 py-0.5 text-2xs text-white">
-        {{ item.badge }}
-      </span>
+        :badge="item.badge"
+        class="absolute top-1.5 right-0 z-10" />
       <span
         v-if="item.newEpIndexShow"
-        class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-1.5 pb-1.5 pt-6 text-right text-caption text-white/90">
+        class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/30 to-transparent px-2 pb-1.5 pt-7 text-right text-xs font-medium text-white/90">
         {{ item.newEpIndexShow }}
       </span>
     </div>
     <div class="min-w-0 px-0.5">
       <div
         class="line-clamp-1 text-sm font-medium"
-        :class="selected ? 'text-pink-300' : 'text-[#f6f6f6]'">
+        :class="selected ? 'text-primary' : 'text-foreground/85'">
         {{ item.title }}
       </div>
-      <div class="mt-1 text-xs text-gray-500">{{ item.progress || '尚未观看' }}</div>
+      <div class="mt-1 text-xs text-faint">{{ item.progress || '尚未观看' }}</div>
     </div>
   </button>
 </template>
 
 <script setup lang="ts">
 import { Tv as TvIcon } from '@lucide/vue'
+import BangumiBadge from '@renderer/components/library/BangumiBadge.vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
 import type { BangumiFollowItem } from '@shared/types'
 

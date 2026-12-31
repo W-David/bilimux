@@ -102,6 +102,46 @@ export const formatDurationMs = (ms?: number | null): string => {
 }
 
 /**
+ * 格式化实时速度（bytes/s）
+ */
+export const formatSpeed = (bytesPerSecond?: number | null): string => {
+  if (bytesPerSecond == null || !Number.isFinite(bytesPerSecond) || bytesPerSecond <= 0) return ''
+  return `${formatFileSize(Math.max(1, Math.round(bytesPerSecond)))}/s`
+}
+
+/**
+ * 格式化剩余时间（秒）为 mm:ss / h:mm:ss
+ */
+export const formatEta = (seconds?: number | null): string => {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return ''
+  const total = Math.max(0, Math.ceil(seconds))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
+}
+
+/**
+ * 任务时间：今天 HH:mm / 昨天 HH:mm / M月D日 HH:mm
+ */
+export const formatTaskTime = (timestamp?: number | null): string => {
+  if (!timestamp) return ''
+  const date = new Date(timestamp)
+  const now = new Date()
+  const pad = (value: number): string => String(value).padStart(2, '0')
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`
+  const startOfDay = (value: Date): number => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
+  const dayDiff = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000)
+  if (dayDiff === 0) return `今天 ${time}`
+  if (dayDiff === 1) return `昨天 ${time}`
+  if (date.getFullYear() === now.getFullYear()) {
+    return `${date.getMonth() + 1}月${date.getDate()}日 ${time}`
+  }
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${time}`
+}
+
+/**
  * 格式化文件大小
  */
 export const formatFileSize = (bytes?: number | null): string => {

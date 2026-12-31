@@ -1,36 +1,53 @@
 <template>
   <div class="relative h-full min-h-0 flex flex-col">
     <div
-      v-if="showFilter"
-      class="flex shrink-0 items-center justify-end px-4 py-5">
-      <LibraryDownloadFilter v-model="filter" />
+      v-if="showToolbar"
+      class="flex shrink-0 items-center justify-between gap-3 pb-1 pl-6 pr-4 pt-4">
+      <LibraryDownloadFilter
+        v-if="showFilter"
+        v-model="filter"
+        :counts="filterCounts" />
+      <button
+        v-if="items.length"
+        type="button"
+        class="ml-auto inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-sidebar/90 px-3.5 text-xs font-medium text-subtle transition-colors duration-150 hover:bg-sidebar hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+        :disabled="busy"
+        @click="scanAndConvert">
+        <RefreshCwIcon
+          class="size-3.5"
+          :class="busy ? 'animate-spin' : ''" />
+        缓存扫描
+      </button>
     </div>
     <div
       class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-4"
-      :class="showFilter ? undefined : 'pt-4'">
+      :class="showToolbar ? 'pt-2' : 'pt-4'">
       <LibraryGridSkeleton
         v-if="busy && !items.length"
-        variant="video"
+        variant="cache"
         :count="8" />
       <div
         v-else-if="!items.length"
-        class="h-full flex flex-col items-center justify-center gap-3 text-gray-400">
-        <HardDriveIcon class="size-10" />
+        class="h-full flex flex-col items-center justify-center gap-3 text-subtle">
+        <HardDriveIcon class="size-8 text-faint" />
         <span class="text-sm">{{ emptyCopy }}</span>
-        <Button
-          size="sm"
-          variant="outline"
+        <button
+          type="button"
+          class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-sidebar/90 px-3.5 text-xs font-medium text-subtle transition-colors duration-150 hover:bg-sidebar hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="busy"
           @click="scanAndConvert">
+          <RefreshCwIcon
+            class="size-3.5"
+            :class="busy ? 'animate-spin' : ''" />
           缓存扫描
-        </Button>
+        </button>
       </div>
       <div
         v-else
         class="cache-video-grid">
         <div
           v-if="!visibleItems.length"
-          class="col-span-full flex h-64 items-center justify-center text-sm text-gray-500">
+          class="col-span-full flex h-64 items-center justify-center text-sm text-faint">
           没有符合筛选条件的内容
         </div>
         <CacheCoverCard
@@ -43,17 +60,6 @@
           @convert="convertTask(item)" />
       </div>
     </div>
-    <button
-      v-if="items.length"
-      type="button"
-      class="absolute right-4 bottom-4 z-10 flex size-14 cursor-pointer items-center justify-center rounded-full bg-[#2a2a2a] text-gray-200 shadow-lg shadow-black/40 hover:bg-[#333] disabled:pointer-events-none disabled:opacity-60"
-      :disabled="busy"
-      aria-label="缓存扫描"
-      @click="scanAndConvert">
-      <RefreshCwIcon
-        class="size-6"
-        :class="busy ? 'animate-spin' : ''" />
-    </button>
   </div>
 </template>
 
@@ -66,7 +72,12 @@ import { useLibraryCacheFilter } from '@renderer/composables/useLibraryCacheFilt
 import { useConvertStore } from '@renderer/store/convert'
 import type { ConvertTask } from '@renderer/types/convert'
 import { openLocalPath } from '@renderer/utils/open-file'
-import { convertStatusToCacheFilter, isCacheTaskVisible, matchesLibraryCacheFilter } from '@shared/library-filter'
+import {
+  convertStatusToCacheFilter,
+  isCacheTaskVisible,
+  matchesLibraryCacheFilter,
+  type LibraryCacheFilter
+} from '@shared/library-filter'
 import { computed } from 'vue'
 
 const convertStore = useConvertStore()
@@ -79,6 +90,14 @@ const visibleItems = computed(() =>
   )
 )
 const showFilter = computed(() => items.value.length > 0 || filter.value !== 'all')
+const filterCounts = computed<Record<LibraryCacheFilter, number>>(() => {
+  const counts: Record<LibraryCacheFilter, number> = { all: items.value.length, downloaded: 0, undownloaded: 0 }
+  for (const item of items.value) {
+    counts[convertStatusToCacheFilter(item.status, item.fileExists)] += 1
+  }
+  return counts
+})
+const showToolbar = computed(() => showFilter.value || items.value.length > 0)
 const emptyCopy = computed(() => (convertStore.hasScanned ? '缓存目录里没有可显示的视频' : '还没有扫描过客户端缓存'))
 
 const scanAndConvert = (): void => {

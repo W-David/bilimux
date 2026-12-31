@@ -16,32 +16,30 @@
     <div class="min-w-0">
       <div class="flex items-center gap-2">
         <span
-          class="truncate text-base font-black"
-          :class="
-            nicknameStyle ? 'text-[#f6f6f6]' : 'from-pink-400 to-sky-400 bg-linear-to-r bg-clip-text text-transparent'
-          "
+          class="truncate text-base font-semibold"
+          :class="nicknameStyle ? '' : 'text-foreground'"
           :style="nicknameStyle">
           {{ userName || 'Bili' }}
         </span>
         <span
           v-if="userLevel !== undefined"
-          class="shrink-0 rounded-sm bg-pink-400/15 px-1.5 py-0.5 text-2xs text-pink-400 font-bold">
+          class="shrink-0 text-[11px] font-medium text-faint tabular-nums">
           LV{{ userLevel }}
         </span>
         <span
           v-if="isVip"
-          class="shrink-0 rounded-sm bg-violet-400/15 px-1.5 py-0.5 text-2xs text-violet-300 font-bold">
+          class="shrink-0 text-[11px] text-faint">
           {{ vipLabel }}
         </span>
         <span
           v-if="isSeniorMember"
-          class="shrink-0 rounded-sm bg-sky-400/15 px-1.5 py-0.5 text-2xs text-sky-300 font-bold">
+          class="shrink-0 text-[11px] text-faint">
           硬核会员
         </span>
       </div>
       <div
         v-if="userCoins !== undefined"
-        class="mt-1 text-xs text-gray-400">
+        class="mt-1 text-xs text-faint tabular-nums">
         {{ userCoins }} 硬币
       </div>
     </div>

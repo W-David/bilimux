@@ -23,13 +23,13 @@
           fill="none"
           stroke-width="3"
           stroke-linecap="round"
-          class="stroke-pink-400 transition-all duration-300"
+          class="stroke-primary transition-[stroke-dashoffset] duration-200"
           :stroke-dasharray="circumference"
           :stroke-dashoffset="dashOffset" />
       </svg>
       <span
-        class="absolute inset-0 flex items-center justify-center font-semibold text-white"
-        :class="compact ? 'text-2xs' : 'text-caption'">
+        class="absolute inset-0 flex items-center justify-center font-medium text-foreground tabular-nums"
+        :class="compact ? 'text-[11px]' : 'text-xs'">
         {{ Math.round(percent) }}%
       </span>
     </div>
@@ -40,12 +40,12 @@
       class="min-w-0 flex-1">
       <div
         v-if="title"
-        class="truncate text-sm font-medium text-gray-200">
+        class="truncate text-sm font-medium text-foreground">
         {{ title }}
       </div>
       <div
         v-if="description"
-        class="mt-1 truncate text-xs text-gray-400">
+        class="mt-1 truncate text-xs text-faint">
         {{ description }}
       </div>
     </div>

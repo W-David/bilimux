@@ -183,6 +183,27 @@ export const useConvertStore = defineStore('convert', () => {
     }
   }
 
+  /** 清空转换历史：只清理已结束的任务记录，不影响进行中的转换，不删除本地文件 */
+  const clearFinishedHistory = async (): Promise<void> => {
+    const finished = entireList.value.filter(
+      task => !ACTIVE_CONVERT_STATUS.has(task.status) && task.status !== 'scanned'
+    )
+    if (finished.length === 0) return
+    const results = await Promise.allSettled(
+      finished.map(task => emitter.invoke('convert:history:remove', task.bvid, false))
+    )
+    const rejected = results.find(result => result.status === 'rejected')
+    if (rejected && rejected.status === 'rejected') throw rejected.reason
+    const bvids = new Set(finished.map(task => task.bvid))
+    history.value = history.value.filter(record => !bvids.has(record.bvid))
+    const next = new Map(tasks.value)
+    for (const task of finished) {
+      const current = next.get(task.bvid)
+      if (current && !ACTIVE_CONVERT_STATUS.has(current.status)) next.delete(task.bvid)
+    }
+    tasks.value = next
+  }
+
   /** 删除单个任务：默认只删记录，deleteFile 为 true 时同时删除产物 */
   const removeItem = async (task: ConvertTask, deleteFile = false): Promise<void> => {
     const isHistory = task.id.startsWith('history:')
@@ -331,6 +352,7 @@ export const useConvertStore = defineStore('convert', () => {
     start,
     loadHistory,
     clearHistory,
+    clearFinishedHistory,
     removeItem
   }
 })

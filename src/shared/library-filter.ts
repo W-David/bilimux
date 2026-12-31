@@ -36,3 +36,12 @@ export function isCacheTaskVisible(task: {
   if (CONVERT_DONE.has(task.status) && Boolean(task.outputPath) && task.fileExists !== false) return true
   return task.sourceExists === true
 }
+
+export const INVALID_FAVORITE_TITLE = '已失效视频'
+
+/** 收藏视频是否已失效：attr 非 0（0 正常 / 1 失效）或标题为「已失效视频」 */
+export function isInvalidFavoriteVideo(video?: { attr?: number; title?: string } | null): boolean {
+  if (!video) return false
+  if (video.attr !== undefined && video.attr !== 0) return true
+  return (video.title ?? '').trim() === INVALID_FAVORITE_TITLE
+}

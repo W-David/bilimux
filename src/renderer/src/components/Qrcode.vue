@@ -8,8 +8,8 @@
         <!-- Loading State -->
         <div
           v-if="status === 'loading'"
-          class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-900/90 backdrop-blur-sm">
-          <Loader2Icon class="size-8 animate-spin text-pink-500" />
+          class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-popover/90 backdrop-blur-sm">
+          <Loader2Icon class="size-7 animate-spin text-primary" />
         </div>
 
         <!-- Loaded QR Code Image -->
@@ -25,71 +25,72 @@
         <!-- Scanned State -->
         <div
           v-else-if="status === 'scanned'"
-          class="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-zinc-900/90 p-4 text-center backdrop-blur-md">
-          <SmartphoneIcon class="size-10 animate-pulse text-green-500" />
+          class="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-popover/90 p-4 text-center backdrop-blur-md">
+          <SmartphoneIcon class="size-8 text-[#4cc38a]" />
         </div>
 
         <!-- Expired / Error State -->
         <div
           v-else-if="status === 'expired' || status === 'error'"
-          class="absolute inset-0 z-20 flex flex-col cursor-pointer items-center justify-center rounded-xl bg-black/80 text-white backdrop-blur-sm transition-all hover:bg-black/90"
+          class="group absolute inset-0 z-20 flex flex-col cursor-pointer items-center justify-center rounded-xl bg-black/80 text-white backdrop-blur-sm transition-colors duration-150 hover:bg-black/90"
           @click="qrLogin.initQRCode()">
-          <RefreshCwIcon class="size-8 text-gray-400 transition-transform duration-500 group-hover:rotate-180" />
+          <RefreshCwIcon class="size-7 text-subtle transition-colors duration-150 group-hover:text-foreground" />
         </div>
 
         <!-- Success State -->
         <div
           v-else-if="status === 'success'"
-          class="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-zinc-900/95">
-          <CircleCheckIcon class="size-10 animate-bounce text-green-500" />
+          class="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-popover/95">
+          <CircleCheckIcon class="size-9 text-[#4cc38a]" />
         </div>
 
         <!-- Initial State -->
         <div
           v-else
-          class="group absolute inset-0 z-10 flex flex-col cursor-pointer items-center justify-center border-2 border-zinc-700 rounded-xl border-dashed bg-zinc-800/50 transition-colors duration-300 hover:border-pink-500/50 hover:bg-zinc-800"
+          class="group absolute inset-0 z-10 flex flex-col cursor-pointer items-center justify-center rounded-xl border border-dashed border-border bg-white/4 transition-colors duration-150 hover:border-primary/50 hover:bg-white/6"
           @click="qrLogin.initQRCode()">
-          <QrCodeIcon
-            class="mb-3 size-10 text-gray-600 transition-colors duration-300 group-hover:scale-110 group-hover:text-pink-500" />
-          <span class="text-xs text-gray-500 font-medium transition-colors group-hover:text-gray-300">获取二维码</span>
+          <QrCodeIcon class="mb-2 size-8 text-faint transition-colors duration-150 group-hover:text-subtle" />
+          <span class="text-xs text-faint font-medium transition-colors duration-150 group-hover:text-subtle">
+            获取二维码
+          </span>
         </div>
       </Transition>
     </div>
 
     <!-- Status Text -->
-    <div class="mt-4 w-full text-sm text-gray-200 flex items-center justify-center">
+    <div class="mt-4 w-full text-sm text-foreground flex items-center justify-center">
       <div v-if="status === 'loading'">正在加载二维码...</div>
       <div v-else-if="status === 'loaded'">
-        <div class="mb-1">请使用 Bilibili 移动端扫码</div>
-        <div class="text-xs text-gray-200 flex items-center justify-center">
+        <div class="mb-1 text-center text-subtle">请使用 Bilibili 移动端扫码</div>
+        <div class="text-xs text-faint flex items-center justify-center">
           <div>即将于</div>
-          <div class="w-10 text-center text-pink-500 font-mono">{{ countdown }}s</div>
+          <div class="w-10 text-center text-primary font-mono tabular-nums">{{ countdown }}s</div>
           <div>后过期</div>
         </div>
       </div>
       <div
         v-else-if="status === 'scanned'"
-        class="text-green-400">
+        class="text-[#4cc38a]">
         扫描成功，请在手机上确认
       </div>
       <div
         v-else-if="status === 'expired'"
-        class="text-red-400">
+        class="text-destructive">
         二维码已过期，请刷新
       </div>
       <div
         v-else-if="status === 'error'"
-        class="text-red-400">
+        class="text-destructive">
         获取二维码失败，点击重试
       </div>
       <div
         v-else-if="status === 'success'"
-        class="text-green-400 font-bold">
+        class="text-[#4cc38a] font-medium">
         登录成功
       </div>
       <div
         v-else
-        class="w-50 overflow-hidden text-center text-wrap text-xs text-gray-400 font-normal leading-relaxed italic">
+        class="w-50 overflow-hidden text-center text-wrap text-xs text-faint font-normal leading-relaxed">
         <div>登录后可查看收藏、追番和追剧</div>
         <div>本机缓存不需要登录</div>
       </div>

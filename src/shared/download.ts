@@ -190,6 +190,47 @@ export function calculateDownloadProgress(
   return Math.min(100, Math.round(((videoReceived + audioReceived) / (videoTotal + audioTotal)) * 100))
 }
 
+/**
+ * 计算下载已接收/总字节（DASH 为音视频合计，durl 为单路）。
+ * 总大小未知时 total 为 0；completed 流沿用有效总大小规则，兼容 416 续传。
+ */
+export function calculateDownloadBytes(
+  mode: 'dash' | 'durl' | undefined,
+  streams: {
+    video?: StreamProgressInput
+    audio?: StreamProgressInput
+    durl?: StreamProgressInput
+  }
+): { received: number; total: number } {
+  const effectiveTotal = (stream?: StreamProgressInput): number => {
+    if (!stream) return 0
+    if (stream.total > 0) return stream.total
+    return stream.completed ? Math.max(0, stream.received) : 0
+  }
+  const effectiveReceived = (stream?: StreamProgressInput): number => {
+    if (!stream) return 0
+    const total = effectiveTotal(stream)
+    if (stream.completed && total > 0) return total
+    return Math.max(0, stream.received)
+  }
+
+  if (mode === 'durl') {
+    const stream = streams.durl
+    if (!stream) return { received: 0, total: 0 }
+    return { received: effectiveReceived(stream), total: effectiveTotal(stream) }
+  }
+
+  const video = streams.video
+  const audio = streams.audio
+  const received = effectiveReceived(video) + effectiveReceived(audio)
+  const videoTotal = effectiveTotal(video)
+  const audioTotal = effectiveTotal(audio)
+  if (!video || !audio || videoTotal <= 0 || audioTotal <= 0) {
+    return { received, total: 0 }
+  }
+  return { received, total: videoTotal + audioTotal }
+}
+
 export function isDownloadRecordMissing(record: {
   status: string
   outputPath?: string | null

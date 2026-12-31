@@ -12,7 +12,7 @@
       :count="12" />
     <div
       v-else-if="!state.items.length"
-      class="flex h-full items-center justify-center text-sm text-gray-500">
+      class="flex h-full items-center justify-center text-sm text-faint">
       {{ catalog === 'cinema' ? '暂无追剧' : '暂无追番' }}
     </div>
     <div
@@ -37,6 +37,7 @@
         :season="selectedSeason"
         :items="collection.items"
         :loading="collection.showSkeleton"
+        :items-loading="collection.loading"
         :evaluate="evaluate" />
     </template>
   </LibraryBrowser>

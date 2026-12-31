@@ -60,6 +60,8 @@ export default class ConfigManager {
       'open-at-login': false,
       'auto-hide-window': false,
       'bind-close-to-hide': true,
+      'ignore-invalid-videos': true,
+      'auto-select-episodes': false,
       'log-level': app.isPackaged ? 'warn' : 'verbose'
     }
     return defaultConfig

@@ -156,6 +156,10 @@ type DownloadItemProgressArgs = {
   cid: number
   type: DownloadProgressStatus
   progress: number
+  /** 已接收字节（DASH 为音视频合计，durl 为单路） */
+  received?: number
+  /** 总字节；尚无有效总大小时为 0 */
+  total?: number
 }
 
 type DownloadItemEndArgs = {
@@ -353,6 +357,10 @@ type UserStore = {
   'open-at-login': boolean
   'auto-hide-window': boolean
   'bind-close-to-hide': boolean
+  /** 忽略收藏视频中的已失效视频（默认开启） */
+  'ignore-invalid-videos': boolean
+  /** 选中视频后自动全选可下载分集（默认关闭） */
+  'auto-select-episodes': boolean
   'log-level': LogLevel
 }
 
