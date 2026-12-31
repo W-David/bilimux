@@ -87,7 +87,7 @@
             </div>
             <div
               v-else
-              class="flex flex-col gap-2">
+              class="flex flex-col divide-y divide-border">
               <TaskItem
                 v-for="item in visibleItems"
                 :key="item.id"
