@@ -65,7 +65,7 @@
 
             <div class="px-6">
               <div
-                class="grid h-9 grid-cols-[minmax(0,1fr)_244px_84px_152px] items-center gap-4 border-b border-border px-1 text-xs text-faint">
+                class="grid h-9 grid-cols-[minmax(0,1fr)_244px_84px_152px] items-center gap-4 border-b border-border px-2 text-xs text-faint">
                 <div>任务</div>
                 <div>进度</div>
                 <div class="text-right">大小</div>
@@ -81,10 +81,14 @@
               <InboxIcon class="size-7 text-faint/60" />
               <span class="text-[13px]">{{ emptyText }}</span>
             </div>
-            <TaskItem
-              v-for="item in visibleItems"
-              :key="item.id"
-              :item="item" />
+            <div
+              v-else
+              class="flex flex-col gap-2">
+              <TaskItem
+                v-for="item in visibleItems"
+                :key="item.id"
+                :item="item" />
+            </div>
           </div>
         </template>
 

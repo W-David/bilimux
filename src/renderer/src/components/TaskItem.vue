@@ -1,6 +1,6 @@
 <template>
   <div
-    class="grid h-18 grid-cols-[minmax(0,1fr)_244px_84px_152px] items-center gap-4 border-b border-border px-1 transition-colors duration-150 hover:bg-white/3">
+    class="grid h-18 grid-cols-[minmax(0,1fr)_244px_84px_152px] items-center gap-4 rounded-lg px-2 transition-colors duration-150 hover:bg-white/4">
     <!-- 任务信息 -->
     <div class="flex min-w-0 items-center gap-3">
       <div class="relative h-12 w-20 shrink-0 overflow-hidden rounded-md bg-muted">
