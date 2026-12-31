@@ -19,10 +19,16 @@
           {{ title }}
         </div>
         <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-faint">
-          <component
-            :is="isDownload ? DownloadIcon : FilmIcon"
-            class="size-3.5 shrink-0"
-            :title="isDownload ? '下载' : '转换'" />
+          <span
+            class="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium leading-none"
+            :class="
+              isDownload ? 'border-white/8 bg-white/6 text-subtle' : 'border-primary/20 bg-primary/10 text-primary'
+            ">
+            <component
+              :is="isDownload ? DownloadIcon : FilmIcon"
+              class="size-3 shrink-0" />
+            {{ isDownload ? '下载' : '转换' }}
+          </span>
           <template
             v-for="(part, index) in metaParts"
             :key="index">
