@@ -5,7 +5,8 @@
       class="flex shrink-0 items-center justify-between gap-3 px-4 pb-1 pt-4">
       <LibraryDownloadFilter
         v-if="showFilter"
-        v-model="filter" />
+        v-model="filter"
+        :counts="filterCounts" />
       <button
         v-if="items.length"
         type="button"
@@ -71,7 +72,12 @@ import { useLibraryCacheFilter } from '@renderer/composables/useLibraryCacheFilt
 import { useConvertStore } from '@renderer/store/convert'
 import type { ConvertTask } from '@renderer/types/convert'
 import { openLocalPath } from '@renderer/utils/open-file'
-import { convertStatusToCacheFilter, isCacheTaskVisible, matchesLibraryCacheFilter } from '@shared/library-filter'
+import {
+  convertStatusToCacheFilter,
+  isCacheTaskVisible,
+  matchesLibraryCacheFilter,
+  type LibraryCacheFilter
+} from '@shared/library-filter'
 import { computed } from 'vue'
 
 const convertStore = useConvertStore()
@@ -84,6 +90,13 @@ const visibleItems = computed(() =>
   )
 )
 const showFilter = computed(() => items.value.length > 0 || filter.value !== 'all')
+const filterCounts = computed<Record<LibraryCacheFilter, number>>(() => {
+  const counts: Record<LibraryCacheFilter, number> = { all: items.value.length, downloaded: 0, undownloaded: 0 }
+  for (const item of items.value) {
+    counts[convertStatusToCacheFilter(item.status, item.fileExists)] += 1
+  }
+  return counts
+})
 const showToolbar = computed(() => showFilter.value || items.value.length > 0)
 const emptyCopy = computed(() => (convertStore.hasScanned ? '缓存目录里没有可显示的视频' : '还没有扫描过客户端缓存'))
 

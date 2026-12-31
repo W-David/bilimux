@@ -1,18 +1,22 @@
 <template>
   <div
-    class="inline-flex select-none items-center gap-0.5 rounded-lg border border-border bg-card p-0.5"
-    role="radiogroup"
+    class="flex select-none items-center"
+    role="group"
     :aria-label="ariaLabel">
     <button
-      v-for="option in options"
+      v-for="(option, index) in options"
       :key="option.value"
       type="button"
-      role="radio"
-      class="h-7 cursor-pointer rounded-[7px] px-3 text-xs font-medium transition-colors duration-150"
-      :aria-checked="option.value === model"
-      :class="option.value === model ? 'bg-white/8 text-foreground' : 'text-faint hover:text-subtle'"
+      class="inline-flex h-8 cursor-pointer items-center gap-1.5 text-[13px] font-medium transition-colors duration-150"
+      :class="[option.value === model ? 'text-primary' : 'text-faint hover:text-subtle', index > 0 ? 'ml-5' : '']"
+      :aria-pressed="option.value === model"
       @click="onChange(option.value)">
       {{ option.label }}
+      <span
+        class="text-xs font-normal tabular-nums"
+        :class="option.value === model ? 'text-primary/80' : 'text-faint'">
+        {{ counts[option.value] ?? 0 }}
+      </span>
     </button>
   </div>
 </template>
@@ -29,6 +33,7 @@ import { computed } from 'vue'
 const props = withDefaults(
   defineProps<{
     modelValue: LibraryCacheFilter
+    counts: Record<LibraryCacheFilter, number>
     ariaLabel?: string
   }>(),
   {
