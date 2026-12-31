@@ -14,9 +14,12 @@
       </div>
       <div class="flex w-full min-w-0 flex-col items-center gap-1">
         <SidebarItem
-          v-for="item in leadingMenus"
+          v-for="item in primaryMenus"
           :key="String(item.name)"
           :to="String(item.name)" />
+      </div>
+      <div class="flex-1"></div>
+      <div class="flex w-full min-w-0 flex-col items-center gap-1">
         <button
           type="button"
           class="no-drag w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex flex-col items-center gap-2 text-faint transition-colors duration-150 hover:bg-white/4 hover:text-subtle **:pointer-events-none"
@@ -42,13 +45,6 @@
           </span>
         </button>
         <SidebarItem
-          v-for="item in trailingMenus"
-          :key="String(item.name)"
-          :to="String(item.name)" />
-      </div>
-      <div class="flex-1"></div>
-      <div class="flex w-full min-w-0 flex-col items-center gap-1">
-        <SidebarItem
           v-if="secondaryMenu"
           :to="String(secondaryMenu.name)" />
       </div>
@@ -73,8 +69,6 @@ const main = router.getRoutes().find(record => record.name === 'main')
 const menus = getChildMenus(main)
 
 const primaryMenus = menus.filter(item => String(item.name) !== 'prefer')
-const leadingMenus = primaryMenus.filter(item => String(item.name) !== 'tasks')
-const trailingMenus = primaryMenus.filter(item => String(item.name) === 'tasks')
 const secondaryMenu = menus.find(item => String(item.name) === 'prefer')
 
 const user = computed(() => preferenceStore.preference['user-info'])
