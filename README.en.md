@@ -13,8 +13,6 @@
   <a href="https://github.com/W-David/bilimux/blob/main/LICENSE">
     <img src="https://img.shields.io/github/license/W-David/bilimux?style=flat-square" alt="License" />
   </a>
-  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-2f2f33?style=flat-square" alt="Platform" />
-  <img src="https://img.shields.io/badge/stack-Electron%2045%20%C2%B7%20Vue%203%20%C2%B7%20TypeScript-2f2f33?style=flat-square" alt="Electron 45 · Vue 3 · TypeScript" />
 </p>
 
 <!-- latest-downloads:start -->
@@ -25,21 +23,15 @@
   <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.3.0.dmg">
     <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-2f2f33?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS Apple Silicon" />
   </a>
-  <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.3.0.AppImage">
-    <img src="https://img.shields.io/badge/Linux-AppImage-2f2f33?style=for-the-badge&logo=linux&logoColor=white" alt="Download Linux AppImage" />
-  </a>
-  <a href="https://github.com/W-David/bilimux/releases/latest/download/bilimux_2.3.0_amd64.deb">
-    <img src="https://img.shields.io/badge/Linux-deb-2f2f33?style=for-the-badge&logo=debian&logoColor=white" alt="Download Linux .deb" />
-  </a>
 </p>
 <!-- latest-downloads:end -->
 
 <p align="center">
+  <a href="#what-is-bilimux">What is BiliMux?</a> ·
   <a href="#why-i-built-bilimux">Why</a> ·
+  <a href="#installation">Installation</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#workflow">Workflow</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#development">Development</a> ·
   <a href="#tech-stack">Tech Stack</a> ·
   <a href="#data-and-privacy">Data and Privacy</a>
 </p>
@@ -55,6 +47,22 @@ BiliMux is a cross-platform desktop app built with Electron for Windows, macOS, 
 Videos downloaded by the official Bilibili client only play inside that client, which makes screenshots and editing a pain. So I built BiliMux to turn downloaded videos into standard MP4 files.
 
 Downloads require signing in to a Bilibili account: without signing in, available quality is limited and download speeds suffer.
+
+## Installation
+
+Windows and macOS users can click the buttons at the top to download the latest version directly; Linux users can download from [Releases](https://github.com/W-David/bilimux/releases):
+
+| Platform | Architecture  | Package                 |
+| -------- | ------------- | ----------------------- |
+| Windows  | x64           | NSIS installer (`.exe`) |
+| macOS    | Apple Silicon | DMG (`.dmg`)            |
+| Linux    | x64           | AppImage and deb        |
+
+Windows and Linux can check for updates in-app; the macOS build is unsigned and must be installed manually. If macOS reports the app is damaged on first launch, run:
+
+```bash
+sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
+```
 
 ## Screenshots
 
@@ -88,21 +96,16 @@ Downloads require signing in to a Bilibili account: without signing in, availabl
 
 **Convert**: Confirm the cache directory in Settings → Video conversion → Library → Local cache → Cache scan → Convert.
 
-## Installation
+## Tech Stack
 
-Use the buttons at the top to download the latest version directly, or pick another version from [Releases](https://github.com/W-David/bilimux/releases):
-
-| Platform | Architecture  | Package                 |
-| -------- | ------------- | ----------------------- |
-| Windows  | x64           | NSIS installer (`.exe`) |
-| macOS    | Apple Silicon | DMG (`.dmg`)            |
-| Linux    | x64           | AppImage and deb        |
-
-Windows and Linux can check for updates in-app; the macOS build is unsigned and must be installed manually. If macOS reports the app is damaged on first launch, run:
-
-```bash
-sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
-```
+| Area                   | Tech                                                                |
+| ---------------------- | ------------------------------------------------------------------- |
+| Desktop                | Electron 45, electron-vite 6, electron-builder 26, electron-updater |
+| Renderer               | Vue 3, Vue Router, Pinia, Tailwind CSS v4, Reka UI, Lucide Icons    |
+| Language & build       | TypeScript, Vite 8                                                  |
+| Main process & storage | got, tough-cookie, electron-store, SQLite                           |
+| Media                  | GPAC MP4Box (bundled), Bilibili DASH split-stream download          |
+| Testing & tooling      | ESLint 10, Prettier 3, Vitest 5                                     |
 
 ## Development
 
@@ -119,17 +122,6 @@ pnpm build:mac    # or build:win / build:linux → dist/
 ```
 
 Dev mode uses a separate `bilimux-dev` directory. Pushing a `v*` tag triggers GitHub Actions to build packages for all three platforms and create a draft release.
-
-## Tech Stack
-
-| Area                   | Tech                                                                |
-| ---------------------- | ------------------------------------------------------------------- |
-| Desktop                | Electron 45, electron-vite 6, electron-builder 26, electron-updater |
-| Renderer               | Vue 3, Vue Router, Pinia, Tailwind CSS v4, Reka UI, Lucide Icons    |
-| Language & build       | TypeScript, Vite 8                                                  |
-| Main process & storage | got, tough-cookie, electron-store, SQLite                           |
-| Media                  | GPAC MP4Box (bundled), Bilibili DASH split-stream download          |
-| Testing & tooling      | ESLint 10, Prettier 3, Vitest 5                                     |
 
 ## Project Structure
 

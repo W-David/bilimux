@@ -33,9 +33,7 @@ const pick = (pattern, label) => {
 
 const assets = {
   windows: pick(/-setup\.exe$/i, 'Windows installer'),
-  macos: pick(/\.dmg$/i, 'macOS DMG'),
-  appimage: pick(/\.appimage$/i, 'Linux AppImage'),
-  deb: pick(/\.deb$/i, 'Linux deb')
+  macos: pick(/\.dmg$/i, 'macOS DMG')
 }
 
 const links = Object.fromEntries(
@@ -48,28 +46,22 @@ const links = Object.fromEntries(
 const labels = {
   'README.md': {
     windows: 'Windows x64 下载',
-    macos: 'macOS Apple Silicon 下载',
-    appimage: 'Linux AppImage 下载',
-    deb: 'Linux deb 下载'
+    macos: 'macOS Apple Silicon 下载'
   },
   'README.en.md': {
     windows: 'Download for Windows x64',
-    macos: 'Download for macOS Apple Silicon',
-    appimage: 'Download Linux AppImage',
-    deb: 'Download Linux .deb'
+    macos: 'Download for macOS Apple Silicon'
   }
 }
 
 const badges = {
   windows: 'https://img.shields.io/badge/Windows-x64-2f2f33?style=for-the-badge&logo=windows&logoColor=white',
-  macos: 'https://img.shields.io/badge/macOS-Apple%20Silicon-2f2f33?style=for-the-badge&logo=apple&logoColor=white',
-  appimage: 'https://img.shields.io/badge/Linux-AppImage-2f2f33?style=for-the-badge&logo=linux&logoColor=white',
-  deb: 'https://img.shields.io/badge/Linux-deb-2f2f33?style=for-the-badge&logo=debian&logoColor=white'
+  macos: 'https://img.shields.io/badge/macOS-Apple%20Silicon-2f2f33?style=for-the-badge&logo=apple&logoColor=white'
 }
 
 const render = alt => [
   '<p align="center">',
-  ...['windows', 'macos', 'appimage', 'deb'].flatMap(key => [
+  ...['windows', 'macos'].flatMap(key => [
     `  <a href="${links[key]}">`,
     `    <img src="${badges[key]}" alt="${alt[key]}" />`,
     '  </a>'
