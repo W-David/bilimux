@@ -36,6 +36,22 @@ export function registerAppIpc(app: Application): void {
     return logger.transports.file.getFile().clear()
   })
 
+  app.ipcManager.mainIpc.handle('image-cache:stats', () => {
+    return app.imageCache.stats()
+  })
+
+  app.ipcManager.mainIpc.handle('image-cache:clear', () => {
+    return app.imageCache.clear()
+  })
+
+  app.ipcManager.mainIpc.handle('request-cache:stats', () => {
+    return app.requestCacheStore.stats()
+  })
+
+  app.ipcManager.mainIpc.handle('request-cache:clear', () => {
+    app.requestService.clear()
+  })
+
   app.ipcManager.mainIpc.handle('get-app-version', event => {
     app.updateManager.setSender(event.sender)
     return app.context.appVersion

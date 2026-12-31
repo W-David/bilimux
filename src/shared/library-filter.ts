@@ -20,7 +20,19 @@ export function matchesLibraryCacheFilter(filter: LibraryCacheFilter, status: Li
 }
 
 const CONVERT_DONE = new Set(['success', 'skipped'])
+const CONVERT_ACTIVE = new Set(['waiting', 'preprocess', 'importing', 'writing'])
 
-export function convertStatusToCacheFilter(status: string): LibraryCacheStatus {
-  return CONVERT_DONE.has(status) ? 'downloaded' : 'undownloaded'
+export function convertStatusToCacheFilter(status: string, fileExists?: boolean): LibraryCacheStatus {
+  return CONVERT_DONE.has(status) && fileExists !== false ? 'downloaded' : 'undownloaded'
+}
+
+export function isCacheTaskVisible(task: {
+  status: string
+  outputPath?: string
+  fileExists?: boolean
+  sourceExists?: boolean
+}): boolean {
+  if (CONVERT_ACTIVE.has(task.status)) return true
+  if (CONVERT_DONE.has(task.status) && Boolean(task.outputPath) && task.fileExists !== false) return true
+  return task.sourceExists === true
 }

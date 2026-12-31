@@ -2,17 +2,14 @@
   <div class="card-border relative rounded-2xl p-3">
     <div class="relative flex items-center justify-between gap-3 pr-16">
       <div class="relative h-18 w-28 shrink-0 overflow-hidden rounded-lg bg-gray-900 shadow shadow-black/20">
-        <img
-          v-if="cover"
-          :src="safeCover(cover)"
-          referrerpolicy="no-referrer"
-          class="h-full w-full object-cover"
-          alt="" />
-        <div
-          v-else
-          class="h-full w-full flex items-center justify-center text-xl text-gray-600">
-          <TvIcon class="size-6" />
-        </div>
+        <BiliImage
+          :src="cover"
+          :local-path="localCoverPath"
+          preset="thumb">
+          <template #fallback>
+            <TvIcon class="size-6" />
+          </template>
+        </BiliImage>
         <span
           v-if="partBadge"
           class="absolute top-1 right-1 rounded-sm bg-black/60 px-1 py-0.5 text-2xs text-gray-50">
@@ -68,13 +65,10 @@
         <TaskCompleteActions
           v-if="lane === 'complete'"
           :delete-title="isDownload ? '删除下载任务？' : '删除转换任务？'"
-          :delete-description="
-            isDownload
-              ? '默认只移除该分P记录。勾选后才会删除下载的视频文件。'
-              : '默认只移除该任务记录。勾选后才会删除生成的视频文件。'
-          "
+          :delete-description="deleteDescription"
+          :file-option-label="hasOutputFile ? '同时删除视频文件' : ''"
           :can-delete="isDownload || canDeleteConvert"
-          :can-reveal="Boolean(outputTarget)"
+          :can-reveal="hasOutputFile"
           :can-play="isPlayable"
           @delete="handleDelete"
           @reveal="openFileLocation"
@@ -132,6 +126,7 @@ import {
   SkipForward as SkipForwardIcon,
   Tv as TvIcon
 } from '@lucide/vue'
+import BiliImage from '@renderer/components/BiliImage.vue'
 import DownloadStatus from '@renderer/components/DownloadStatus.vue'
 import TaskCompleteActions from '@renderer/components/TaskCompleteActions.vue'
 import TaskDetailsDrawer from '@renderer/components/TaskDetailsDrawer.vue'
@@ -141,7 +136,6 @@ import type { UnifiedTask } from '@renderer/pages/tasks/unified'
 import { useConvertStore } from '@renderer/store/convert'
 import { useDownloadStore } from '@renderer/store/download'
 import { formatPartBadge } from '@shared/output-path'
-import { safeCover } from '@renderer/utils/media'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{
@@ -159,6 +153,7 @@ const kindIcon = computed(() => (isDownload.value ? DownloadIcon : FilmIcon))
 const cover = computed(() =>
   props.item.kind === 'download' ? props.item.row.video.cover : props.item.task.coverUrl || ''
 )
+const localCoverPath = computed(() => (props.item.kind === 'convert' ? props.item.task.coverPath || '' : ''))
 const title = computed(() => (props.item.kind === 'download' ? props.item.row.video.title : props.item.task.title))
 const upName = computed(() => {
   if (props.item.kind === 'download') return props.item.row.video.upper.name
@@ -201,14 +196,27 @@ const outputTarget = computed(() => {
   return props.item.task.outputPath || props.item.task.filePath || ''
 })
 
-const isPlayable = computed(() => {
+const hasOutputFile = computed(() => {
+  if (!outputTarget.value) return false
   if (props.item.kind === 'download') {
     return (
       downloadItem.value.status === 'success' ||
-      Boolean(props.item.row.history?.status === 'completed' && props.item.row.history.fileExists && outputTarget.value)
+      Boolean(props.item.row.history?.status === 'completed' && props.item.row.history.fileExists !== false)
     )
   }
-  return props.item.task.status === 'success' || props.item.task.status === 'skipped'
+  return (
+    props.item.task.fileExists !== false &&
+    (props.item.task.status === 'success' || props.item.task.status === 'skipped')
+  )
+})
+
+const isPlayable = computed(() => hasOutputFile.value)
+
+const deleteDescription = computed(() => {
+  if (!hasOutputFile.value) return '将移除该任务记录。'
+  return isDownload.value
+    ? '默认只移除该分P记录。勾选后才会删除下载的视频文件。'
+    : '默认只移除该任务记录。勾选后才会删除生成的视频文件。'
 })
 
 const canDeleteConvert = computed(() => {

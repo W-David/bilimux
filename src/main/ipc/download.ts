@@ -33,6 +33,10 @@ export function registerDownloadIpc(app: Application): void {
     return app.downloadHistoryStore.getByKey(key)
   })
 
+  app.ipcManager.mainIpc.handle('download:history:stats', () => {
+    return app.downloadHistoryStore.stats()
+  })
+
   app.ipcManager.mainIpc.handle('download:history:remove', (_, key, deleteFile?: boolean) => {
     const shouldDeleteFile = Boolean(deleteFile)
     if (shouldDeleteFile) {

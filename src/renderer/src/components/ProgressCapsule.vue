@@ -5,7 +5,8 @@
       'is-busy': busy,
       'is-paused': paused,
       'is-disabled': disabled,
-      'is-sm': size === 'sm'
+      'is-sm': size === 'sm',
+      'is-task': size === 'task'
     }"
     :style="{ '--progress': `${clamped}%` }">
     <button
@@ -29,6 +30,16 @@
             :class="{ 'animate-spin': iconSpin }" />
           <span class="tabular-nums">{{ displayText }}</span>
         </template>
+      </span>
+      <span
+        v-if="hoverLabel"
+        class="progress-capsule__hint"
+        aria-hidden="true">
+        <component
+          :is="hoverIcon"
+          v-if="hoverIcon"
+          class="size-3.5 shrink-0" />
+        <span>{{ hoverLabel }}</span>
       </span>
     </button>
     <div
@@ -64,7 +75,9 @@ const props = withDefaults(
     loading?: boolean
     icon?: Component
     iconSpin?: boolean
-    size?: 'sm' | 'md'
+    hoverLabel?: string
+    hoverIcon?: Component
+    size?: 'sm' | 'md' | 'task'
     ariaLabel?: string
   }>(),
   {
@@ -78,6 +91,8 @@ const props = withDefaults(
     loading: false,
     icon: undefined,
     iconSpin: false,
+    hoverLabel: '',
+    hoverIcon: undefined,
     size: 'md',
     ariaLabel: ''
   }
@@ -215,8 +230,7 @@ const displayText = computed(() => {
   height: 20px;
 }
 
-.progress-capsule__x,
-.progress-capsule__cancel :deep(button) {
+.progress-capsule__x {
   display: flex;
   width: 100%;
   height: 100%;
@@ -232,9 +246,59 @@ const displayText = computed(() => {
     color 160ms ease;
 }
 
-.progress-capsule__x:hover,
-.progress-capsule__cancel :deep(button:hover) {
+.progress-capsule__x:hover {
   background: rgb(255 255 255 / 8%);
   color: #f87171;
+}
+
+.progress-capsule.is-task {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.progress-capsule.is-task:hover:not(.is-disabled) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.progress-capsule.is-task .progress-capsule__main,
+.progress-capsule.is-task.is-busy .progress-capsule__main,
+.progress-capsule.is-task.is-paused .progress-capsule__main {
+  padding: 0 10px;
+}
+
+.progress-capsule.is-task .progress-capsule__cancel {
+  right: 8px;
+  width: 24px;
+  height: 24px;
+}
+
+.progress-capsule__hint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: inherit;
+  background: rgb(24 24 24 / 78%);
+  backdrop-filter: blur(4px);
+  color: #f3f4f6;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.progress-capsule__main:hover .progress-capsule__hint,
+.progress-capsule__main:focus-visible .progress-capsule__hint {
+  opacity: 1;
 }
 </style>

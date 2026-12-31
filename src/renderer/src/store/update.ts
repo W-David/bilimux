@@ -1,4 +1,6 @@
-import { emitter, ipc, mittbus } from '@renderer/ipc'
+import { emitter, ipc } from '@renderer/ipc'
+import { toastError, toastSuccess } from '@renderer/utils/toast'
+import { toErrorMessage } from '@shared/error'
 import logger from 'electron-log/renderer'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
@@ -25,11 +27,8 @@ export const useUpdateStore = defineStore('update', () => {
     try {
       await emitter.invoke('check-for-update')
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message
-      })
+      const message = toErrorMessage(error)
+      toastError(message)
       logger.error('检查更新失败:', message)
     }
   }
@@ -40,11 +39,8 @@ export const useUpdateStore = defineStore('update', () => {
     try {
       await emitter.invoke('download-update')
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message
-      })
+      const message = toErrorMessage(error)
+      toastError(message)
       logger.error('下载更新失败:', message)
       downloading.value = false
     }
@@ -54,11 +50,8 @@ export const useUpdateStore = defineStore('update', () => {
     try {
       await emitter.invoke('quit-and-install')
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message
-      })
+      const message = toErrorMessage(error)
+      toastError(message)
       logger.error('重启安装失败:', message)
     }
   }
@@ -77,12 +70,8 @@ export const useUpdateStore = defineStore('update', () => {
         logger.info('Update manual download:', info.version)
         updateAvailable.value = true
         updateVersion.value = info.version
-        mittbus.emit('toast:add', {
-          severity: 'success',
-          message: `发现新版本 v${info.version}`,
-          data: {
-            description: 'macOS 未签名，请点击左下角按钮打开 GitHub 下载安装包'
-          }
+        toastSuccess(`发现新版本 v${info.version}`, {
+          description: 'macOS 未签名，请点击左下角按钮打开 GitHub 下载安装包'
         })
       })
     )

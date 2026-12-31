@@ -143,14 +143,7 @@ type DownloadVideoTask = {
 }
 
 type DownloadProgressStatus =
-  | 'waiting'
-  | 'downloading'
-  | 'paused'
-  | 'preprocess'
-  | 'importing'
-  | 'writing'
-  | 'success'
-  | 'fail'
+  'waiting' | 'downloading' | 'paused' | 'preprocess' | 'importing' | 'writing' | 'success' | 'fail'
 
 type DownloadItemStartArgs = {
   bvid: string
@@ -228,6 +221,25 @@ type ConvertHistoryRecord = {
   updatedAt: number
   /** 查询时对产物文件做的存在性校验结果 */
   fileExists?: boolean
+  /** 查询时对源缓存目录（videoInfo.json）做的存在性校验结果 */
+  sourceExists?: boolean
+  /** 本地缓存目录内的封面路径（仅在文件存在时填充） */
+  coverPath?: string
+}
+
+type ImageCacheStats = {
+  files: number
+  bytes: number
+}
+
+type RequestCacheStats = {
+  entries: number
+  bytes: number
+}
+
+type HistoryCacheStats = {
+  entries: number
+  bytes: number
 }
 
 // 下载事件映射
@@ -443,10 +455,13 @@ export type {
   FavoriteResource,
   FavoriteUpper,
   FileInfo,
+  HistoryCacheStats,
+  ImageCacheStats,
   Page,
   Pages,
   ProcessItemProgressArgs,
   ProgressStatus,
+  RequestCacheStats,
   UserInfo,
   UserStore,
   VideoTaskInfo,

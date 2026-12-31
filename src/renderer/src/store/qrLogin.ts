@@ -1,9 +1,11 @@
 import { checkQrCodeLoginStatus, getQrCode } from '@renderer/api/network'
-import { emitter, mittbus } from '@renderer/ipc'
+import { emitter } from '@renderer/ipc'
+import { resetLibraryPrefetch, scheduleLibraryPrefetch } from '@renderer/services/libraryPrefetch'
 import { fetchCurrentUserInfo } from '@renderer/services/user'
 import { useAuthStore } from '@renderer/store/auth'
 import { useLibraryStore } from '@renderer/store/library'
 import { usePreferenceStore } from '@renderer/store/preference'
+import { toastError } from '@renderer/utils/toast'
 import logger from 'electron-log/renderer'
 import QRCode from 'qrcode'
 import { defineStore } from 'pinia'
@@ -94,15 +96,18 @@ export const useQrLoginStore = defineStore('qrLogin', () => {
     }, 2000)
   }
 
-  const persistUserInfoOnLogin = async (): Promise<void> => {
+  const persistUserInfoOnLogin = async (): Promise<number | null> => {
     try {
       const userInfo = await fetchCurrentUserInfo()
+      resetLibraryPrefetch()
       const preferenceStore = usePreferenceStore()
       preferenceStore.preference['user-info'] = userInfo
       preferenceStore.savePreference()
       useLibraryStore().reset()
+      return userInfo.mid
     } catch (error) {
       logger.error('登录后获取用户信息失败:', error)
+      return null
     }
   }
 
@@ -127,11 +132,12 @@ export const useQrLoginStore = defineStore('qrLogin', () => {
           } catch (error) {
             logger.error('持久化登录 Cookie 失败:', error)
           }
-          await persistUserInfoOnLogin()
+          const mid = await persistUserInfoOnLogin()
           const authStore = useAuthStore()
           authStore.isAuthenticated = true
           authStore.closeLogin()
           resetSession()
+          if (mid) scheduleLibraryPrefetch(mid)
           break
         }
         case QRCodeStatus.SCANNED:
@@ -155,10 +161,7 @@ export const useQrLoginStore = defineStore('qrLogin', () => {
     stopPolling()
     stopTick()
     if (!useAuthStore().loginOpen) return
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message
-    })
+    toastError(message)
   }
 
   const initQRCode = async (): Promise<void> => {

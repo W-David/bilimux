@@ -16,7 +16,7 @@
     </template>
 
     <LibraryGridSkeleton
-      v-if="collection.loading && !collection.items.length"
+      v-if="collection.showSkeleton && !collection.items.length"
       variant="video"
       :count="6" />
     <div
@@ -39,10 +39,11 @@
       v-else
       class="library-video-grid">
       <VideoCoverCard
-        v-for="item in collection.items"
+        v-for="(item, index) in collection.items"
         :key="item.key"
         :video="item.video"
         :selected="item.key === collection.selectedKey"
+        :eager="index < 12"
         @select="collection.selectedKey = item.key" />
     </div>
     <LibraryGridSkeleton

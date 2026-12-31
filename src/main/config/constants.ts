@@ -1,6 +1,9 @@
 import { EngineBinMap } from '@shared/types'
 
 // 常量定义
+export const DESKTOP_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
 export const MP4_SUFFIX = '.mp4'
 export const MP3_SUFFIX = '.mp3'
 export const OUTPUT_DIR_NAME = 'output'

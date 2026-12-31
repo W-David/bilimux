@@ -10,6 +10,8 @@
       :aria-label="label"
       class="no-drag w-full min-w-0 cursor-pointer rounded-xl px-1 py-2.5 flex select-none flex-col items-center gap-1 transition-all duration-300 **:pointer-events-none"
       :class="isActive ? ' text-pink-400' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'"
+      @mouseenter="preload"
+      @focus="preload"
       @click="navigate">
       <component
         :is="icon"
@@ -22,6 +24,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { preloadRouteViews } from '@renderer/router/views'
 
 const props = defineProps<{
   to: string
@@ -32,4 +35,8 @@ const router = useRouter()
 const target = computed(() => router.resolve({ name: props.to }))
 const label = computed(() => target.value.meta.menu?.label ?? '')
 const icon = computed(() => target.value.meta.menu?.icon)
+
+const preload = (): void => {
+  preloadRouteViews(props.to)
+}
 </script>

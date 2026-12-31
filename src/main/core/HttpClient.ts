@@ -1,4 +1,4 @@
-import { DOMAIN, ERROR_CODE } from '@main/config/constants'
+import { DESKTOP_USER_AGENT, DOMAIN, ERROR_CODE } from '@main/config/constants'
 import { BiliResponseType } from '@shared/types'
 import type { Got, OptionsOfJSONResponseBody } from 'got'
 import got from 'got'
@@ -10,9 +10,6 @@ import { pipeline } from 'node:stream/promises'
 import { CookieJar } from 'tough-cookie'
 import { resetWbiKeys } from '../utils/wbi'
 import logger from './Logger'
-
-const DESKTOP_UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
 export type HttpGetJson = (url: string, options?: OptionsOfJSONResponseBody) => Promise<BiliResponseType>
 
@@ -51,7 +48,7 @@ export default class HttpClient {
     const client = got.extend({
       cookieJar: this.cookieJar,
       headers: {
-        'User-Agent': DESKTOP_UA,
+        'User-Agent': DESKTOP_USER_AGENT,
         Referer: DOMAIN
       },
       hooks: {
@@ -231,7 +228,6 @@ export default class HttpClient {
 
     const downloadStream = this.client.stream(url, {
       method: 'GET',
-      isStream: true,
       headers,
       signal: options?.signal,
       retry: { limit: 0 }

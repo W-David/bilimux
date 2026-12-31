@@ -1,6 +1,7 @@
 import { shell } from 'electron'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { toErrorMessage } from '@shared/error'
 import { assertAllowedPath } from './allowed-path'
 
 const MEDIA_EXT = new Set(['.mp4', '.m4v', '.mkv', '.webm', '.mov'])
@@ -28,7 +29,7 @@ function mapNodeError(error: unknown, kind: 'file' | 'folder'): string {
   if (code === 'EACCES' || code === 'EPERM') {
     return kind === 'folder' ? '没有权限打开这个文件夹' : '没有权限打开这个文件'
   }
-  const message = error instanceof Error ? error.message : String(error)
+  const message = toErrorMessage(error)
   return mapShellError(message, kind)
 }
 
@@ -60,7 +61,7 @@ export async function openAllowedPath(targetPath: string, roots: string[], mode:
   try {
     resolved = assertAllowedPath(targetPath, roots, mode === 'reveal' ? '文件位置' : '文件路径')
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = toErrorMessage(error)
     if (message.includes('无效')) return mode === 'reveal' ? '没有可打开的文件位置' : '没有可播放的文件'
     if (message.includes('允许范围')) return '无法打开这个路径'
     return message

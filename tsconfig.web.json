@@ -6,7 +6,6 @@
     "src/preload/**/*",
     "src/shared/**/*"
   ],
-  "exclude": ["src/**/*.test.ts"],
   "compilerOptions": {
     "composite": true,
     "paths": {

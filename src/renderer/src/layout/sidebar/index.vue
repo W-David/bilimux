@@ -28,7 +28,7 @@
           v-if="userFace"
           class="size-8">
           <AvatarImage
-            :src="safeCover(userFace)"
+            :src="toCachedRemoteImageUrl(userFace, 'avatar')"
             alt="" />
           <AvatarFallback>{{ identityInitial }}</AvatarFallback>
         </Avatar>
@@ -51,7 +51,7 @@
 import { getChildMenus } from '@renderer/router/utils'
 import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
-import { safeCover } from '@renderer/utils/media'
+import { toCachedRemoteImageUrl } from '@renderer/utils/media'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import SidebarItem from './Item.vue'

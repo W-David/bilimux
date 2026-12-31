@@ -1,4 +1,5 @@
 import { CompositionOptions, EngineEventMap, EngineResponse } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
 import { ChildProcess, spawn } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import path from 'node:path'
@@ -56,7 +57,7 @@ export default class Engine extends EventEmitter<EngineEventMap> {
         this.#instance.stdout?.on('data', (data: Buffer) => this.parseProgress(data))
         this.#instance.stderr?.on('data', (data: Buffer) => this.parseProgress(data))
       } catch (error) {
-        logger.error(`Mp4Box进程启动失败: ${error instanceof Error ? error.message : String(error)}`)
+        logger.error(`Mp4Box进程启动失败: ${toErrorMessage(error)}`)
         reject(error)
       }
     })

@@ -1,4 +1,6 @@
 import { LogLevel } from 'electron-log'
+import path from 'node:path'
+import { app } from 'electron/main'
 import { clampConcurrent } from '@shared/concurrent'
 import type { ConfigOptions, DownloadConfigOptions } from '@shared/types'
 import AutoLauncher from './core/AutoLauncher'
@@ -10,9 +12,12 @@ import ConvertHistoryStore from './core/ConvertHistoryStore'
 import DownloadHistoryStore from './core/DownloadHistoryStore'
 import DownloadManager from './core/DownloadManager'
 import HttpClient from './core/HttpClient'
+import ImageCache from './core/ImageCache'
 import IPCManager from './core/IPCManager'
 import logger from './core/Logger'
 import ProcessQueue from './core/ProcessQueue'
+import RequestCacheStore from './core/RequestCacheStore'
+import RequestService from './core/RequestService'
 import UpdateManager from './core/UpdateManager'
 import WindowManager from './core/WindowManager'
 import { registerIpcHandlers } from './ipc'
@@ -26,6 +31,9 @@ export default class Application {
   composEngine: ComposEngine
   updateManager: UpdateManager
   httpClient: HttpClient
+  requestCacheStore: RequestCacheStore
+  requestService: RequestService
+  imageCache: ImageCache
   cookieSession: CookieSession
   processQueue: ProcessQueue<ConvertTaskResult>
   convertHistoryStore: ConvertHistoryStore
@@ -43,11 +51,32 @@ export default class Application {
 
     this.ipcManager = new IPCManager()
 
+    this.windowManager = new WindowManager(this.configManager, this.ipcManager)
+    this.windowManager.showStartupWindow()
+    this.windowManager.updateStartupProgress({
+      stage: 'services',
+      label: '正在启动',
+      percent: 20
+    })
+
     this.httpClient = new HttpClient()
+    this.requestCacheStore = new RequestCacheStore(path.join(app.getPath('userData'), 'request-cache.db'))
+    this.requestService = new RequestService(this.httpClient, undefined, this.requestCacheStore)
+    this.imageCache = new ImageCache(this.configManager)
     this.cookieSession = new CookieSession(this.httpClient)
+    this.windowManager.updateStartupProgress({
+      stage: 'services',
+      label: '正在启动',
+      percent: 28
+    })
 
     this.downloadHistoryStore = new DownloadHistoryStore()
     this.convertHistoryStore = new ConvertHistoryStore()
+    this.windowManager.updateStartupProgress({
+      stage: 'services',
+      label: '正在启动',
+      percent: 35
+    })
 
     this.processQueue = new ProcessQueue({
       concurrency: clampConcurrent(this.configManager.getStore()['convert-config'].concurrent)
@@ -57,13 +86,12 @@ export default class Application {
 
     this.initComposEngine()
 
-    this.windowManager = new WindowManager(this.configManager, this.ipcManager)
-
     this.downloadManager = new DownloadManager(
       this.httpClient,
       this.configManager,
       this.composEngine,
-      this.downloadHistoryStore
+      this.downloadHistoryStore,
+      this.requestService
     )
     this.initDownloadEvents()
 
@@ -72,8 +100,20 @@ export default class Application {
     this.handleConfigEvents()
 
     registerIpcHandlers(this)
+    this.windowManager.updateStartupProgress({
+      stage: 'services',
+      label: '正在启动',
+      percent: 40
+    })
 
     logger.info('Application 启动完成')
+  }
+
+  /**
+   * 注册自定义协议处理器（须在打开主窗口之前调用）
+   */
+  public registerProtocols(): void {
+    this.imageCache.registerProtocol()
   }
 
   /**

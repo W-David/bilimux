@@ -28,6 +28,7 @@ type CookieRefreshData = {
 
 export default class CookieSession {
   private httpClient: HttpClient
+  private warmEnsurePromise: Promise<AuthEnsureResult> | null = null
 
   constructor(httpClient: HttpClient) {
     this.httpClient = httpClient
@@ -59,7 +60,23 @@ export default class CookieSession {
     await fs.rm(this.tokenPath(), { force: true })
   }
 
-  public async ensure(): Promise<AuthEnsureResult> {
+  /** 启动阶段预热登录态检查，与主窗口加载并行；首次 ensure 会复用这次结果 */
+  public warmUpEnsure(): void {
+    if (!this.warmEnsurePromise) {
+      this.warmEnsurePromise = this.doEnsure()
+    }
+  }
+
+  public ensure(): Promise<AuthEnsureResult> {
+    if (this.warmEnsurePromise) {
+      const pending = this.warmEnsurePromise
+      this.warmEnsurePromise = null
+      return pending
+    }
+    return this.doEnsure()
+  }
+
+  private async doEnsure(): Promise<AuthEnsureResult> {
     try {
       const sessdata = await this.httpClient.getCookieKey('SESSDATA')
       const biliJct = await this.httpClient.getCookieKey('bili_jct')

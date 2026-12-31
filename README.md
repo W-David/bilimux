@@ -46,7 +46,7 @@ Windows / Linux 可在应用内检查更新。macOS 发现新版本时会打开 
 
 ## 开发
 
-需要 Node.js >= 22 与 pnpm >= 11。
+需要 Node.js >= 22 与 pnpm >= 12。
 
 ```bash
 pnpm install

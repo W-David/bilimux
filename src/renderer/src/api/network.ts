@@ -76,18 +76,20 @@ export const getCurrentUserInfo = () => {
 /**
  * 获取用户创建的收藏夹列表（无封面/创建时间，仅作 fallback）
  */
-export const getFavoriteFolders = (upMid: number) => {
+export const getFavoriteFolders = (upMid: number, options?: HttpGetOptions) => {
   return httpGet('https://api.bilibili.com/x/v3/fav/folder/created/list-all', {
-    searchParams: { up_mid: upMid }
+    searchParams: { up_mid: upMid },
+    noCache: options?.noCache
   }) as PromiseResponseType<{ count: number; list: FavoriteFolder[] | null }>
 }
 
 /**
  * 分页获取我创建的收藏夹（含封面、创建时间）
  */
-export const getCreatedFavoriteFolders = (upMid: number, pn = 1, ps = 20) => {
+export const getCreatedFavoriteFolders = (upMid: number, pn = 1, ps = 20, options?: HttpGetOptions) => {
   return httpGet('https://api.bilibili.com/x/v3/fav/folder/created/list', {
-    searchParams: { up_mid: upMid, pn, ps }
+    searchParams: { up_mid: upMid, pn, ps },
+    noCache: options?.noCache
   }) as PromiseResponseType<{ count: number; list: FavoriteFolder[] | null; has_more?: boolean }>
 }
 
@@ -103,9 +105,10 @@ export const getFavoriteFolderInfo = (mediaId: number) => {
 /**
  * 获取收藏夹内的视频列表
  */
-export const getFavoriteResources = (mediaId: number, pn = 1, ps = 20) => {
+export const getFavoriteResources = (mediaId: number, pn = 1, ps = 20, options?: HttpGetOptions) => {
   return httpGet('https://api.bilibili.com/x/v3/fav/resource/list', {
-    searchParams: { media_id: mediaId, pn, ps, platform: 'web' }
+    searchParams: { media_id: mediaId, pn, ps, platform: 'web' },
+    noCache: options?.noCache
   }) as PromiseResponseType<{ info: FavoriteFolder; medias: FavoriteResource[]; has_more: boolean }>
 }
 
@@ -148,9 +151,10 @@ export type BangumiFollowListData = {
 /**
  * 追番 type=1 / 追剧 type=2
  */
-export const getBangumiFollowList = (vmid: number, type: 1 | 2, pn = 1, ps = 30) => {
+export const getBangumiFollowList = (vmid: number, type: 1 | 2, pn = 1, ps = 30, options?: HttpGetOptions) => {
   return httpGet('https://api.bilibili.com/x/space/bangumi/follow/list', {
-    searchParams: { vmid, type, pn, ps }
+    searchParams: { vmid, type, pn, ps },
+    noCache: options?.noCache
   }) as PromiseResponseType<BangumiFollowListData>
 }
 

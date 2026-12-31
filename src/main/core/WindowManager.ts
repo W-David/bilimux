@@ -1,4 +1,5 @@
 import { IpcRendererEvents } from '@shared/ipc/events'
+import type { StartupProgress } from '@shared/startup'
 import type { Pages } from '@shared/types'
 import { app, BrowserWindow, Menu, nativeImage, shell, Tray } from 'electron'
 import path from 'node:path'
@@ -6,6 +7,7 @@ import { pages } from '../config/page'
 import ConfigManager from './ConfigManager'
 import IPCManager from './IPCManager'
 import logger from './Logger'
+import SplashView from './SplashView'
 
 type Windows = { [k: keyof Pages]: BrowserWindow | null }
 
@@ -24,6 +26,9 @@ export default class WindowManager {
   tray: Tray | null
   // 失焦隐藏是否已绑定，避免 openWindow / 配置变更重复注册
   private windowBlurBound: boolean
+  // 启动阶段覆盖在主窗口上的欢迎层
+  private startupSplash: SplashView | null = null
+  private mainContentReady = false
 
   constructor(configManager: ConfigManager, ipcManager: IPCManager) {
     this.configManager = configManager
@@ -34,6 +39,7 @@ export default class WindowManager {
     this.tray = null
     this.windowBlurBound = false
     app.on('before-quit', () => {
+      this.destroyStartupSplash()
       this.configManager.removeAllChangedListener()
       this.unbindWindowBlur()
       this.ipcManager.dispose()
@@ -50,35 +56,86 @@ export default class WindowManager {
   openWindow<T extends keyof Pages>(pageName: T): BrowserWindow {
     const existedWindow = this.windows[pageName]
     if (existedWindow) {
+      if (pageName === 'main' && !this.mainContentReady && !this.startupSplash) return existedWindow
       existedWindow.show()
       existedWindow.focus()
       return existedWindow
     }
 
     const page = this.getPageOptions(pageName)
-    const createdWindow = new BrowserWindow({ ...page.attrs })
-
-    createdWindow.loadURL(page.url)
-
-    // 开发模式打开 devtools
-    if (!app.isPackaged && page.openDevTools) {
-      createdWindow.webContents.openDevTools({
-        mode: 'undocked',
-        activate: true
-      })
-    }
-
-    // 默认程序运行后不显示，ready-to-show 后显示窗口
+    const createdWindow = this.createWindowBase(pageName)
+    this.windows[pageName] = createdWindow
+    if (pageName === 'main') this.mainContentReady = true
+    this.setupPageWebContents(createdWindow, page)
     createdWindow.once('ready-to-show', () => {
       createdWindow.show()
+      if (pageName === 'main') this.maybeOpenDevTools(createdWindow)
     })
+    void createdWindow.loadURL(page.url)
+    return createdWindow
+  }
+
+  /**
+   * 启动阶段：创建主窗口壳并挂上独立渲染进程的欢迎层，窗口立刻显示
+   */
+  public showStartupWindow(): void {
+    if (this.windows.main) return
+    this.mainContentReady = false
+    const win = this.createWindowBase('main')
+    this.windows.main = win
+    try {
+      const splash = new SplashView()
+      this.startupSplash = splash
+      splash.attach(win)
+      void splash.load()
+      win.show()
+    } catch (error) {
+      logger.warn('创建启动欢迎层失败，改为等待主界面就绪后显示', error)
+      this.startupSplash = null
+    }
+  }
+
+  /**
+   * IPC 就绪后再加载主窗口的 Vue 渲染层，加载期间欢迎层仍覆盖在最上层
+   */
+  public loadMainWindow(): void {
+    const win = this.windows.main
+    if (!win || win.isDestroyed()) return
+    const page = this.getPageOptions('main')
+    this.setupPageWebContents(win, page)
+    void win.loadURL(page.url)
+  }
+
+  public updateStartupProgress(progress: StartupProgress): void {
+    this.startupSplash?.update(progress)
+  }
+
+  /** 渲染层首屏已可显示：移除欢迎层并聚焦主界面 */
+  public notifyRendererReady(): void {
+    this.mainContentReady = true
+    this.revealMainWindow()
+  }
+
+  private revealMainWindow(): void {
+    const splash = this.startupSplash
+    this.startupSplash = null
+    splash?.finishAndRemove()
+    const win = this.windows.main
+    if (!win || win.isDestroyed()) return
+    if (!win.isVisible()) win.show()
+    win.focus()
+    if (!win.webContents.isDestroyed()) win.webContents.focus()
+    this.maybeOpenDevTools(win)
+  }
+
+  private createWindowBase<T extends keyof Pages>(pageName: T): BrowserWindow {
+    const page = this.getPageOptions(pageName)
+    const createdWindow = new BrowserWindow({ ...page.attrs })
 
     // 窗口关闭时的特殊处理
     createdWindow.on('close', event => {
       if (this.closeToHide && !this.willQuit) {
-        // 阻止默认的关闭行为，改为隐藏窗口
         event.preventDefault()
-
         if (createdWindow.isFullScreen()) {
           createdWindow.once('leave-full-screen', () => createdWindow.hide())
           createdWindow.setFullScreen(false)
@@ -92,32 +149,52 @@ export default class WindowManager {
       this.bindWindowBlur()
     }
 
-    // 窗口关闭后的处理
     createdWindow.on('closed', () => {
       this.windows[pageName] = null
+      if (pageName === 'main') {
+        this.destroyStartupSplash()
+        this.mainContentReady = false
+      }
     })
 
+    return createdWindow
+  }
+
+  private setupPageWebContents(win: BrowserWindow, page: Pages[keyof Pages]): void {
     const appUrl = page.url
-    createdWindow.webContents.on('will-navigate', (event, url) => {
+    win.webContents.on('will-navigate', (event, url) => {
       if (!isAllowedNavigation(url, appUrl)) {
         event.preventDefault()
       }
     })
-    createdWindow.webContents.on('will-redirect', (event, url) => {
+    win.webContents.on('will-redirect', (event, url) => {
       if (!isAllowedNavigation(url, appUrl)) {
         event.preventDefault()
       }
     })
-    createdWindow.webContents.setWindowOpenHandler(({ url }) => {
+    win.webContents.setWindowOpenHandler(({ url }) => {
       if (url.startsWith('https://')) {
         void shell.openExternal(url)
       }
       return { action: 'deny' }
     })
+  }
 
-    // 将创建的窗口对象添加到 窗口管理对象中
-    this.windows[pageName] = createdWindow
-    return createdWindow
+  private maybeOpenDevTools(win: BrowserWindow): void {
+    const page = this.getPageOptions('main')
+    if (app.isPackaged || !page.openDevTools) return
+    if (win.isDestroyed() || win.webContents.isDestroyed()) return
+    if (win.webContents.isDevToolsOpened()) return
+    win.webContents.openDevTools({
+      mode: 'undocked',
+      activate: true
+    })
+  }
+
+  private destroyStartupSplash(): void {
+    const splash = this.startupSplash
+    this.startupSplash = null
+    splash?.destroy()
   }
 
   /**

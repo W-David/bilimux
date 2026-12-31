@@ -6,6 +6,10 @@ export const INVOKE_CHANNELS = [
   'open-folder',
   'open-log-file',
   'clear-log-file',
+  'image-cache:stats',
+  'image-cache:clear',
+  'request-cache:stats',
+  'request-cache:clear',
   'convert:run',
   'convert:prescan',
   'check-for-update',
@@ -15,6 +19,7 @@ export const INVOKE_CHANNELS = [
   'get-cookie',
   'logout',
   'convert:history:list',
+  'convert:history:stats',
   'convert:history:remove',
   'convert:history:clear',
   'download:video',
@@ -23,6 +28,7 @@ export const INVOKE_CHANNELS = [
   'download:resume',
   'download:cancel',
   'download:history:list',
+  'download:history:stats',
   'download:history:get',
   'download:history:remove',
   'download:history:clear',
@@ -31,7 +37,7 @@ export const INVOKE_CHANNELS = [
   'http-get'
 ] as const
 
-export const SEND_CHANNELS = ['save-preference', 'reset-preference'] as const
+export const SEND_CHANNELS = ['save-preference', 'reset-preference', 'startup:report', 'startup:ready'] as const
 
 export const RECEIVE_CHANNELS = [
   'convert:start',

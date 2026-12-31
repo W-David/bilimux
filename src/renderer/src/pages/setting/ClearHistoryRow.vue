@@ -1,6 +1,13 @@
 <template>
-  <div class="flex items-center justify-between">
-    <label class="font-normal">{{ label }}</label>
+  <div class="flex items-center justify-between gap-4">
+    <label class="font-normal">
+      {{ label }}
+      <span
+        v-if="size"
+        class="text-gray-300">
+        （{{ size }}）
+      </span>
+    </label>
     <Button
       size="sm"
       variant="outline"
@@ -12,7 +19,7 @@
       <Trash2Icon
         v-else
         data-icon="inline-start" />
-      清空
+      <span>清空</span>
     </Button>
   </div>
 
@@ -32,11 +39,13 @@
 
 <script setup lang="ts">
 import { Trash2 as Trash2Icon } from '@lucide/vue'
-import { mittbus } from '@renderer/ipc'
+import { toastError, toastSuccess } from '@renderer/utils/toast'
+import { toErrorMessage } from '@shared/error'
 import { ref } from 'vue'
 
 const props = defineProps<{
   label: string
+  size?: string
   dialogTitle: string
   dialogDescription: string
   successMessage: string
@@ -51,15 +60,9 @@ const confirm = async (): Promise<void> => {
   clearing.value = true
   try {
     await props.clear()
-    mittbus.emit('toast:add', {
-      severity: 'success',
-      message: props.successMessage
-    })
+    toastSuccess(props.successMessage)
   } catch (error) {
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
+    toastError(toErrorMessage(error))
   } finally {
     clearing.value = false
   }

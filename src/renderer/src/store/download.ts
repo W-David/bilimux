@@ -1,7 +1,9 @@
-import { emitter, ipc, mittbus } from '@renderer/ipc'
+import { emitter, ipc } from '@renderer/ipc'
 import { fetchVideoPages } from '@renderer/services/video'
-import { downloadTaskId, type DownloadQn, type DownloadQualitiesQuery } from '@shared/download'
+import { downloadTaskId, isDownloadRecordMissing, type DownloadQn, type DownloadQualitiesQuery } from '@shared/download'
 import type { BiliVideoPage, DownloadHistoryRecord, DownloadProgressStatus, FavoriteResource } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
+import { toastError, toastSuccess } from '@renderer/utils/toast'
 import logger from 'electron-log/renderer'
 import { defineStore } from 'pinia'
 import { computed, reactive, ref } from 'vue'
@@ -42,7 +44,7 @@ const ACTIVE_STATUS = new Set<DownloadItemStatus>([
   'writing'
 ])
 
-const COMPLETED_HISTORY_STATUS = new Set(['completed', 'failed', 'interrupted', 'cancelled', 'missing'])
+const COMPLETED_HISTORY_STATUS = new Set(['completed', 'failed', 'interrupted', 'cancelled'])
 
 let ipcListenersRegistered = false
 let historyLoadVersion = 0
@@ -66,20 +68,20 @@ function parseTaskKey(key: string): { bvid: string; cid: number } | null {
 }
 
 function applyHistoryToState(state: DownloadItemState, record: DownloadHistoryRecord): void {
-  if (state.status !== 'idle') return
+  if (ACTIVE_STATUS.has(state.status)) return
+  if (isDownloadRecordMissing(record)) {
+    Object.assign(state, emptyItem())
+    return
+  }
   const { status: historyStatus, fileExists, outputPath: path } = record
-  const fileAvailable = Boolean(path && fileExists)
-  if ((historyStatus === 'completed' || historyStatus === 'missing') && fileAvailable) {
+  if (historyStatus === 'completed' && Boolean(path && fileExists)) {
     state.status = 'success'
     state.progress = 100
+    state.message = ''
     state.outputPath = path || ''
     return
   }
-  if (historyStatus === 'completed' || historyStatus === 'missing') {
-    state.status = 'fail'
-    state.message = '文件已丢失'
-    return
-  }
+  if (state.status !== 'idle') return
   if (historyStatus === 'failed') {
     state.status = 'fail'
     state.message = '上次下载失败'
@@ -136,9 +138,6 @@ export const useDownloadStore = defineStore('download', () => {
   const cidsByBvid = reactive<Record<string, number[]>>({})
   const pagesByBvid = reactive<Record<string, BiliVideoPage[]>>({})
   const pagesLoading = reactive<Record<string, boolean>>({})
-  const pagesInflight = new Map<string, Promise<BiliVideoPage[]>>()
-  const qualitiesByKey: Record<string, DownloadQn[]> = {}
-  const qualitiesInflight = new Map<string, Promise<DownloadQn[]>>()
   const snapshots = reactive<Record<string, Omit<DownloadTaskRow, 'history'>>>({})
   const history = ref<DownloadHistoryRecord[]>([])
 
@@ -261,15 +260,23 @@ export const useDownloadStore = defineStore('download', () => {
 
   function partLane(bvid: string, cid: number): DownloadPartLane {
     const item = peekItem(bvid, cid)
-    if (item) {
-      if (ACTIVE_STATUS.has(item.status)) return 'active'
-      if (item.status === 'success' || item.status === 'fail') return 'completed'
-    }
     const record = historyFor(bvid, cid)
+    if (item && ACTIVE_STATUS.has(item.status)) return 'active'
+    if (record && isDownloadRecordMissing(record)) return 'waiting'
+    if (item && (item.status === 'success' || item.status === 'fail')) return 'completed'
     if (record?.status === 'paused' || record?.status === 'downloading') return 'active'
     if (record && COMPLETED_HISTORY_STATUS.has(record.status)) return 'completed'
-    if (record) return 'completed'
     return 'waiting'
+  }
+
+  function isCidDownloaded(bvid: string, cid: number): boolean {
+    const item = peekItem(bvid, cid)
+    const record = historyFor(bvid, cid)
+    if (item && ACTIVE_STATUS.has(item.status)) return false
+    if (record && isDownloadRecordMissing(record)) return false
+    if (item?.status === 'success' && Boolean(item.outputPath)) return true
+    if (record?.status === 'completed' && Boolean(record.outputPath) && record.fileExists !== false) return true
+    return false
   }
 
   const activeList = computed<DownloadTaskRow[]>(() => {
@@ -319,9 +326,8 @@ export const useDownloadStore = defineStore('download', () => {
     let active = 0
     let completed = 0
     for (const cid of cids) {
-      const lane = partLane(bvid, cid)
-      if (lane === 'active') active += 1
-      if (lane === 'completed') completed += 1
+      if (partLane(bvid, cid) === 'active') active += 1
+      if (isCidDownloaded(bvid, cid)) completed += 1
     }
 
     const total = loaded?.length || (expectedPages > 0 ? expectedPages : cids.size)
@@ -425,49 +431,20 @@ export const useDownloadStore = defineStore('download', () => {
     }
   }
 
-  function qualitiesCacheKey(query: DownloadQualitiesQuery): string {
-    return `${query.kind ?? 'ugc'}:${query.bvid}:${query.cid}:${query.epId ?? ''}`
-  }
-
   async function loadQualities(query: DownloadQualitiesQuery): Promise<DownloadQn[]> {
-    const key = qualitiesCacheKey(query)
-    const cached = qualitiesByKey[key]
-    if (cached?.length) return cached
-    const pending = qualitiesInflight.get(key)
-    if (pending) return pending
-
-    const request = emitter
-      .invoke('download:qualities', query)
-      .then(qns => {
-        if (qns.length) qualitiesByKey[key] = qns
-        return qns
-      })
-      .finally(() => {
-        qualitiesInflight.delete(key)
-      })
-    qualitiesInflight.set(key, request)
-    return request
+    return emitter.invoke('download:qualities', query)
   }
 
   async function loadPages(bvid: string): Promise<BiliVideoPage[]> {
-    const cached = pagesByBvid[bvid]
-    if (cached?.length) return cached
-    const pending = pagesInflight.get(bvid)
-    if (pending) return pending
-
     pagesLoading[bvid] = true
-    const request = fetchVideoPages(bvid)
-      .then(pages => {
-        pagesByBvid[bvid] = pages
-        for (const page of pages) trackCid(bvid, page.cid)
-        return pages
-      })
-      .finally(() => {
-        pagesInflight.delete(bvid)
-        pagesLoading[bvid] = false
-      })
-    pagesInflight.set(bvid, request)
-    return request
+    try {
+      const pages = await fetchVideoPages(bvid)
+      pagesByBvid[bvid] = pages
+      for (const page of pages) trackCid(bvid, page.cid)
+      return pages
+    } finally {
+      pagesLoading[bvid] = false
+    }
   }
 
   const loadHistory = async (): Promise<void> => {
@@ -476,9 +453,15 @@ export const useDownloadStore = defineStore('download', () => {
       const records = await emitter.invoke('download:history:list')
       if (version !== historyLoadVersion) return
       history.value = records
+      const recordKeys = new Set(records.map(r => downloadTaskId(r.bvid, r.cid)))
       for (const record of records) {
         trackCid(record.bvid, record.cid)
         applyHistoryToState(getItem(record.bvid, record.cid), record)
+      }
+      for (const key of Object.keys(items)) {
+        if (items[key].status === 'success' && !recordKeys.has(key)) {
+          Object.assign(items[key], emptyItem())
+        }
       }
     } catch (error) {
       logger.warn('查询下载历史失败:', error)
@@ -504,16 +487,10 @@ export const useDownloadStore = defineStore('download', () => {
       const itemKey = downloadTaskId(key.bvid, key.cid)
       if (items[itemKey]) Object.assign(items[itemKey], emptyItem())
       delete snapshots[itemKey]
-      mittbus.emit('toast:add', {
-        severity: 'success',
-        message: deleteFile ? '已删除下载记录和文件' : '已删除下载记录'
-      })
+      toastSuccess(deleteFile ? '已删除下载记录和文件' : '已删除下载记录')
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message: `删除失败: ${message}`
-      })
+      const message = toErrorMessage(error)
+      toastError(`删除失败: ${message}`)
     }
   }
 
@@ -531,6 +508,7 @@ export const useDownloadStore = defineStore('download', () => {
     videoBadge,
     isCidActive,
     isCidCompleted,
+    isCidDownloaded,
     rememberTask,
     enqueuePart,
     activeList,

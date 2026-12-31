@@ -1,5 +1,6 @@
 import { shell, WebContents } from 'electron'
 import { autoUpdater, type UpdateInfo } from 'electron-updater'
+import { toErrorMessage } from '@shared/error'
 import logger from './Logger'
 
 /** macOS 未签名，检测到更新时直接引导用户去 GitHub 手动下载 */
@@ -57,7 +58,7 @@ export default class UpdateManager {
       if (info) this.sendToRenderer('update:manual-download', info)
     } catch (error) {
       logger.error('Open update download page failed:', error)
-      this.sendToRenderer('update:error', error instanceof Error ? error.message : String(error))
+      this.sendToRenderer('update:error', toErrorMessage(error))
     }
   }
 

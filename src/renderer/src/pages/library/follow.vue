@@ -19,10 +19,11 @@
       v-else
       class="library-poster-grid">
       <BangumiPosterCard
-        v-for="item in state.items"
+        v-for="(item, index) in state.items"
         :key="item.seasonId"
         :item="item"
         :selected="item.seasonId === selectedSeason?.seasonId"
+        :eager="index < 12"
         @select="selectSeason" />
     </div>
     <LibraryGridSkeleton
@@ -35,7 +36,7 @@
       <LibraryPreviewPanel
         :season="selectedSeason"
         :items="collection.items"
-        :loading="collection.loading"
+        :loading="collection.showSkeleton"
         :evaluate="evaluate" />
     </template>
   </LibraryBrowser>

@@ -76,10 +76,11 @@
 <script setup lang="ts">
 import { LogOut as LogOutIcon, RefreshCw as RefreshCwIcon } from '@lucide/vue'
 import UserCard from '@renderer/components/UserCard.vue'
-import { mittbus } from '@renderer/ipc'
 import { fetchCurrentUserInfo } from '@renderer/services/user'
 import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
+import { toastError, toastSuccess } from '@renderer/utils/toast'
+import { toErrorMessage } from '@shared/error'
 import logger from 'electron-log/renderer'
 import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
@@ -105,18 +106,12 @@ const refreshUserInfo = async (): Promise<void> => {
     const userInfo = await fetchCurrentUserInfo()
     preference.value['user-info'] = userInfo
     savePreference()
-    mittbus.emit('toast:add', {
-      severity: 'success',
-      message: '用户数据已刷新'
-    })
+    toastSuccess('用户数据已刷新')
   } catch (error) {
     logger.error('刷新用户数据失败:', error)
     preference.value['user-info'] = null
     savePreference()
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
+    toastError(toErrorMessage(error))
   } finally {
     refreshingUserInfo.value = false
   }
@@ -128,16 +123,10 @@ const handleLogout = async (): Promise<void> => {
   try {
     await authStore.logout()
     authStore.closeProfile()
-    mittbus.emit('toast:add', {
-      severity: 'success',
-      message: '本地登录信息已清空'
-    })
+    toastSuccess('本地登录信息已清空')
   } catch (error) {
     logger.error('退出登录失败:', error)
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
+    toastError(toErrorMessage(error))
   } finally {
     loggingOut.value = false
   }

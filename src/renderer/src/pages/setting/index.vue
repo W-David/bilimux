@@ -44,7 +44,7 @@
           <AlertDialogDescription>
             <div class="flex flex-col gap-1">
               <span>将重置：所有设置、登录信息。</span>
-              <span>不会删除：已下载的视频文件、下载历史、转换历史。</span>
+              <span>不会删除：已下载的视频文件、下载记录缓存、转换记录缓存。</span>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -59,9 +59,11 @@
 
 <script setup lang="ts">
 import { Save as SaveIcon } from '@lucide/vue'
-import { emitter, ipc, mittbus } from '@renderer/ipc'
+import { emitter, ipc } from '@renderer/ipc'
 import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
+import { toastError, toastSuccess } from '@renderer/utils/toast'
+import { toErrorMessage } from '@shared/error'
 import logger from 'electron-log/renderer'
 import { onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -78,19 +80,13 @@ const subscribe = ipc.on('fetch-preference', async () => {
     await fetchPreference()
   } catch (error) {
     logger.error(error)
-    mittbus.emit('toast:add', {
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error)
-    })
+    toastError(toErrorMessage(error))
   }
 })
 
 const save = (): void => {
   savePreference()
-  mittbus.emit('toast:add', {
-    severity: 'success',
-    message: '设置已保存'
-  })
+  toastSuccess('设置已保存')
 }
 
 const clear = (): void => {

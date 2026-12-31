@@ -1,5 +1,7 @@
-import { emitter, mittbus } from '@renderer/ipc'
+import { emitter } from '@renderer/ipc'
+import { resetLibraryPrefetch } from '@renderer/services/libraryPrefetch'
 import { usePreferenceStore } from '@renderer/store/preference'
+import { toastWarn } from '@renderer/utils/toast'
 import logger from 'electron-log/renderer'
 import { defineStore } from 'pinia'
 
@@ -33,10 +35,7 @@ export const useAuthStore = defineStore('auth', {
       this.profileOpen = false
       this.clearCachedUserData()
       if (message) {
-        mittbus.emit('toast:add', {
-          severity: 'warn',
-          message
-        })
+        toastWarn(message)
       }
     },
     openLogin() {
@@ -79,6 +78,7 @@ export const useAuthStore = defineStore('auth', {
       return authReadyPromise
     },
     clearCachedUserData() {
+      resetLibraryPrefetch()
       const preferenceStore = usePreferenceStore()
       preferenceStore.preference['user-info'] = null
       preferenceStore.savePreference()

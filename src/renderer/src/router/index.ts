@@ -14,20 +14,13 @@ import {
 } from '@lucide/vue'
 import Layout from '@renderer/layout/index.vue'
 import Main from '@renderer/layout/Main.vue'
-import About from '@renderer/pages/About.vue'
-import LibraryCache from '@renderer/pages/library/cache.vue'
-import LibraryCreated from '@renderer/pages/library/created.vue'
-import LibraryFollow from '@renderer/pages/library/follow.vue'
 import LibraryIndex from '@renderer/pages/library/index.vue'
-import SettingConvert from '@renderer/pages/setting/convert.vue'
-import SettingDownload from '@renderer/pages/setting/download.vue'
 import SettingIndex from '@renderer/pages/setting/index.vue'
-import SettingNormal from '@renderer/pages/setting/normal.vue'
 import TasksIndex from '@renderer/pages/tasks/index.vue'
-import TaskList from '@renderer/pages/tasks/list.vue'
 import { useAuthStore } from '@renderer/store/auth'
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
 import { findChildIndex, sectionRecord } from './utils'
+import { lazyViews } from './views'
 
 let lastLibraryTabName = 'library-created'
 let lastTasksTabName = 'tasks-all'
@@ -61,7 +54,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'created',
                 name: 'library-created',
-                component: LibraryCreated,
+                component: lazyViews.libraryCreated,
                 meta: {
                   tab: { label: '收藏', icon: BookmarkIcon }
                 }
@@ -69,7 +62,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'bangumi',
                 name: 'library-bangumi',
-                component: LibraryFollow,
+                component: lazyViews.libraryFollow,
                 meta: {
                   tab: { label: '追番', icon: ClapperboardIcon }
                 }
@@ -77,7 +70,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'cinema',
                 name: 'library-cinema',
-                component: LibraryFollow,
+                component: lazyViews.libraryFollow,
                 meta: {
                   tab: { label: '追剧', icon: TvIcon }
                 }
@@ -85,7 +78,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'cache',
                 name: 'library-cache',
-                component: LibraryCache,
+                component: lazyViews.libraryCache,
                 meta: {
                   tab: { label: '本机缓存', icon: HardDriveIcon }
                 }
@@ -105,7 +98,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'all',
                 name: 'tasks-all',
-                component: TaskList,
+                component: lazyViews.tasksList,
                 meta: {
                   tab: { label: '全部', icon: ListIcon }
                 }
@@ -113,7 +106,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'active',
                 name: 'tasks-active',
-                component: TaskList,
+                component: lazyViews.tasksList,
                 meta: {
                   tab: { label: '进行中', icon: DownloadIcon }
                 }
@@ -121,7 +114,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'complete',
                 name: 'tasks-complete',
-                component: TaskList,
+                component: lazyViews.tasksList,
                 meta: {
                   tab: { label: '已完成', icon: CircleCheckIcon }
                 }
@@ -141,7 +134,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'normal',
                 name: 'prefer-normal',
-                component: SettingNormal,
+                component: lazyViews.settingNormal,
                 meta: {
                   tab: { label: '常规设置', icon: SettingsIcon }
                 }
@@ -149,7 +142,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'convert',
                 name: 'prefer-convert',
-                component: SettingConvert,
+                component: lazyViews.settingConvert,
                 meta: {
                   tab: { label: '视频转换', icon: FilmIcon }
                 }
@@ -157,7 +150,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'download',
                 name: 'prefer-download',
-                component: SettingDownload,
+                component: lazyViews.settingDownload,
                 meta: {
                   tab: { label: '视频下载', icon: DownloadIcon }
                 }
@@ -165,7 +158,7 @@ const routes: RouteRecordRaw[] = [
               {
                 path: 'about',
                 name: 'prefer-about',
-                component: About,
+                component: lazyViews.settingAbout,
                 meta: {
                   tab: { label: '关于', icon: InfoIcon }
                 }

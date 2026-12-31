@@ -3,44 +3,49 @@
     ref="rootRef"
     class="h-full min-w-0 overflow-x-hidden overflow-y-auto border-r border-secondary bg-[#161616] p-4"
     @scroll="onScroll">
-    <div class="px-2 pb-2 text-caption text-gray-500">{{ folders.length }} 个收藏夹</div>
-    <button
-      v-for="folder in folders"
-      :key="folder.id"
-      type="button"
-      class="relative mb-1 grid w-full grid-cols-[40px_1fr] items-center gap-3 rounded-lg p-2 text-left border-l-2 border-l-transparent transition-all duration-200"
-      :class="folder.id === selectedId ? 'bg-pink-400/10 border-l-pink-400!' : 'hover:bg-white/5'"
-      @click="emit('select', folder)">
-      <!-- <span
-        v-if="folder.id === selectedId"
-        class="absolute top-2 bottom-2 left-0 w-0.5 rounded-full bg-pink-400" /> -->
-      <div class="size-10 overflow-hidden rounded-md bg-gray-900">
-        <img
-          v-if="folder.cover"
-          :src="safeCover(folder.cover)"
-          referrerpolicy="no-referrer"
-          class="h-full w-full object-cover"
-          alt="" />
-        <div
-          v-else
-          class="h-full w-full flex items-center justify-center text-gray-600">
-          <FolderIcon class="size-4" />
+    <template
+      v-for="(folder, index) in folders"
+      :key="folder.id">
+      <button
+        type="button"
+        class="relative mb-1 grid w-full grid-cols-[40px_1fr] items-center gap-3 rounded-lg border-l-2 p-2 text-left transition-all duration-200"
+        :class="
+          folder.id === selectedId ? 'border-l-pink-400! bg-pink-400/10' : 'border-l-transparent hover:bg-white/5'
+        "
+        @click="emit('select', folder)">
+        <div class="size-10 overflow-hidden rounded-md bg-gray-900">
+          <BiliImage
+            :src="folder.cover"
+            preset="avatar">
+            <template #fallback>
+              <FolderIcon class="size-4" />
+            </template>
+          </BiliImage>
         </div>
-      </div>
-      <div class="min-w-0">
-        <div
-          class="truncate text-xs"
-          :class="folder.id === selectedId ? 'text-pink-300' : 'text-foreground'">
-          {{ folder.title }}
-          <span
-            v-if="isPrivateFolder(folder)"
-            class="ml-1 rounded border border-white/10 px-1 text-3xs text-gray-400">
-            私密
-          </span>
+        <div class="min-w-0">
+          <div
+            class="flex min-w-0 items-center gap-1 text-xs"
+            :class="folder.id === selectedId ? 'text-pink-300' : 'text-foreground'">
+            <span class="truncate">{{ folder.title }}</span>
+            <span
+              v-if="isDefaultFolder(folder)"
+              class="shrink-0 rounded border border-pink-400/25 bg-pink-400/15 px-1 text-3xs text-pink-300">
+              默认
+            </span>
+            <span
+              v-if="isPrivateFolder(folder)"
+              class="shrink-0 rounded border border-white/10 px-1 text-3xs text-gray-400">
+              私密
+            </span>
+          </div>
+          <div class="mt-0.5 text-2xs text-gray-500">{{ folder.media_count }} 个内容</div>
         </div>
-        <div class="mt-0.5 text-2xs text-gray-500">{{ folder.media_count }} 个内容</div>
-      </div>
-    </button>
+      </button>
+      <div
+        v-if="isDefaultFolder(folder) && index < folders.length - 1"
+        role="separator"
+        class="mx-2 my-2 h-px bg-white/10" />
+    </template>
     <div
       v-if="loadingMore"
       class="px-2 py-2 text-center text-caption text-gray-500">
@@ -51,7 +56,8 @@
 
 <script setup lang="ts">
 import { Folder as FolderIcon } from '@lucide/vue'
-import { isPrivateFolder, safeCover } from '@renderer/utils/media'
+import BiliImage from '@renderer/components/BiliImage.vue'
+import { isDefaultFolder, isPrivateFolder } from '@renderer/utils/media'
 import type { FavoriteFolder } from '@shared/types'
 import { ref } from 'vue'
 
@@ -71,6 +77,6 @@ const rootRef = ref<HTMLElement | null>(null)
 const onScroll = (): void => {
   const el = rootRef.value
   if (!el) return
-  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) emit('load-more')
+  if (el.scrollTop + el.clientHeight >= el.scrollHeight - 240) emit('load-more')
 }
 </script>

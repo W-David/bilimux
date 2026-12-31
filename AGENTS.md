@@ -4,10 +4,10 @@ BiliMux — Electron app：片库浏览收藏 / 追番 / 追剧并下载；扫�
 
 ## Toolchain
 
-- **pnpm only** (`packageManager`: `pnpm@11.18.0`)。Node >= 22。
-- pnpm 11 配置在 `pnpm-workspace.yaml`（`allowBuilds`、`shamefullyHoist`、`pmOnFail`），不要写进 `package.json` 的 `pnpm` 字段或 `.npmrc`。
+- **pnpm only** (`packageManager`: `pnpm@12.31.0`)。Node >= 22。
+- pnpm 12 配置在 `pnpm-workspace.yaml`（`allowBuilds`、`shamefullyHoist`、`pmOnFail`），不要写进 `package.json` 的 `pnpm` 字段或 `.npmrc`。
 - `.npmrc` 只有 Electron 镜像：`electron_mirror`、`electron_builder_binaries_mirror`。安装慢可设 `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`。
-- `allowBuilds` 目前登记 `electron`、`esbuild`、`vue-demi`。带 postinstall 构建脚本的依赖先登记，否则 pnpm 11 会跳过。
+- `allowBuilds` 目前登记 `electron`、`esbuild`、`vue-demi`（以及显式跳过的 `electron-winstaller: false`）。带 postinstall 构建脚本的依赖先登记，否则 pnpm 12 会报错/跳过。
 - 非 TTY `pnpm install` 在 layout 迁移中失败：删 `node_modules` 再装。
 
 ## Commands
@@ -18,7 +18,7 @@ pnpm dev              # electron-vite dev --watch (renderer :8880)
 pnpm lint             # eslint .
 pnpm lint:fix        # eslint --fix .
 pnpm typecheck        # tsc node + vue-tsc web
-pnpm test             # vitest run（纯函数，src/**/*.test.ts）
+pnpm test             # vitest run（纯函数等，tests/**/*.test.ts）
 pnpm test:watch       # vitest
 pnpm build            # typecheck then electron-vite build → out/
 pnpm build:mac|win|linux   # build + electron-builder → dist/
@@ -26,7 +26,7 @@ pnpm build:unpack     # build + electron-builder --dir
 pnpm format           # prettier --write .
 ```
 
-单测是 Vitest，覆盖 `src/shared/` 与少量主进程纯函数（qn、命名、缓存筛选、cookie-refresh、correspond-path）。没有组件/E2E。CI（`.github/workflows/lint.yml`）：`pnpm lint`（只检查、不 `--fix`）→ `pnpm typecheck` → `pnpm test`。打 `v*` tag 发版（win/mac/linux）。
+单测是 Vitest，统一放在顶层 `tests/`（镜像 `src/` 结构），覆盖 `shared/` 与主进程纯函数等。没有组件/E2E。CI（`.github/workflows/lint.yml`）：`pnpm lint`（只检查、不 `--fix`）→ `pnpm typecheck` → `pnpm test`。打 `v*` tag 发版（win/mac/linux）。
 
 `package.json` 脚本内部用 `npm run …`；顶层请用 `pnpm`。
 
@@ -107,7 +107,7 @@ MP4Box：`getEngineBinPath()`，dev 用 `extra/<platform>/`，prod 用 app resou
 
 预览 `LibraryPreviewPanel`：UGC 与番剧同一套分集列表（单 P 一行、无全选）。默认 **不选**。高亮边框选中，不用 checkbox。下载中 / 已完成不可选。每行播放图标；进行中只显示下载图标，**片库不显示进度**。底栏固定高：清晰度 + 下载在未选时 **禁用仍显示**（单 P 全下完可藏下载区）。「全选未下载」仅总分集 > 1 且还有可选；全下完隐藏全选。标题可写 `已下载 xxP / 共 xxP`（番剧用「话」）。多 P 全下完 **不要** 底栏播放。右侧加载用等尺寸骨架，不要改回转圈文字。
 
-任务：下载 + 转换同一列表（全部 / 进行中 / 已完成）。转换 `scanned` 排除；失败/中断/缺失算已完成。下载 `paused` 算进行中，可恢复。下载进行中用扁平 `ProgressCapsule`；转换用圆形状态标，不用胶囊。完成态：播放 / 打开位置 / 删除（默认只删记录）。取消进行中下载另确认。
+任务：下载 + 转换同一列表（全部 / 进行中 / 已完成）。转换 `scanned` 排除；失败/中断算已完成。数据库将缺失产物标为 `missing` 并支持文件回到原路径自动恢复，但 UI 实时对账后从任务列表中移除 `missing`（及产物不存在的完成态），从本机缓存页移除双缺失条目。下载 `paused` 算进行中，可恢复。下载进行中用扁平 `ProgressCapsule`；转换用圆形状态标，不用胶囊。完成态：播放 / 打开位置 / 删除（默认只删记录）。取消进行中下载另确认。
 
 ### Login
 
@@ -119,6 +119,7 @@ MP4Box：`getEngineBinPath()`，dev 用 `extra/<platform>/`，prod 用 app resou
 
 - electron-store：`user-info`、`convert-config`、`download-config`、`open-at-login`、`auto-hide-window`、`bind-close-to-hide`、`log-level`。没有收藏夹缓存（`favorites-data` 已删）。
 - sqlite：`userData/downloads.db`、`userData/converts.db`。
+- 图片缓存：`userData/image-cache/`（`ImageCache`，150MB LRU，经 `bilimux-img://` 自定义协议代理远端白名单封面与本地缓存目录封面，`image-cache:stats/clear` IPC 供常规设置查看/清理）。
 - Cookie：`userData/cookies.json`（got jar，0600）。refresh_token：`userData/refresh-token`。
 - 下载产物路径：`src/shared/output-path.ts`（多 P / 番剧分目录，单 P 不建子目录）；文件名经 `sanitizeFileName`。
 

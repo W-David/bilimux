@@ -4,11 +4,16 @@
     class="flex h-full min-h-0 flex-col">
     <div class="preview-scroll">
       <Skeleton class="aspect-video w-full shrink-0 rounded-xl" />
-      <Skeleton class="mt-3 h-6 w-4/5" />
-      <Skeleton class="mt-3 h-4 w-28" />
-      <div class="mt-3 p-2 border-t border-[#252525]">
+      <div class="mt-3 h-12 flex flex-col justify-center gap-2">
+        <Skeleton class="h-4 w-4/5" />
+        <Skeleton class="h-4 w-3/5" />
+      </div>
+      <div class="mt-2 h-5 flex items-center">
+        <Skeleton class="h-4 w-28" />
+      </div>
+      <div class="mt-3 h-36 shrink-0 overflow-hidden p-2 border-t border-[#252525]">
         <div class="leading-8 text-sm font-bold text-left">简介</div>
-        <div class="flex flex-col gap-2 py-2">
+        <div class="h-24 flex flex-col gap-2 py-2">
           <Skeleton class="h-4 w-full" />
           <Skeleton class="h-4 w-11/12" />
           <Skeleton class="h-4 w-2/3" />
@@ -17,9 +22,8 @@
       <div class="mt-1.5 p-2 border-t border-[#252525]">
         <div class="leading-8 text-sm font-bold text-left">分集</div>
         <div class="flex flex-col gap-2">
-          <div class="h-8 flex items-center justify-between">
+          <div class="h-8 flex items-center">
             <Skeleton class="h-4 w-36" />
-            <Skeleton class="h-4 w-16" />
           </div>
           <Skeleton
             v-for="n in 4"
@@ -37,48 +41,61 @@
     v-else
     class="flex h-full min-h-0 flex-col">
     <div class="preview-scroll">
-      <div class="relative overflow-hidden rounded-xl bg-black">
-        <img
-          v-if="cover"
-          :src="safeCover(cover)"
-          referrerpolicy="no-referrer"
-          class="block h-auto w-full"
-          alt="" />
+      <div
+        class="relative w-full overflow-hidden rounded-xl bg-gray-900"
+        :class="isSeason ? 'aspect-3/4' : 'aspect-video'">
+        <BiliImage
+          :src="cover"
+          preset="preview"
+          :placeholder-preset="isSeason ? 'poster' : 'card'"
+          eager>
+          <template #fallback>
+            <TvIcon class="size-8" />
+          </template>
+        </BiliImage>
       </div>
-      <h2 class="mt-3 text-base text-[#f6f6f6] font-medium leading-6">{{ title }}</h2>
+      <h2 class="mt-3 h-12 line-clamp-2 break-words text-base text-[#f6f6f6] font-medium leading-6">
+        {{ title }}
+      </h2>
       <div
         v-if="isSeason"
-        class="mt-2 text-xs text-gray-500">
-        {{ seasonSubtitle }}
+        class="mt-2 h-5 flex items-center overflow-hidden whitespace-nowrap text-xs text-gray-500">
+        <span class="truncate">{{ seasonSubtitle }}</span>
       </div>
       <div
         v-else
-        class="ml-1 mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+        class="ml-1 mt-2 h-5 flex items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-gray-400">
         <span
           v-if="upName"
-          class="inline-flex items-center gap-1">
+          class="min-w-0 inline-flex items-center gap-1">
           <span
-            class="h-4 w-6 flex items-center justify-center rounded-sm bg-pink-400/20 text-3xs text-pink-400 font-bold">
+            class="h-4 w-6 shrink-0 flex items-center justify-center rounded-sm bg-pink-400/20 text-3xs text-pink-400 font-bold">
             UP
           </span>
-          {{ upName }}
+          <span class="truncate">{{ upName }}</span>
         </span>
-        <span v-if="dateText">{{ dateText }}</span>
+        <span
+          v-if="dateText"
+          class="shrink-0">
+          {{ dateText }}
+        </span>
       </div>
 
-      <div class="mt-3 p-2 border-t border-[#252525]">
+      <div class="mt-3 h-36 shrink-0 overflow-hidden p-2 border-t border-[#252525]">
         <div class="leading-8 text-sm font-bold text-left">简介</div>
         <div
           v-if="introLoading"
-          class="flex flex-col gap-2 py-2">
+          class="h-24 flex flex-col gap-2 py-2">
           <Skeleton class="h-4 w-full" />
           <Skeleton class="h-4 w-11/12" />
           <Skeleton class="h-4 w-2/3" />
         </div>
-        <div v-else>
+        <div
+          v-else
+          class="h-24 overflow-x-hidden overflow-y-auto pr-1">
           <p
             v-if="intro"
-            class="min-w-0 overflow-x-hidden whitespace-pre-wrap wrap-anywhere text-xs text-zinc-400 leading-6">
+            class="min-w-0 whitespace-pre-wrap wrap-anywhere text-xs text-zinc-400 leading-6">
             {{ introText }}
           </p>
           <p
@@ -96,9 +113,8 @@
         <div
           v-if="episodesLoading"
           class="flex flex-col gap-2">
-          <div class="h-8 flex items-center justify-between">
+          <div class="h-8 flex items-center">
             <Skeleton class="h-4 w-36" />
-            <Skeleton class="h-4 w-16" />
           </div>
           <Skeleton
             v-for="n in episodeSkeletonCount"
@@ -167,7 +183,7 @@
         v-else
         class="flex w-full items-center gap-2">
         <Skeleton
-          v-if="showFooterDownload && qualitiesLoading"
+          v-if="showFooterDownload && showQualitiesSkeleton"
           class="h-7 w-30 shrink-0 rounded-lg" />
         <Select
           v-else-if="showFooterDownload"
@@ -218,15 +234,19 @@ import {
   CircleCheck as CircleCheckIcon,
   CirclePlay as CirclePlayIcon,
   Download as DownloadIcon,
-  Loader
+  Loader,
+  Tv as TvIcon
 } from '@lucide/vue'
+import BiliImage from '@renderer/components/BiliImage.vue'
 import ProgressCapsule from '@renderer/components/ProgressCapsule.vue'
-import { mittbus } from '@renderer/ipc'
+import { useDelayedFlag } from '@renderer/composables/useDelayedFlag'
+import { SKELETON_DELAY_MS } from '@renderer/constants/ui'
 import { openLocalPath } from '@renderer/utils/open-file'
+import { toastError } from '@renderer/utils/toast'
 import { fetchVideoDetail } from '@renderer/services/library'
 import { useDownloadStore } from '@renderer/store/download'
 import { usePreferenceStore } from '@renderer/store/preference'
-import { formatDate, safeCover } from '@renderer/utils/media'
+import { formatDate } from '@renderer/utils/media'
 import {
   clampDownloadQn,
   DOWNLOAD_QN_OPTIONS,
@@ -234,8 +254,9 @@ import {
   pickPreferredDownloadQn,
   type DownloadQn
 } from '@shared/download'
-import type { BangumiFollowItem, BiliVideoPage, CollectionMedia } from '@shared/types'
-import { computed, ref, watch } from 'vue'
+import type { BangumiFollowItem, BiliVideoPage, CollectionMedia, VideoViewDetail } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 type EpisodeRow = {
   key: string
@@ -265,7 +286,10 @@ const props = withDefaults(
 
 const downloadStore = useDownloadStore()
 const preferenceStore = usePreferenceStore()
-const detailLoading = ref(false)
+const introSkeleton = useDelayedFlag(SKELETON_DELAY_MS)
+const showIntroSkeleton = introSkeleton.visible
+const pagesSkeleton = useDelayedFlag(SKELETON_DELAY_MS)
+const showPagesSkeleton = pagesSkeleton.visible
 const introOverride = ref('')
 const ownerOverride = ref('')
 const dateOverride = ref(0)
@@ -274,6 +298,8 @@ const selectedKeys = ref<string[]>([])
 const selectedQn = ref<DownloadQn>(clampDownloadQn(preferenceStore.preference['download-config'].qn))
 const availableQns = ref<DownloadQn[]>([])
 const qualitiesLoading = ref(false)
+const qualitiesSkeleton = useDelayedFlag(SKELETON_DELAY_MS)
+const showQualitiesSkeleton = qualitiesSkeleton.visible
 let loadSeq = 0
 
 const isSeason = computed(() => Boolean(props.season))
@@ -307,8 +333,10 @@ const isMultiPart = computed(() => {
   return (Number(video.value?.page) || 0) > 1
 })
 const showEpisodes = computed(() => isSeason.value || Boolean(video.value))
-const introLoading = computed(() => (isSeason.value ? props.loading : detailLoading.value))
-const episodesLoading = computed(() => (isSeason.value ? props.loading : pagesLoading.value))
+const introLoading = computed(() => (isSeason.value ? props.loading : showIntroSkeleton.value && !intro.value))
+const episodesLoading = computed(() =>
+  isSeason.value ? props.loading : showPagesSkeleton.value && !pages.value.length
+)
 const episodeSkeletonCount = computed(() => {
   if (isSeason.value) return 6
   const count = Number(video.value?.page) || 1
@@ -329,8 +357,7 @@ const isOgvActive = (item: CollectionMedia): boolean => {
 }
 
 const isPartDownloaded = (bvid: string, cid: number): boolean => {
-  const state = downloadStore.getItem(bvid, cid)
-  return state.status === 'success' && Boolean(state.outputPath)
+  return downloadStore.isCidDownloaded(bvid, cid)
 }
 
 const playPathOf = (item: CollectionMedia): string => {
@@ -458,11 +485,38 @@ const applyQualities = (qns: DownloadQn[]): void => {
   selectedQn.value = pickPreferredDownloadQn(availableQns.value, preferredQn.value)
 }
 
+function startDetailLoading(): void {
+  introSkeleton.start()
+}
+
+function stopDetailLoading(): void {
+  introSkeleton.stop()
+}
+
+function startPagesLoading(): void {
+  pagesSkeleton.start()
+}
+
+function stopPagesLoading(): void {
+  pagesSkeleton.stop()
+}
+
+function startQualitiesLoading(): void {
+  qualitiesLoading.value = true
+  qualitiesSkeleton.start()
+}
+
+function stopQualitiesLoading(): void {
+  qualitiesLoading.value = false
+  qualitiesSkeleton.stop()
+}
+
 const loadQualitiesFor = async (
   seq: number,
   query: { bvid: string; cid: number; kind?: 'ugc' | 'ogv'; epId?: number }
 ): Promise<void> => {
-  qualitiesLoading.value = true
+  if (seq !== loadSeq) return
+  startQualitiesLoading()
   try {
     const qns = await downloadStore.loadQualities(query)
     if (seq !== loadSeq) return
@@ -471,7 +525,7 @@ const loadQualitiesFor = async (
     if (seq !== loadSeq) return
     applyQualities([])
   } finally {
-    if (seq === loadSeq) qualitiesLoading.value = false
+    if (seq === loadSeq) stopQualitiesLoading()
   }
 }
 
@@ -576,52 +630,67 @@ const playEpisode = async (key: string): Promise<void> => {
 watch(
   () => props.payload?.video.bvid ?? props.season?.seasonId ?? '',
   () => {
+    stopQualitiesLoading()
     availableQns.value = []
-    qualitiesLoading.value = Boolean(props.payload || props.season)
   }
 )
 
+const applyDetail = (detail: VideoViewDetail): void => {
+  introOverride.value = detail.desc
+  ownerOverride.value = detail.owner.name
+  dateOverride.value = detail.pubdate
+}
+
+const loadUgcDetail = async (seq: number, bvid: string): Promise<void> => {
+  startDetailLoading()
+  try {
+    const detail = await fetchVideoDetail(bvid)
+    if (seq !== loadSeq) return
+    applyDetail(detail)
+  } catch {
+    // 收藏列表里的 intro / upper / pubtime 仍可兜底显示
+  } finally {
+    if (seq === loadSeq) stopDetailLoading()
+  }
+}
+
+const loadUgcPages = async (seq: number, bvid: string): Promise<void> => {
+  startPagesLoading()
+  try {
+    const list = await downloadStore.loadPages(bvid)
+    if (seq !== loadSeq) return
+    const cid = list[0]?.cid
+    if (cid) {
+      void loadQualitiesFor(seq, { bvid, cid, kind: 'ugc' })
+    } else {
+      applyQualities([])
+      stopQualitiesLoading()
+    }
+  } catch (error) {
+    if (seq !== loadSeq) return
+    applyQualities([])
+    stopQualitiesLoading()
+    toastError(toErrorMessage(error))
+  } finally {
+    if (seq === loadSeq) stopPagesLoading()
+  }
+}
+
 watch(
   () => props.payload,
-  async payload => {
+  payload => {
     const seq = ++loadSeq
     introOverride.value = ''
     ownerOverride.value = ''
     dateOverride.value = 0
     selectedCids.value = []
+    stopDetailLoading()
+    stopPagesLoading()
     if (!payload || payload.kind !== 'ugc') return
 
-    try {
-      const list = await downloadStore.loadPages(payload.video.bvid)
-      if (seq !== loadSeq) return
-      const cid = list[0]?.cid
-      if (cid) {
-        void loadQualitiesFor(seq, { bvid: payload.video.bvid, cid, kind: 'ugc' })
-      } else {
-        applyQualities([])
-        qualitiesLoading.value = false
-      }
-    } catch (error) {
-      if (seq !== loadSeq) return
-      applyQualities([])
-      qualitiesLoading.value = false
-      mittbus.emit('toast:add', {
-        severity: 'error',
-        message: error instanceof Error ? error.message : String(error)
-      })
-    }
-    detailLoading.value = true
-    try {
-      const detail = await fetchVideoDetail(payload.video.bvid)
-      if (seq !== loadSeq) return
-      introOverride.value = detail.desc
-      ownerOverride.value = detail.owner.name || ownerOverride.value
-      dateOverride.value = detail.pubdate
-    } catch {
-      // 收藏列表里的 intro 仍可兜底显示
-    } finally {
-      if (seq === loadSeq) detailLoading.value = false
-    }
+    const bvid = payload.video.bvid
+    void loadUgcDetail(seq, bvid)
+    void loadUgcPages(seq, bvid)
   }
 )
 
@@ -651,4 +720,10 @@ watch(
     selectedKeys.value = []
   }
 )
+
+onBeforeUnmount(() => {
+  introSkeleton.dispose()
+  pagesSkeleton.dispose()
+  qualitiesSkeleton.dispose()
+})
 </script>

@@ -7,10 +7,12 @@ import {
   ProcessItemProgressArgs,
   VideoTaskInfo
 } from '@shared/types'
+import { toErrorMessage } from '@shared/error'
 import { EventEmitter } from 'node:events'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { MP3_SUFFIX, MP4_SUFFIX, OUTPUT_DIR_NAME, PLAYURL_FILE_NAME, VIDEO_INFO_FILE_NAME } from '../config/constants'
+import { dashMediaUrl, type DashMedia } from '@shared/download'
 import { sanitizeFileName } from '@shared/filename'
 import { createDirIfNotExist, getEngineBinPath, isExist, isValidFile, mapLimit } from '../utils'
 import ConfigManager from './ConfigManager'
@@ -23,6 +25,52 @@ export type ConvertTaskResult = {
   duration: number
   skipped: boolean
   fileSize: number
+}
+
+/**
+ * 探测 m4s 文件是否带有 B 站客户端的 9 字节 '000000000' 混淆头
+ */
+export async function hasObfuscatedM4sHeader(filePath: string): Promise<boolean> {
+  let file: fs.FileHandle | null = null
+  try {
+    file = await fs.open(filePath, 'r')
+    const buffer = Buffer.alloc(9)
+    const { bytesRead } = await file.read(buffer, 0, 9, 0)
+    return bytesRead === 9 && buffer.toString() === '000000000'
+  } finally {
+    if (file) await file.close()
+  }
+}
+
+function urlFileName(rawUrl: string | undefined): string {
+  if (!rawUrl) return ''
+  const pathPart = rawUrl.split('?')[0] ?? ''
+  return pathPart.split('/').pop()?.trim() ?? ''
+}
+
+/**
+ * 从缓存目录的 playurl.json 安全提取音视频文件名（兼容 data/result 与 baseUrl/base_url）
+ */
+export function extractCacheDashFileNames(playUrlData: unknown): { videoName: string; audioName: string } | null {
+  if (!playUrlData || typeof playUrlData !== 'object') return null
+  const root = playUrlData as {
+    data?: { dash?: { video?: unknown; audio?: unknown } }
+    result?: { dash?: { video?: unknown; audio?: unknown } }
+  }
+  const dash = root.data?.dash ?? root.result?.dash
+  if (!dash || typeof dash !== 'object') return null
+
+  const videos = Array.isArray(dash.video) ? dash.video : []
+  const audios = Array.isArray(dash.audio) ? dash.audio : []
+  const firstVideo = videos[0] && typeof videos[0] === 'object' ? (videos[0] as DashMedia) : undefined
+  const firstAudio = audios[0] && typeof audios[0] === 'object' ? (audios[0] as DashMedia) : undefined
+  if (!firstVideo || !firstAudio) return null
+
+  const videoName = urlFileName(dashMediaUrl(firstVideo))
+  const audioName = urlFileName(dashMediaUrl(firstAudio))
+  if (!videoName || !audioName) return null
+
+  return { videoName, audioName }
 }
 
 export class ComposEngine extends EventEmitter<ComposEventMap> {
@@ -76,7 +124,8 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       }
 
       const rawBVS = await this.generateBVS(cachePath)
-      const [validBVS] = await this.pickupBVS(rawBVS, { silent: true })
+      const validBVS = (await this.pickupBVS(rawBVS, { silent: true }))[0]
+      const validBvidSet = new Set(validBVS.map(bv => bv.bvid).filter(Boolean))
       const finished = this.historyStore.getFinishedBvids()
       const keepBvids: string[] = []
       let inserted = 0
@@ -90,12 +139,12 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       this.historyStore.removeStaleScanned(keepBvids)
 
       return {
-        pending: this.historyStore.countWaitingConvert(),
+        pending: this.historyStore.countWaitingConvert(validBvidSet),
         inserted,
         cacheOk: true
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const message = toErrorMessage(error)
       logger.error(`缓存扫描失败: ${message}`)
       return {
         pending: this.historyStore.countWaitingConvert(),
@@ -109,9 +158,9 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
   }
 
   /**
-   * 转换库中待处理任务（缓存扫描 / 失败 / 中断 / 丢失）
+   * 转换库中待处理任务（缓存扫描 / 失败 / 中断 / 丢失）；传入 bvid 时仅转换该条
    */
-  public async run(): Promise<void> {
+  public async run(targetBvid?: string): Promise<void> {
     if (this.isRunning) {
       logger.warn('已在合成中，忽略重复请求')
       return
@@ -141,7 +190,8 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       }
 
       const pending = this.historyStore.listPendingConvert()
-      const rebuilt = await mapLimit(pending, 4, async item => {
+      const targets = targetBvid ? pending.filter(item => item.bvid === targetBvid) : pending
+      const rebuilt = await mapLimit(targets, 4, async item => {
         if (!item.sourceDir) return null
         return this.getVideoTaskInfo(item.sourceDir)
       })
@@ -151,14 +201,14 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
 
       if (validBVS.length === 0) {
         this.emit('convert:broke', {
-          reason: '没有待转换的任务，请先缓存扫描'
+          reason: targetBvid ? '原缓存文件已不存在，无法转换' : '没有待转换的任务，请先缓存扫描'
         })
         return
       }
 
       await this.syntheticTask(validBVS, config)
     } catch (error) {
-      const message = `合成失败: ${error instanceof Error ? error.message : String(error)}`
+      const message = `合成失败: ${toErrorMessage(error)}`
       logger.error(message)
       this.emit('convert:broke', {
         reason: message
@@ -183,48 +233,50 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       // 开始时间戳
       const start = new Date().getTime()
 
-      // 转换 (Transform)
+      // 转换 (Transform)：仅对带 9 字节混淆头的 m4s 做去头拷贝，未混淆文件直接传给 MP4Box
+      const createdIntermediates = new Set<string>()
+      let muxVideoPath = videoM4sPath
+      let muxAudioPath = audioM4sPath
+
       // 视频
       const isVideoExist = await isExist(videoMp4Path)
-      if (!isVideoExist || replaceExisting) {
-        await this.transformFile(videoM4sPath, videoMp4Path)
-        const message = `已转换视频${replaceExisting ? '（覆盖）' : ''}: ${videoM4sPath} -> ${videoMp4Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+      if (await hasObfuscatedM4sHeader(videoM4sPath)) {
+        muxVideoPath = videoMp4Path
+        createdIntermediates.add(videoMp4Path)
+        if (!isVideoExist || replaceExisting) {
+          await this.transformFile(videoM4sPath, videoMp4Path)
+          logger.debug(`已转换视频${replaceExisting ? '（覆盖）' : ''}: ${videoM4sPath} -> ${videoMp4Path}`)
+        } else {
+          logger.debug(`视频已存在,跳过转换: ${videoMp4Path}`)
+        }
       } else {
-        const message = `视频已存在,跳过转换: ${videoMp4Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+        logger.debug(`视频无混淆头，免拷贝直接合成: ${videoM4sPath}`)
       }
+      this.emit('convert:item:progress', {
+        bvid: bv.bvid,
+        type: 'preprocess',
+        progress: 0
+      })
 
       // 音频
       const isAudioExist = await isExist(audioMp3Path)
-      if (!isAudioExist || replaceExisting) {
-        await this.transformFile(audioM4sPath, audioMp3Path)
-        const message = `已转换音频${replaceExisting ? '（覆盖）' : ''}: ${audioM4sPath} -> ${audioMp3Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+      if (await hasObfuscatedM4sHeader(audioM4sPath)) {
+        muxAudioPath = audioMp3Path
+        createdIntermediates.add(audioMp3Path)
+        if (!isAudioExist || replaceExisting) {
+          await this.transformFile(audioM4sPath, audioMp3Path)
+          logger.debug(`已转换音频${replaceExisting ? '（覆盖）' : ''}: ${audioM4sPath} -> ${audioMp3Path}`)
+        } else {
+          logger.debug(`音频已存在,跳过转换: ${audioMp3Path}`)
+        }
       } else {
-        const message = `音频已存在,跳过转换: ${audioMp3Path}`
-        logger.debug(message)
-        this.emit('convert:item:progress', {
-          bvid: bv.bvid,
-          type: 'preprocess',
-          progress: 0
-        })
+        logger.debug(`音频无混淆头，免拷贝直接合成: ${audioM4sPath}`)
       }
+      this.emit('convert:item:progress', {
+        bvid: bv.bvid,
+        type: 'preprocess',
+        progress: 0
+      })
 
       // 合成 (Composition)
       const isOutputExist = await isExist(outputFilePath)
@@ -232,8 +284,8 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         await createDirIfNotExist(path.dirname(outputFilePath))
         await this.muxWithEngine({
           bvInfo: bv,
-          videoFile: videoMp4Path,
-          audioFile: audioMp3Path,
+          videoFile: muxVideoPath,
+          audioFile: muxAudioPath,
           outputFile: outputFilePath
         })
         const message = `已合成文件${replaceExisting ? '（覆盖）' : ''}: ${outputFilePath}`
@@ -246,13 +298,10 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       const duration = new Date().getTime() - start
       const skipped = isOutputExist && !replaceExisting
       const stat = await fs.stat(outputFilePath).catch(() => null)
-      // 合成成功且产物仍在时清理中间转换文件，避免缓存目录长期翻倍占用磁盘
-      if (stat) {
-        await Promise.all([
-          fs.rm(videoMp4Path, { force: true }).catch(() => undefined),
-          fs.rm(audioMp3Path, { force: true }).catch(() => undefined)
-        ])
-        logger.info(`已清理中间产物: ${videoMp4Path}, ${audioMp3Path}`)
+      // 合成成功且产物仍在时仅清理实际使用过的中间转换文件，绝不触碰原缓存 m4s
+      if (stat && createdIntermediates.size > 0) {
+        await Promise.all([...createdIntermediates].map(file => fs.rm(file, { force: true }).catch(() => undefined)))
+        logger.info(`已清理中间产物: ${[...createdIntermediates].join(', ')}`)
       }
       return { duration, skipped, fileSize: stat?.size ?? 0 }
     }
@@ -295,7 +344,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
             const end = {
               bvid: bv.bvid,
               success: false,
-              message: error instanceof Error ? error.message : String(error),
+              message: toErrorMessage(error),
               outputPath: outputFilePath,
               skipped: false
             }
@@ -389,7 +438,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       const taskInfos = await mapLimit(cacheDirs, 4, cacheDir => this.getVideoTaskInfo(cacheDir))
       return taskInfos.filter((info): info is VideoTaskInfo => Boolean(info))
     } catch (error) {
-      logger.error(`扫描缓存失败: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`扫描缓存失败: ${toErrorMessage(error)}`)
       throw error
     }
   }
@@ -414,9 +463,32 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
 
       return dirs
     } catch (error) {
-      logger.error(`获取缓存目录失败: ${cachePath}, 错误: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`获取缓存目录失败: ${cachePath}, 错误: ${toErrorMessage(error)}`)
       throw error
     }
+  }
+
+  private async resolveLocalCoverPath(dirPath: string, rawCoverPath: unknown): Promise<string> {
+    const candidates: string[] = []
+    if (typeof rawCoverPath === 'string' && rawCoverPath.trim()) {
+      const trimmed = rawCoverPath.trim()
+      if (path.isAbsolute(trimmed)) {
+        candidates.push(trimmed, path.join(dirPath, path.basename(trimmed)))
+      } else {
+        candidates.push(path.join(dirPath, trimmed))
+      }
+    }
+    candidates.push(path.join(dirPath, 'group.jpg'), path.join(dirPath, 'cover.jpg'))
+
+    for (const candidate of new Set(candidates)) {
+      try {
+        const stat = await fs.stat(candidate)
+        if (stat.isFile()) return candidate
+      } catch {
+        // 尝试下一个候选封面文件
+      }
+    }
+    return ''
   }
 
   /**
@@ -453,7 +525,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       videoTaskInfo.bvid = videoInfoData.bvid
       videoTaskInfo.uname = videoInfoData.uname
       videoTaskInfo.coverUrl = videoInfoData.coverUrl
-      videoTaskInfo.coverPath = videoInfoData.coverPath
+      videoTaskInfo.coverPath = await this.resolveLocalCoverPath(dirPath, videoInfoData.coverPath)
       videoTaskInfo.title = videoInfoData.title
       videoTaskInfo.groupTitle = videoInfoData.groupTitle
       videoTaskInfo.status = videoInfoData.status
@@ -461,17 +533,10 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       const playUrlPath = path.join(dirPath, PLAYURL_FILE_NAME)
       const playUrlContent = await fs.readFile(playUrlPath, 'utf8')
       const playUrlData = JSON.parse(playUrlContent)
-      const dash = playUrlData.data?.dash || playUrlData.result?.dash
+      const streamNames = extractCacheDashFileNames(playUrlData)
 
-      if (dash) {
-        const videoUrl = dash.video[0].baseUrl
-        const audioUrl = dash.audio[0].baseUrl
-
-        const videoAffix = videoUrl.split('?')[0]
-        const audioAffix = audioUrl.split('?')[0]
-
-        const videoName = videoAffix.split('/').slice(-1)[0]
-        const audioName = audioAffix.split('/').slice(-1)[0]
+      if (streamNames) {
+        const { videoName, audioName } = streamNames
 
         const videoPath = path.join(dirPath, videoName)
         const audioPath = path.join(dirPath, audioName)
@@ -501,7 +566,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
 
       // 返回默认的视频和音频文件名
     } catch (error) {
-      logger.error(`获取文件信息失败: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`获取文件信息失败: ${toErrorMessage(error)}`)
       return null
     }
   }
@@ -570,7 +635,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         readStream.pipe(writeStream)
       })
     } catch (error) {
-      logger.error(`转换文件失败: ${src} -> ${dst}, 错误: ${error instanceof Error ? error.message : String(error)}`)
+      logger.error(`转换文件失败: ${src} -> ${dst}, 错误: ${toErrorMessage(error)}`)
       throw error
     } finally {
       if (srcFile) await srcFile.close()
@@ -643,22 +708,30 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
     await createDirIfNotExist(path.dirname(outputPath))
     await createDirIfNotExist(tempDir)
 
-    const tempVideoPath = path.join(tempDir, 'video.mp4')
-    const tempAudioPath = path.join(tempDir, 'audio.mp3')
-
     onProgress?.('preprocess', 0)
-    await this.transformFile(videoPath, tempVideoPath)
+    let muxVideoPath = videoPath
+    if (await hasObfuscatedM4sHeader(videoPath)) {
+      const tempVideoPath = path.join(tempDir, 'video.mp4')
+      await this.transformFile(videoPath, tempVideoPath)
+      muxVideoPath = tempVideoPath
+    }
     throwIfAborted()
     onProgress?.('preprocess', 50)
-    await this.transformFile(audioPath, tempAudioPath)
+
+    let muxAudioPath = audioPath
+    if (await hasObfuscatedM4sHeader(audioPath)) {
+      const tempAudioPath = path.join(tempDir, 'audio.mp3')
+      await this.transformFile(audioPath, tempAudioPath)
+      muxAudioPath = tempAudioPath
+    }
     throwIfAborted()
     onProgress?.('preprocess', 100)
 
     await this.muxWithEngine(
       {
         bvInfo: { bvid } as VideoTaskInfo,
-        videoFile: tempVideoPath,
-        audioFile: tempAudioPath,
+        videoFile: muxVideoPath,
+        audioFile: muxAudioPath,
         outputFile: outputPath
       },
       {

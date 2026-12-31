@@ -17,6 +17,7 @@ export interface ConvertTask {
   groupTitle?: string
   sourceDir?: string
   coverUrl?: string
+  coverPath?: string
   outputPath?: string
   runId?: string
   startedAt?: number | null
@@ -25,4 +26,5 @@ export interface ConvertTask {
   durationMs?: number | null
   fileSize?: number | null
   fileExists?: boolean
+  sourceExists?: boolean
 }

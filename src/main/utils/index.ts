@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import fs from 'fs/promises'
 import path from 'path'
+import { toErrorMessage } from '@shared/error'
 import { ENGINE_BIN_MAP } from '../config/constants'
 import logger from '../core/Logger'
 
@@ -33,7 +34,7 @@ export async function createDirIfNotExist(path: string): Promise<void> {
     await fs.mkdir(path, { recursive: true })
     logger.debug(`目录创建成功: ${path}`)
   } catch (error) {
-    logger.error(`创建目录失败: ${error instanceof Error ? error.message : String(error)}`)
+    logger.error(`创建目录失败: ${toErrorMessage(error)}`)
     throw error
   }
 }
@@ -49,7 +50,7 @@ export async function isValidFile(filePath: string, mode: number = fs.constants.
     await fs.access(filePath, mode)
     return ''
   } catch (error) {
-    const errorMsg = error instanceof Error ? error.message : String(error)
+    const errorMsg = toErrorMessage(error)
     const errorCode = error instanceof Error && 'code' in error ? (error as NodeJS.ErrnoException).code : undefined
     const codeMap: Record<string, string> = {
       ENOENT: '文件或目录不存在',
@@ -128,6 +129,16 @@ export async function checkFilesExist(paths: string[]): Promise<Map<string, bool
   const workerCount = Math.min(16, uniquePaths.length)
   await Promise.all(Array.from({ length: workerCount }, () => worker()))
   return result
+}
+
+/** 读取文件大小，失败时返回兜底值 */
+export async function safeStatSize(filePath: string, fallback: number): Promise<number> {
+  try {
+    const stat = await fs.stat(filePath)
+    return stat.size
+  } catch {
+    return fallback
+  }
 }
 
 /**

@@ -15,14 +15,17 @@ const PREFERENCE_KEYS = [
   'log-level'
 ] as const
 
-function mergePreference(app: Application, incoming: UserStore): UserStore {
+function mergePreference(app: Application, incoming: UserStore): Required<UserStore> {
   const current = app.configManager.getStore()
   const engineBinPath = getEngineBinPath(app.context.platform)
   const convertIncoming = incoming['convert-config']
   const downloadIncoming = incoming['download-config']
 
   return {
-    'user-info': 'user-info' in incoming ? incoming['user-info'] : current['user-info'],
+    'user-info':
+      'user-info' in incoming && incoming['user-info'] !== undefined
+        ? incoming['user-info']
+        : (current['user-info'] ?? null),
     'convert-config': {
       ...current['convert-config'],
       ...(convertIncoming ?? {}),
@@ -57,6 +60,7 @@ export function registerPreferenceIpc(app: Application): void {
     app.configManager.store.clear()
     void app.cookieSession.clearRefreshToken()
     void app.httpClient.logout()
+    app.requestService.clear()
     app.windowManager.sendCommandToAll('fetch-preference')
     logger.debug('preference reseted')
   })
@@ -68,6 +72,7 @@ export function registerPreferenceIpc(app: Application): void {
   app.ipcManager.mainIpc.handle('persist-cookie', async (_, refreshToken?: string) => {
     await app.httpClient.saveCookieJar()
     await app.cookieSession.saveRefreshToken(refreshToken)
+    app.requestService.clear()
   })
 
   app.ipcManager.mainIpc.handle('auth:ensure', () => {
@@ -80,6 +85,8 @@ export function registerPreferenceIpc(app: Application): void {
 
   app.ipcManager.mainIpc.handle('logout', async () => {
     await app.cookieSession.clearRefreshToken()
-    return app.httpClient.logout()
+    const result = await app.httpClient.logout()
+    app.requestService.clear()
+    return result
   })
 }
