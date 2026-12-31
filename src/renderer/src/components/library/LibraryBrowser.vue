@@ -29,7 +29,7 @@
         </div>
         <button
           type="button"
-          class="absolute right-4 bottom-4 z-10 flex size-9 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-subtle transition-colors duration-150 hover:bg-white/6 hover:text-foreground"
+          class="absolute right-4 bottom-4 z-10 flex size-9 cursor-pointer items-center justify-center rounded-full bg-sidebar/90 text-subtle transition-colors duration-150 hover:bg-sidebar hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="loading"
           aria-label="刷新"
           title="刷新"

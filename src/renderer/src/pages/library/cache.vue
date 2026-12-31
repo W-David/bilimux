@@ -6,15 +6,17 @@
       <LibraryDownloadFilter
         v-if="showFilter"
         v-model="filter" />
-      <Button
+      <button
         v-if="items.length"
-        class="ml-auto h-8 px-3"
-        variant="outline"
+        type="button"
+        class="ml-auto inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-sidebar/90 px-3.5 text-xs font-medium text-subtle transition-colors duration-150 hover:bg-sidebar hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
         :disabled="busy"
         @click="scanAndConvert">
-        <RefreshCwIcon :class="busy ? 'animate-spin' : ''" />
+        <RefreshCwIcon
+          class="size-3.5"
+          :class="busy ? 'animate-spin' : ''" />
         缓存扫描
-      </Button>
+      </button>
     </div>
     <div
       class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-4 pb-4"
@@ -28,13 +30,16 @@
         class="h-full flex flex-col items-center justify-center gap-3 text-subtle">
         <HardDriveIcon class="size-8 text-faint" />
         <span class="text-sm">{{ emptyCopy }}</span>
-        <Button
-          variant="outline"
+        <button
+          type="button"
+          class="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-sidebar/90 px-3.5 text-xs font-medium text-subtle transition-colors duration-150 hover:bg-sidebar hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="busy"
           @click="scanAndConvert">
-          <RefreshCwIcon :class="busy ? 'animate-spin' : ''" />
+          <RefreshCwIcon
+            class="size-3.5"
+            :class="busy ? 'animate-spin' : ''" />
           缓存扫描
-        </Button>
+        </button>
       </div>
       <div
         v-else
