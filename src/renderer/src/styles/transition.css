@@ -41,18 +41,6 @@
   opacity: 0;
 }
 
-/* 同组标签切换：参考 B 站首页，仅做淡入淡出 */
-.tab-fade-enter-active,
-.tab-fade-leave-active {
-  transition: opacity 0.25s ease;
-  will-change: opacity;
-}
-
-.tab-fade-enter-from,
-.tab-fade-leave-to {
-  opacity: 0;
-}
-
 /* 分组内左右滑动过渡 */
 .slide-left-enter-active,
 .slide-left-leave-active,

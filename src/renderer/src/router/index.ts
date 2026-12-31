@@ -176,7 +176,9 @@ router.afterEach((to, from) => {
     toSection?.name &&
     toSection.name === fromSection?.name
   ) {
-    to.meta.transition = 'tab-fade'
+    const toGroupIndex = findChildIndex(toSection, to.matched[3])
+    const fromGroupIndex = findChildIndex(fromSection, from.matched[3])
+    to.meta.transition = toGroupIndex >= fromGroupIndex ? 'slide-left' : 'slide-right'
   } else {
     to.meta.transition = toPageIndex >= fromPageIndex ? 'slide-up' : 'slide-down'
   }
