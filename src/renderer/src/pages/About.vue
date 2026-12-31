@@ -88,7 +88,7 @@ const versionList = computed(() => [
 </script>
 
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-8 py-6">
+  <div class="flex w-full flex-col gap-6">
     <div class="flex items-center gap-4">
       <img
         src="../assets/bilimux.svg"

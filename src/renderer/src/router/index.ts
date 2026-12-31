@@ -3,9 +3,7 @@ import {
   CircleCheck as CircleCheckIcon,
   Clapperboard as ClapperboardIcon,
   Download as DownloadIcon,
-  Film as FilmIcon,
   HardDrive as HardDriveIcon,
-  Info as InfoIcon,
   Library as LibraryIcon,
   List as ListIcon,
   ListTodo as ListTodoIcon,
@@ -24,7 +22,6 @@ import { lazyViews } from './views'
 
 let lastLibraryTabName = 'library-created'
 let lastTasksTabName = 'tasks-all'
-let lastSettingTabName = 'prefer-normal'
 
 export function defaultLibraryTabName(authenticated: boolean): string {
   if (!authenticated) return 'library-cache'
@@ -125,45 +122,10 @@ const routes: RouteRecordRaw[] = [
             path: 'prefer',
             name: 'prefer',
             component: SettingIndex,
-            redirect: () => ({ name: lastSettingTabName }),
             meta: {
               switchTransition: true,
               menu: { label: '设置', icon: SettingsIcon, description: '设置' }
-            },
-            children: [
-              {
-                path: 'normal',
-                name: 'prefer-normal',
-                component: lazyViews.settingNormal,
-                meta: {
-                  tab: { label: '常规设置', icon: SettingsIcon }
-                }
-              },
-              {
-                path: 'convert',
-                name: 'prefer-convert',
-                component: lazyViews.settingConvert,
-                meta: {
-                  tab: { label: '视频转换', icon: FilmIcon }
-                }
-              },
-              {
-                path: 'download',
-                name: 'prefer-download',
-                component: lazyViews.settingDownload,
-                meta: {
-                  tab: { label: '视频下载', icon: DownloadIcon }
-                }
-              },
-              {
-                path: 'about',
-                name: 'prefer-about',
-                component: lazyViews.settingAbout,
-                meta: {
-                  tab: { label: '关于', icon: InfoIcon }
-                }
-              }
-            ]
+            }
           }
         ]
       }
@@ -192,9 +154,7 @@ router.beforeEach(async to => {
 router.afterEach((to, from) => {
   if (to.meta.switchTransition && typeof to.name === 'string') {
     const section = sectionRecord(to)
-    if (section?.name === 'prefer') {
-      lastSettingTabName = to.name
-    } else if (section?.name === 'library' && to.meta.tab) {
+    if (section?.name === 'library' && to.meta.tab) {
       lastLibraryTabName = to.name
     } else if (section?.name === 'tasks' && to.meta.tab) {
       lastTasksTabName = to.name
@@ -216,9 +176,7 @@ router.afterEach((to, from) => {
     toSection?.name &&
     toSection.name === fromSection?.name
   ) {
-    const toGroupIndex = findChildIndex(toSection, to.matched[3])
-    const fromGroupIndex = findChildIndex(fromSection, from.matched[3])
-    to.meta.transition = toGroupIndex >= fromGroupIndex ? 'slide-left' : 'slide-right'
+    to.meta.transition = 'tab-fade'
   } else {
     to.meta.transition = toPageIndex >= fromPageIndex ? 'slide-up' : 'slide-down'
   }

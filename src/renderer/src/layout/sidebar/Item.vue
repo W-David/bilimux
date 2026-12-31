@@ -9,14 +9,13 @@
       :title="label"
       :aria-label="label"
       class="no-drag group w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex select-none flex-col items-center gap-1.5 transition-colors duration-150 **:pointer-events-none"
-      :class="isActive ? 'bg-white/6 text-foreground' : 'text-faint hover:bg-white/4 hover:text-subtle'"
+      :class="isActive ? 'text-primary' : 'text-faint hover:text-subtle'"
       @mouseenter="preload"
       @focus="preload"
       @click="navigate">
       <component
         :is="icon"
-        class="size-5 transition-colors duration-150"
-        :class="isActive ? 'text-primary' : 'text-faint group-hover:text-subtle'" />
+        class="size-5" />
       <span class="block w-full min-w-0 truncate text-center text-xs leading-none">{{ label }}</span>
     </a>
   </RouterLink>

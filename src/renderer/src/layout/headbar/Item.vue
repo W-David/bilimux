@@ -7,19 +7,15 @@
       :href="href"
       :draggable="false"
       class="no-drag group relative flex h-full cursor-pointer items-center justify-center gap-2 px-4 text-sm font-medium transition-colors duration-150 **:pointer-events-none"
-      :class="isActive ? 'text-foreground' : 'text-faint hover:text-subtle'"
+      :class="isActive ? 'text-primary' : 'text-faint hover:text-subtle'"
       @mouseenter="preload"
       @focus="preload"
       @click="navigate">
       <component
         :is="icon"
         v-if="icon"
-        class="size-4 transition-colors duration-150"
-        :class="isActive ? 'text-primary' : 'text-faint group-hover:text-subtle'" />
+        class="size-4" />
       <span>{{ label }}</span>
-      <span
-        v-if="isActive"
-        class="absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-primary" />
     </a>
   </RouterLink>
 </template>

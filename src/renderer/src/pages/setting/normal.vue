@@ -1,5 +1,5 @@
 <template>
-  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 px-8 py-6">
+  <div class="flex w-full flex-col gap-6">
     <section class="flex flex-col gap-2">
       <h2 class="px-1 text-xs font-medium text-faint">启动与窗口</h2>
       <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">

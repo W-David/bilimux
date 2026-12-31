@@ -2,11 +2,7 @@ export const lazyViews = {
   libraryCreated: () => import('@renderer/pages/library/created.vue'),
   libraryFollow: () => import('@renderer/pages/library/follow.vue'),
   libraryCache: () => import('@renderer/pages/library/cache.vue'),
-  tasksList: () => import('@renderer/pages/tasks/list.vue'),
-  settingNormal: () => import('@renderer/pages/setting/normal.vue'),
-  settingConvert: () => import('@renderer/pages/setting/convert.vue'),
-  settingDownload: () => import('@renderer/pages/setting/download.vue'),
-  settingAbout: () => import('@renderer/pages/About.vue')
+  tasksList: () => import('@renderer/pages/tasks/list.vue')
 } as const
 
 export type LazyViewKey = keyof typeof lazyViews
@@ -20,12 +16,7 @@ const ROUTE_VIEWS: Record<string, LazyViewKey[]> = {
   tasks: ['tasksList'],
   'tasks-all': ['tasksList'],
   'tasks-active': ['tasksList'],
-  'tasks-complete': ['tasksList'],
-  prefer: ['settingNormal', 'settingConvert', 'settingDownload', 'settingAbout'],
-  'prefer-normal': ['settingNormal'],
-  'prefer-convert': ['settingConvert'],
-  'prefer-download': ['settingDownload'],
-  'prefer-about': ['settingAbout']
+  'tasks-complete': ['tasksList']
 }
 
 const loadedViews = new Set<LazyViewKey>()

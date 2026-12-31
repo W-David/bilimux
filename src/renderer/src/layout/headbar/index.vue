@@ -1,12 +1,18 @@
 <template>
   <div
-    v-if="tabs.length"
     class="titlebar-end-pad draggable flex h-headbar shrink-0 items-stretch border-b border-border bg-background pl-2">
-    <div class="flex h-full items-stretch">
+    <div
+      v-if="tabs.length"
+      class="flex h-full items-stretch">
       <HeadbarItem
         v-for="item in tabs"
         :key="String(item.name)"
         :to="String(item.name)" />
+    </div>
+    <div
+      v-else-if="sectionLabel"
+      class="flex h-full items-center pl-4 text-[15px] font-semibold text-foreground">
+      {{ sectionLabel }}
     </div>
     <div
       v-if="isTasks"
@@ -43,6 +49,7 @@ const preferenceStore = usePreferenceStore()
 
 const section = computed(() => sectionRecord(route))
 const tabs = computed(() => getChildTabs(section.value))
+const sectionLabel = computed(() => section.value?.meta.menu?.label ?? '')
 const isTasks = computed(() => section.value?.name === 'tasks')
 
 const openDir = async (dir: string): Promise<void> => {
