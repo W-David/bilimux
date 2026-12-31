@@ -30,14 +30,12 @@
         </div>
 
         <!-- Expired / Error State -->
-        <button
+        <div
           v-else-if="status === 'expired' || status === 'error'"
-          type="button"
-          :aria-label="status === 'expired' ? '二维码已过期，点击刷新' : '获取二维码失败，点击重试'"
-          class="group absolute inset-0 z-20 flex flex-col cursor-pointer items-center justify-center rounded-xl bg-black/80 text-white backdrop-blur-sm transition-all hover:bg-black/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+          class="absolute inset-0 z-20 flex flex-col cursor-pointer items-center justify-center rounded-xl bg-black/80 text-white backdrop-blur-sm transition-all hover:bg-black/90"
           @click="qrLogin.initQRCode()">
           <RefreshCwIcon class="size-8 text-gray-400 transition-transform duration-500 group-hover:rotate-180" />
-        </button>
+        </div>
 
         <!-- Success State -->
         <div
@@ -47,15 +45,14 @@
         </div>
 
         <!-- Initial State -->
-        <button
+        <div
           v-else
-          type="button"
-          class="group absolute inset-0 z-10 flex flex-col cursor-pointer items-center justify-center border-2 border-zinc-700 rounded-xl border-dashed bg-zinc-800/50 transition-colors duration-300 hover:border-pink-500/50 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+          class="group absolute inset-0 z-10 flex flex-col cursor-pointer items-center justify-center border-2 border-zinc-700 rounded-xl border-dashed bg-zinc-800/50 transition-colors duration-300 hover:border-pink-500/50 hover:bg-zinc-800"
           @click="qrLogin.initQRCode()">
           <QrCodeIcon
             class="mb-3 size-10 text-gray-600 transition-colors duration-300 group-hover:scale-110 group-hover:text-pink-500" />
           <span class="text-xs text-gray-500 font-medium transition-colors group-hover:text-gray-300">获取二维码</span>
-        </button>
+        </div>
       </Transition>
     </div>
 
@@ -66,7 +63,7 @@
         <div class="mb-1">请使用 Bilibili 移动端扫码</div>
         <div class="text-xs text-gray-200 flex items-center justify-center">
           <div>即将于</div>
-          <div class="w-10 text-center text-pink-500 font-mono tabular-nums">{{ countdown }}s</div>
+          <div class="w-10 text-center text-pink-500 font-mono">{{ countdown }}s</div>
           <div>后过期</div>
         </div>
       </div>

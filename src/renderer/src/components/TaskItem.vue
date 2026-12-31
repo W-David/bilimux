@@ -1,6 +1,6 @@
 <template>
   <div class="card-border relative rounded-2xl p-3">
-    <div class="flex items-center gap-3">
+    <div class="relative flex items-center justify-between gap-3 pr-16">
       <div class="relative h-18 w-28 shrink-0 overflow-hidden rounded-lg bg-gray-900 shadow shadow-black/20">
         <BiliImage
           :src="cover"
@@ -22,11 +22,11 @@
         </div>
       </div>
 
-      <div class="min-w-0 flex-1 flex flex-col justify-center gap-2">
-        <div class="truncate text-sm text-[#f6f6f6] font-medium">{{ title }}</div>
-        <div
-          v-if="upName || metaText"
-          class="min-w-0 flex items-center gap-1 text-xs text-gray-400">
+      <div class="min-w-0 flex-1 flex flex-col justify-between gap-2">
+        <div class="mb-4 flex items-center">
+          <div class="truncate text-sm text-[#f6f6f6] font-medium">{{ title }}</div>
+        </div>
+        <div class="min-w-0 flex items-center gap-1 text-xs text-gray-400">
           <span
             v-if="upName"
             class="h-4 w-6 flex shrink-0 items-center justify-center rounded-sm bg-pink-400/20 text-3xs text-pink-400 font-bold leading-none">
@@ -45,7 +45,7 @@
         </div>
       </div>
 
-      <div class="flex shrink-0 items-center gap-2">
+      <div class="absolute right-0 bottom-0 flex items-center gap-2">
         <template v-if="item.kind === 'download'">
           <DownloadStatus
             v-if="lane === 'active'"
@@ -75,19 +75,15 @@
           @details="detailsOpen = true"
           @play="openTaskFile">
           <template #fail>
-            <Tooltip v-if="canRetryDownload">
-              <TooltipTrigger as-child>
-                <button
-                  type="button"
-                  aria-label="重试下载"
-                  class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
-                  @click="retryDownload">
-                  <RotateCcwIcon
-                    class="size-4 text-pink-400 transition-all duration-200 group-hover:scale-110 group-hover:text-pink-300" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="top">重试下载</TooltipContent>
-            </Tooltip>
+            <button
+              v-if="canRetryDownload"
+              type="button"
+              aria-label="重试下载"
+              class="group flex size-6 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10"
+              @click="retryDownload">
+              <RotateCcwIcon
+                class="size-4 text-pink-400 transition-all duration-200 group-hover:scale-110 group-hover:text-pink-300" />
+            </button>
             <div
               v-else-if="isDownload"
               class="size-6 rounded-full shrink-0 flex items-center justify-center bg-red-500/10 text-red-400 ring-1 ring-red-500/20">

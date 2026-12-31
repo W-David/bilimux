@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+    class="cv-video-card group flex w-full flex-col gap-2 overflow-hidden rounded-xl text-left transition-colors duration-200 p-2"
     :class="actionable ? 'cursor-pointer hover:bg-white/4' : 'cursor-default'"
     @click="onClick">
     <div class="relative aspect-video overflow-hidden bg-gray-900 rounded-lg">
@@ -45,7 +45,7 @@
       </div>
     </div>
     <div class="min-w-0 flex flex-col flex-1">
-      <div class="line-clamp-2 text-xs text-[#f6f6f6] leading-5 flex-1">{{ task.title }}</div>
+      <div class="line-clamp-2 text-xs text-zinc leading-5 flex-1">{{ task.title }}</div>
       <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-2xs text-gray-500 shrink-0">
         <template v-if="task.uname">
           <span class="min-w-0 truncate">{{ task.uname }}</span>

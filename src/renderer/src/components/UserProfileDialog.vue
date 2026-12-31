@@ -61,7 +61,6 @@
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="loggingOut">取消</AlertDialogCancel>
         <AlertDialogAction
-          variant="destructive"
           :disabled="loggingOut"
           @click="handleLogout">
           <Spinner

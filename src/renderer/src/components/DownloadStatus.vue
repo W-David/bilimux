@@ -19,13 +19,12 @@
         <DeleteTaskDialog
           title="取消下载？"
           description="将中止下载，删除缓存文件并移除该任务记录，此操作不可恢复。"
-          confirm-label="取消下载"
-          tooltip="取消下载"
           @confirm="handleCancel">
           <button
             type="button"
             aria-label="取消下载"
-            class="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60">
+            title="取消下载"
+            class="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 hover:bg-white/10">
             <XIcon
               class="size-4 text-gray-400 transition-all duration-200 group-hover:scale-110 group-hover:text-red-400" />
           </button>

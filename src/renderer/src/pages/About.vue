@@ -58,7 +58,7 @@ fetchAppVersion()
 
 const versionList = computed(() => [
   {
-    label: appVersion.value ? `v${appVersion.value}` : '版本',
+    label: `v${appVersion.value}`,
     value: isChecking.value ? '检查中...' : '检查更新',
     icon: isChecking.value ? Loader2Icon : RefreshCwIcon,
     spin: isChecking.value,
@@ -119,13 +119,12 @@ const versionList = computed(() => [
       <!-- Cards Grid -->
       <div class="grid grid-cols-2 gap-4 px-6">
         <component
-          :is="item.link ? 'a' : 'button'"
+          :is="item.link ? 'a' : 'div'"
           v-for="item in versionList"
           :key="item.label"
-          :type="item.link ? undefined : 'button'"
           :href="item.link"
           :target="item.link ? '_blank' : undefined"
-          class="group relative flex cursor-pointer items-center gap-4 overflow-hidden border border-white/10 rounded-2xl bg-white/5 p-4 text-left no-underline transition-all duration-300 hover:border-white/20 hover:bg-white/10 hover:shadow-xl hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+          class="relative flex cursor-pointer items-center gap-4 overflow-hidden border border-white/10 rounded-2xl bg-white/5 p-4 no-underline transition-all duration-300 hover:border-white/20 hover:bg-white/10 hover:shadow-xl hover:-translate-y-0.5"
           @click="item.action && item.action()">
           <!-- Icon -->
           <div

@@ -19,23 +19,20 @@
     <!-- 底部操作栏 -->
     <div
       v-if="route.name !== 'prefer-about'"
-      class="h-15 w-full shrink-0 border-t border-secondary bg-background/80 px-6 backdrop-blur">
-      <div class="mx-auto flex h-full w-full max-w-2xl items-center justify-between">
-        <span class="text-xs text-zinc-500">修改后自动保存</span>
-        <div class="flex items-center gap-3">
-          <Button
-            size="sm"
-            variant="ghost"
-            @click="showResetDialog = true">
-            重置
-          </Button>
-          <Button
-            size="sm"
-            @click="save">
-            <SaveIcon data-icon="inline-start" />
-            保存
-          </Button>
-        </div>
+      class="h-15 w-full shrink-0 bg-transparent pl-4 shadow backdrop-blur">
+      <div class="h-full w-full flex justify-end gap-4 p-3">
+        <Button
+          size="sm"
+          variant="ghost"
+          @click="showResetDialog = true">
+          重置
+        </Button>
+        <Button
+          size="sm"
+          @click="save">
+          <SaveIcon data-icon="inline-start" />
+          保存
+        </Button>
       </div>
     </div>
 
@@ -53,11 +50,7 @@
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            @click="clear">
-            重置
-          </AlertDialogAction>
+          <AlertDialogAction @click="clear">重置</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

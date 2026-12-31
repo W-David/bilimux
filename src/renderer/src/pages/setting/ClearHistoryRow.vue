@@ -31,11 +31,7 @@
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>取消</AlertDialogCancel>
-        <AlertDialogAction
-          variant="destructive"
-          @click="confirm">
-          清空
-        </AlertDialogAction>
+        <AlertDialogAction @click="confirm">清空</AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
