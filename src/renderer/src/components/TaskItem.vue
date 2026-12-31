@@ -1,6 +1,6 @@
 <template>
   <div
-    class="grid min-h-24 grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_72px_auto] items-center gap-4 rounded-xl p-2 transition-colors duration-150 hover:bg-white/4">
+    class="grid min-h-24 grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_72px_104px] items-center gap-4 rounded-xl p-2 transition-colors duration-150 hover:bg-white/4">
     <!-- 任务信息 -->
     <div class="flex min-w-0 items-center gap-3.5">
       <div class="relative h-18 w-30 shrink-0 overflow-hidden rounded-sm bg-muted">
@@ -43,8 +43,8 @@
     </div>
 
     <!-- 进度与状态 -->
-    <div class="min-w-0">
-      <div class="flex items-center justify-between gap-3 text-xs leading-4">
+    <div class="min-w-0 text-center">
+      <div class="flex items-center justify-center gap-2 text-xs leading-4">
         <span
           class="inline-flex min-w-0 items-center gap-1.5"
           :class="statusTextClass">
@@ -82,7 +82,7 @@
 
     <!-- 大小 -->
     <div
-      class="text-right text-xs tabular-nums"
+      class="text-center text-xs tabular-nums"
       :class="sizeText ? 'text-subtle' : 'text-faint/60'">
       {{ sizeText || '—' }}
     </div>
