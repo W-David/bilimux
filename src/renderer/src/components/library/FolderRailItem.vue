@@ -30,8 +30,7 @@
         <div
           v-for="(cover, index) in preview.covers"
           :key="index"
-          class="absolute top-0 left-0 overflow-hidden rounded-sm bg-muted shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
-          :class="selected && index === preview.covers.length - 1 ? 'ring-2 ring-primary' : 'ring-1 ring-white/10'"
+          class="absolute top-0 left-0 overflow-hidden rounded-sm bg-muted shadow-[0_2px_8px_rgba(0,0,0,0.35)] ring-1 ring-white/10"
           :style="{
             width: `${COVER_WIDTH}px`,
             height: `${COVER_HEIGHT}px`,
