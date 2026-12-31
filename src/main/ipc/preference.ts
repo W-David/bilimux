@@ -12,6 +12,8 @@ const PREFERENCE_KEYS = [
   'open-at-login',
   'auto-hide-window',
   'bind-close-to-hide',
+  'ignore-invalid-videos',
+  'auto-select-episodes',
   'log-level'
 ] as const
 
@@ -42,6 +44,8 @@ function mergePreference(app: Application, incoming: UserStore): Required<UserSt
     'open-at-login': incoming['open-at-login'] ?? current['open-at-login'],
     'auto-hide-window': incoming['auto-hide-window'] ?? current['auto-hide-window'],
     'bind-close-to-hide': incoming['bind-close-to-hide'] ?? current['bind-close-to-hide'],
+    'ignore-invalid-videos': incoming['ignore-invalid-videos'] ?? current['ignore-invalid-videos'] ?? true,
+    'auto-select-episodes': incoming['auto-select-episodes'] ?? current['auto-select-episodes'] ?? false,
     'log-level': incoming['log-level'] ?? current['log-level']
   }
 }

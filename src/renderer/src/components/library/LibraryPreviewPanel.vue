@@ -268,6 +268,7 @@ const props = withDefaults(
     season?: BangumiFollowItem | null
     items?: CollectionMedia[]
     loading?: boolean
+    itemsLoading?: boolean
     evaluate?: string
   }>(),
   {
@@ -275,6 +276,7 @@ const props = withDefaults(
     season: null,
     items: () => [],
     loading: false,
+    itemsLoading: false,
     evaluate: ''
   }
 )
@@ -714,6 +716,46 @@ watch(
   () => {
     selectedKeys.value = []
   }
+)
+
+const autoSelectEpisodes = computed(() => preferenceStore.preference['auto-select-episodes'] === true)
+
+// 自动全选：UGC 视频的所有可下载分集
+let autoSelectedPayload: CollectionMedia | null = null
+watch(
+  () => [props.payload, pages.value, autoSelectEpisodes.value] as const,
+  ([payload, list, auto]) => {
+    if (!auto || !payload || payload.kind !== 'ugc') {
+      autoSelectedPayload = null
+      return
+    }
+    // 同一视频只自动全选一次，避免手动取消后又被重新勾上
+    if (autoSelectedPayload === payload) return
+    autoSelectedPayload = null
+    if (!list.length) return
+    selectedCids.value = [...selectableCids.value]
+    autoSelectedPayload = payload
+  },
+  { immediate: true }
+)
+
+// 自动全选：番剧 / 剧集的所有可下载分集
+let autoSelectedSeason: { seasonId: number; items: CollectionMedia[] } | null = null
+watch(
+  () => [props.season, props.items, props.itemsLoading, autoSelectEpisodes.value] as const,
+  ([season, items, itemsLoading, auto]) => {
+    if (!auto || !season) {
+      autoSelectedSeason = null
+      return
+    }
+    // 同一季同一批分集只自动全选一次，手动取消后不再重选
+    if (autoSelectedSeason?.seasonId === season.seasonId && autoSelectedSeason.items === items) return
+    autoSelectedSeason = null
+    if (itemsLoading || !items.length) return
+    selectedKeys.value = selectableSeasonItems.value.map(item => item.key)
+    autoSelectedSeason = { seasonId: season.seasonId, items }
+  },
+  { immediate: true }
 )
 
 onBeforeUnmount(() => {

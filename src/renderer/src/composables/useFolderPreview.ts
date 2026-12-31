@@ -1,4 +1,5 @@
 import { fetchFolderVideoPage } from '@renderer/services/library'
+import { isInvalidFavoriteVideo } from '@shared/library-filter'
 import type { FavoriteFolder } from '@shared/types'
 import { ref, watch, type Ref } from 'vue'
 
@@ -40,7 +41,7 @@ async function fetchFolderPreview(folder: FavoriteFolder): Promise<FolderPreview
   if (folder.media_count <= 0) return EMPTY
   try {
     const page = await fetchFolderVideoPage(folder.id, 1, FETCH_PAGE_SIZE)
-    const valid = page.items.filter(item => item.title !== '已失效视频' && Boolean(item.cover)).slice(0, MAX_STACK)
+    const valid = page.items.filter(item => !isInvalidFavoriteVideo(item) && Boolean(item.cover)).slice(0, MAX_STACK)
     if (valid.length === 0) return EMPTY
     return {
       covers: valid.map(item => item.cover).reverse(),

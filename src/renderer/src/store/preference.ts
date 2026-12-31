@@ -23,6 +23,8 @@ export const usePreferenceStore = defineStore('preference', () => {
     'open-at-login': false,
     'auto-hide-window': false,
     'bind-close-to-hide': false,
+    'ignore-invalid-videos': true,
+    'auto-select-episodes': false,
     'log-level': 'verbose',
     'user-info': null
   })
