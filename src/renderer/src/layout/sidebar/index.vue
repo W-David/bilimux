@@ -20,35 +20,39 @@
           :badge="item.name === 'tasks' ? activeTaskCount : 0" />
       </div>
       <div class="flex-1"></div>
-      <button
-        type="button"
-        class="no-drag w-full min-w-0 cursor-pointer rounded-xl px-1 py-2.5 flex flex-col items-center gap-3 text-gray-400 transition-colors hover:bg-white/5 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60 **:pointer-events-none"
-        :aria-label="identityLabel"
-        @click="onIdentityClick">
-        <Avatar
-          v-if="userFace"
-          class="size-8">
-          <AvatarImage
-            :src="toCachedRemoteImageUrl(userFace, 'avatar')"
-            alt="" />
-          <AvatarFallback>{{ identityInitial }}</AvatarFallback>
-        </Avatar>
-        <span
-          v-else
-          class="size-8 flex items-center justify-center rounded-full border border-white/10 bg-[#2a2a2a] text-caption text-gray-300">
-          {{ identityInitial }}
-        </span>
-        <span
-          class="block w-full min-w-0 truncate text-center text-xs leading-none"
-          :class="authStore.isAuthenticated ? 'text-gray-300' : 'text-pink-400'">
-          {{ identityLabel }}
-        </span>
-      </button>
+      <div class="flex w-full min-w-0 flex-col items-center gap-2">
+        <Update />
+        <button
+          type="button"
+          class="no-drag w-full min-w-0 cursor-pointer rounded-xl px-1 py-2.5 flex flex-col items-center gap-3 text-gray-400 transition-colors hover:bg-white/5 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60 **:pointer-events-none"
+          :aria-label="identityLabel"
+          @click="onIdentityClick">
+          <Avatar
+            v-if="userFace"
+            class="size-8">
+            <AvatarImage
+              :src="toCachedRemoteImageUrl(userFace, 'avatar')"
+              alt="" />
+            <AvatarFallback>{{ identityInitial }}</AvatarFallback>
+          </Avatar>
+          <span
+            v-else
+            class="size-8 flex items-center justify-center rounded-full border border-white/10 bg-[#2a2a2a] text-caption text-gray-300">
+            {{ identityInitial }}
+          </span>
+          <span
+            class="block w-full min-w-0 truncate text-center text-xs leading-none"
+            :class="authStore.isAuthenticated ? 'text-gray-300' : 'text-pink-400'">
+            {{ identityLabel }}
+          </span>
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import Update from '@renderer/components/Update.vue'
 import { useUnifiedTasks } from '@renderer/pages/tasks/unified'
 import { getChildMenus } from '@renderer/router/utils'
 import { useAuthStore } from '@renderer/store/auth'
