@@ -128,8 +128,8 @@
           <AlertDialogTitle>重置所有设置</AlertDialogTitle>
           <AlertDialogDescription>
             <div class="flex flex-col gap-1">
-              <span>将重置：所有设置、登录信息。</span>
-              <span>不会删除：已下载的视频文件、下载记录缓存、转换记录缓存。</span>
+              <span>将重置：所有设置。</span>
+              <span>不会影响：登录状态、已下载的视频文件、下载记录缓存、转换记录缓存。</span>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -149,7 +149,6 @@
 <script setup lang="ts">
 import { ExternalLink as ExternalLinkIcon, Trash2 as Trash2Icon } from '@lucide/vue'
 import { emitter } from '@renderer/ipc'
-import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { clearLoadedImageCache } from '@renderer/utils/image-cache'
 import { formatFileSize } from '@renderer/utils/media'
@@ -162,7 +161,6 @@ import { computed, onActivated, onMounted, ref } from 'vue'
 import ClearHistoryRow from './ClearHistoryRow.vue'
 
 const store = usePreferenceStore()
-const authStore = useAuthStore()
 const { preference } = storeToRefs(store)
 
 const logLevelOptions = ref(['verbose', 'info', 'warn', 'error'])
@@ -239,7 +237,6 @@ const handleClearLog = async (): Promise<void> => {
 
 const resetAll = (): void => {
   showResetDialog.value = false
-  authStore.isAuthenticated = false
   emitter.send('reset-preference')
 }
 </script>

@@ -61,12 +61,15 @@ export function registerPreferenceIpc(app: Application): void {
   })
 
   app.ipcManager.mainIpc.on('reset-preference', () => {
+    // 重置设置与登录状态相互独立：保留登录用户信息，不动 Cookie / refresh token
+    const userInfo = app.configManager.store.get('user-info') ?? null
     app.configManager.store.clear()
-    void app.cookieSession.clearRefreshToken()
-    void app.httpClient.logout()
+    if (userInfo) {
+      app.configManager.store.set('user-info', userInfo)
+    }
     app.requestService.clear()
     app.windowManager.sendCommandToAll('fetch-preference')
-    logger.debug('preference reseted')
+    logger.debug('preference reseted (login preserved)')
   })
 
   app.ipcManager.mainIpc.handle('get-preference', async () => {
