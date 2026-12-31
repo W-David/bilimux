@@ -1,9 +1,9 @@
 <template>
   <div
-    class="grid h-18 grid-cols-[minmax(0,1fr)_244px_84px_152px] items-center gap-4 rounded-xl p-2 transition-colors duration-150 hover:bg-white/4">
+    class="grid min-h-24 grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_72px_auto] items-center gap-4 rounded-xl p-2 transition-colors duration-150 hover:bg-white/4">
     <!-- 任务信息 -->
-    <div class="flex min-w-0 items-center gap-3">
-      <div class="relative h-12 w-20 shrink-0 overflow-hidden rounded-sm bg-muted">
+    <div class="flex min-w-0 items-center gap-3.5">
+      <div class="relative h-18 w-30 shrink-0 overflow-hidden rounded-sm bg-muted">
         <BiliImage
           :src="cover"
           :local-path="localCoverPath"
@@ -13,15 +13,13 @@
           </template>
         </BiliImage>
       </div>
-      <div class="min-w-0">
+      <div class="min-w-0 flex-1">
         <div
-          class="truncate text-sm font-medium text-foreground"
+          class="line-clamp-2 h-10 text-sm font-medium leading-5 text-foreground"
           :title="title">
           {{ title }}
         </div>
-        <div
-          v-if="metaParts.length"
-          class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-faint">
+        <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-faint">
           <span class="shrink-0 text-subtle">{{ isDownload ? '下载' : '转换' }}</span>
           <template
             v-for="(part, index) in metaParts"
@@ -33,6 +31,13 @@
               {{ part }}
             </span>
           </template>
+        </div>
+        <div
+          v-if="description"
+          class="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-faint"
+          :title="description">
+          <span class="shrink-0 text-faint/60">简介</span>
+          <span class="min-w-0 truncate">{{ description }}</span>
         </div>
       </div>
     </div>
@@ -84,38 +89,26 @@
 
     <!-- 操作 -->
     <div class="flex items-center justify-end gap-1">
-      <button
+      <TaskIconButton
         v-if="canPause"
-        type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
-        @click="handlePause">
-        <PauseIcon class="size-3.5" />
-        暂停
-      </button>
-      <button
+        label="暂停"
+        :icon="PauseIcon"
+        @click="handlePause" />
+      <TaskIconButton
         v-else-if="canResume"
-        type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
-        @click="handleResume">
-        <PlayIcon class="size-3.5" />
-        继续
-      </button>
-      <button
+        label="继续"
+        :icon="PlayIcon"
+        @click="handleResume" />
+      <TaskIconButton
         v-else-if="canRetry"
-        type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-primary/25 bg-primary/8 px-3 text-xs font-medium text-primary transition-colors duration-150 hover:bg-primary/12"
-        @click="retryDownload">
-        <RotateCcwIcon class="size-3.5" />
-        重试
-      </button>
-      <button
+        label="重试"
+        :icon="RotateCcwIcon"
+        @click="retryDownload" />
+      <TaskIconButton
         v-else-if="isPlayable"
-        type="button"
-        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-border bg-white/5 px-3 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-white/8"
-        @click="play">
-        <PlayIcon class="size-3.5" />
-        播放
-      </button>
+        label="播放"
+        :icon="PlayIcon"
+        @click="play" />
 
       <TaskIconButton
         v-if="canCancel"
@@ -274,8 +267,19 @@ const metaParts = computed<string[]>(() => {
   if (!task.value) return []
   const parts: string[] = []
   if (task.value.uname) parts.push(task.value.uname)
-  parts.push('缓存转 MP4')
   return parts
+})
+
+const description = computed(() => {
+  if (row.value) {
+    const intro = row.value.video.intro?.trim()
+    if (intro) return intro.replace(/\s+/g, ' ')
+    return row.value.folderName?.trim() || ''
+  }
+  const current = task.value
+  if (!current) return ''
+  const group = current.groupTitle?.trim()
+  return group ? `缓存转 MP4 · ${group}` : '缓存转 MP4'
 })
 
 const downloadCategory = computed<'active' | 'completed' | 'failed' | 'none'>(() => {
