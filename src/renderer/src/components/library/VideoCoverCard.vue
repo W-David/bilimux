@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="cv-video-card flex w-full cursor-pointer flex-col gap-2 p-2 text-left rounded-lg"
+    class="cv-video-card flex w-full cursor-pointer flex-col gap-2 p-2 text-left rounded-lg transition-colors duration-200 hover:bg-white/4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
     @click="emit('select')">
     <div
       class="relative aspect-video overflow-hidden rounded-lg bg-gray-900"
@@ -23,16 +23,30 @@
       <div
         class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-linear-to-t from-black/70 to-transparent px-1.5 pb-1.5 pt-6 text-2xs text-white/90">
         <span class="flex min-w-0 items-center gap-2">
-          <span v-if="playText">▶ {{ playText }}</span>
-          <span v-if="danmakuText">💬 {{ danmakuText }}</span>
+          <span
+            v-if="playText"
+            class="inline-flex items-center gap-0.5 tabular-nums">
+            <PlayIcon class="size-2.5 shrink-0 fill-current" />
+            {{ playText }}
+          </span>
+          <span
+            v-if="danmakuText"
+            class="inline-flex items-center gap-0.5 tabular-nums">
+            <MessageSquareTextIcon class="size-2.5 shrink-0" />
+            {{ danmakuText }}
+          </span>
         </span>
-        <span v-if="video.duration">{{ formatDuration(video.duration) }}</span>
+        <span
+          v-if="video.duration"
+          class="shrink-0 tabular-nums">
+          {{ formatDuration(video.duration) }}
+        </span>
       </div>
     </div>
     <div class="min-w-0 px-0.5">
       <div
-        class="line-clamp-2 text-xs leading-5"
-        :class="selected ? 'text-pink-300' : 'text-zinc'">
+        class="h-10 line-clamp-2 text-xs leading-5"
+        :class="selected ? 'text-pink-300' : 'text-[#f6f6f6]'">
         {{ video.title }}
       </div>
       <div class="mt-1 flex items-center gap-1 text-xs text-gray-500">
@@ -49,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { Tv as TvIcon } from '@lucide/vue'
+import { MessageSquareText as MessageSquareTextIcon, Play as PlayIcon, Tv as TvIcon } from '@lucide/vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
 import { useDownloadStore } from '@renderer/store/download'
 import { formatCount, formatDuration, formatShortDate } from '@renderer/utils/media'
