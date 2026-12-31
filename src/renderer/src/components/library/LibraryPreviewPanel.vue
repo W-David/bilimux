@@ -145,7 +145,7 @@
             @click="onEpisodeRowClick(row)">
             <span
               class="min-w-0 flex-1 truncate"
-              :class="row.checked ? 'text-foreground' : 'text-subtle'">
+              :class="row.checked ? 'text-primary' : 'text-subtle'">
               {{ row.label }}
             </span>
             <span
@@ -532,8 +532,8 @@ const onQnChange = (value: unknown): void => {
 
 const episodeRowClass = (row: EpisodeRow): string => {
   if (row.disabled) return 'border-transparent bg-white/3'
-  if (row.checked) return 'cursor-pointer border-transparent bg-primary/10'
-  return 'cursor-pointer border-transparent bg-white/4 hover:border-border hover:bg-white/6'
+  if (row.checked) return 'cursor-pointer border-transparent bg-white/6'
+  return 'cursor-pointer border-transparent bg-white/4 hover:bg-white/6'
 }
 
 const onEpisodeRowClick = (row: EpisodeRow): void => {

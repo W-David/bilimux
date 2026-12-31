@@ -2,13 +2,13 @@
   <button
     type="button"
     class="group flex w-full min-w-0 flex-col gap-2 rounded-xl border-b-2 border-transparent p-2 text-left transition-colors duration-150"
-    :class="selected ? 'bg-white/5' : 'hover:bg-white/4'"
+    :class="selected ? 'bg-white/4' : 'hover:bg-white/4'"
     :aria-pressed="selected"
     @click="emit('select', folder)">
     <!-- 标题：视频标题，独占卡片一行 -->
     <div
       class="h-4 w-full truncate text-[13px] leading-4 transition-colors duration-150"
-      :class="selected ? 'text-foreground' : 'text-subtle group-hover:text-foreground'">
+      :class="selected ? 'text-primary' : 'text-subtle'">
       {{ folder.title }}
     </div>
 

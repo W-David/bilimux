@@ -2,7 +2,7 @@
   <button
     type="button"
     class="cv-video-card flex w-full cursor-pointer flex-col gap-2 rounded-xl border-b-2 border-transparent p-2 text-left transition-colors duration-150"
-    :class="selected ? 'bg-white/5' : 'hover:bg-white/4'"
+    :class="selected ? 'bg-white/4' : 'hover:bg-white/4'"
     @click="emit('select')">
     <div class="relative aspect-video overflow-hidden rounded-sm bg-muted">
       <BiliImage
@@ -41,7 +41,7 @@
     <div class="min-w-0 px-0.5">
       <div
         class="line-clamp-2 h-10 text-[13px] font-medium leading-5"
-        :class="selected ? 'text-foreground' : 'text-foreground/85'">
+        :class="selected ? 'text-primary' : 'text-foreground/85'">
         {{ video.title }}
       </div>
       <div class="mt-1 flex items-center gap-1 text-xs text-faint">

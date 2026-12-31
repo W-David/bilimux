@@ -2,7 +2,7 @@
   <button
     type="button"
     class="cv-poster-card flex w-full cursor-pointer flex-col gap-2 rounded-xl border-b-2 border-transparent p-2 text-left transition-colors duration-150"
-    :class="selected ? 'bg-white/5' : 'hover:bg-white/4'"
+    :class="selected ? 'bg-white/4' : 'hover:bg-white/4'"
     @click="emit('select', item)">
     <div class="relative aspect-2/3 overflow-hidden rounded-sm bg-muted">
       <BiliImage
@@ -26,7 +26,7 @@
     <div class="min-w-0 px-0.5">
       <div
         class="line-clamp-1 text-sm font-medium"
-        :class="selected ? 'text-foreground' : 'text-foreground/85'">
+        :class="selected ? 'text-primary' : 'text-foreground/85'">
         {{ item.title }}
       </div>
       <div class="mt-1 text-xs text-faint">{{ item.progress || '尚未观看' }}</div>
