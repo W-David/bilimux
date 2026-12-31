@@ -42,6 +42,7 @@ declare module 'vue' {
     Field: typeof import('./src/components/ui/field/Field.vue')['default']
     FieldLabel: typeof import('./src/components/ui/field/FieldLabel.vue')['default']
     FolderRail: typeof import('./src/components/library/FolderRail.vue')['default']
+    FolderRailItem: typeof import('./src/components/library/FolderRailItem.vue')['default']
     Headbar: typeof import('./src/layout/headbar/index.vue')['default']
     Input: typeof import('./src/components/ui/input/Input.vue')['default']
     InputGroup: typeof import('./src/components/ui/input-group/InputGroup.vue')['default']
