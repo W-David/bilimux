@@ -74,7 +74,7 @@
             </div>
           </div>
 
-          <div class="flex-1 px-6 pb-6">
+          <div class="flex-1 px-6 py-2">
             <div
               v-if="visibleItems.length === 0"
               class="flex h-64 flex-col items-center justify-center gap-2 text-faint">
