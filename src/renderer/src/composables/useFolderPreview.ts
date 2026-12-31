@@ -9,8 +9,8 @@ export type FolderPreview = {
   videoTitle: string
 }
 
-const MAX_STACK = 4
-const FETCH_PAGE_SIZE = 8
+const MAX_STACK = 5
+const FETCH_PAGE_SIZE = 10
 const MAX_CACHED = 80
 const MAX_CONCURRENT = 4
 

@@ -5,7 +5,7 @@
   <div
     v-else
     class="relative h-full min-h-0 min-w-0 grid"
-    :class="hasRail ? 'grid-cols-[256px_1fr_350px]' : 'grid-cols-[1fr_350px]'">
+    :class="hasRail ? 'grid-cols-[232px_1fr_350px]' : 'grid-cols-[1fr_350px]'">
     <div
       v-if="error && !loading"
       class="flex flex-col items-center justify-center gap-3"
