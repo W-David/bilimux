@@ -69,27 +69,11 @@
           :clamp-value="clampDownloadThreads" />
       </div>
     </section>
-
-    <section class="flex flex-col gap-2">
-      <h2 class="px-1 text-xs font-medium text-faint">缓存</h2>
-      <div class="overflow-hidden rounded-xl border border-border bg-card">
-        <ClearHistoryRow
-          label="下载记录缓存"
-          :size="downloadCacheSize"
-          dialog-title="清空下载记录缓存"
-          dialog-description="确定要清空全部下载记录缓存吗？此操作不可恢复。"
-          success-message="下载记录缓存已清空"
-          :clear="clearDownloadHistory" />
-      </div>
-    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { emitter } from '@renderer/ipc'
-import { useDownloadStore } from '@renderer/store/download'
 import { usePreferenceStore } from '@renderer/store/preference'
-import { formatFileSize } from '@renderer/utils/media'
 import { clampDownloadCodec, clampDownloadQn, DOWNLOAD_CODEC_OPTIONS, DOWNLOAD_QN_OPTIONS } from '@shared/download'
 import {
   clampDownloadTaskCount,
@@ -97,48 +81,16 @@ import {
   DOWNLOAD_TASK_OPTIONS,
   DOWNLOAD_THREAD_OPTIONS
 } from '@shared/concurrent'
-import type { HistoryCacheStats } from '@shared/types'
-import logger from 'electron-log/renderer'
 import { storeToRefs } from 'pinia'
-import { computed, onActivated, onMounted, ref } from 'vue'
-import ClearHistoryRow from './ClearHistoryRow.vue'
+import { computed } from 'vue'
 import ConcurrentSelect from './ConcurrentSelect.vue'
 import PathField from './PathField.vue'
 
-const downloadStore = useDownloadStore()
 const store = usePreferenceStore()
 const { preference } = storeToRefs(store)
 
 const qnValue = computed(() => String(clampDownloadQn(preference.value['download-config'].qn)))
 const codecValue = computed(() => clampDownloadCodec(preference.value['download-config'].codec))
-
-const downloadCacheStats = ref<HistoryCacheStats | null>(null)
-
-const downloadCacheSize = computed(() => {
-  if (!downloadCacheStats.value) return ''
-  return formatFileSize(downloadCacheStats.value.bytes) || '暂无'
-})
-
-const loadDownloadCacheStats = async (): Promise<void> => {
-  try {
-    downloadCacheStats.value = await emitter.invoke('download:history:stats')
-  } catch (error) {
-    logger.warn('读取下载记录缓存统计失败:', error)
-  }
-}
-
-const clearDownloadHistory = async (): Promise<void> => {
-  await downloadStore.clearHistory()
-  downloadCacheStats.value = { entries: 0, bytes: 0 }
-}
-
-onMounted(() => {
-  void loadDownloadCacheStats()
-})
-
-onActivated(() => {
-  void loadDownloadCacheStats()
-})
 
 const onQnChange = (value: string | number): void => {
   preference.value['download-config'].qn = clampDownloadQn(value)

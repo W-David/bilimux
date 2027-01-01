@@ -12,7 +12,7 @@
       size="sm"
       variant="outline"
       class="h-8 shrink-0 px-3 text-xs"
-      :disabled="clearing"
+      :disabled="clearing || disabled"
       @click="showDialog = true">
       <Spinner
         v-if="clearing"
@@ -34,6 +34,7 @@
         <AlertDialogCancel>取消</AlertDialogCancel>
         <AlertDialogAction
           variant="destructive"
+          :disabled="disabled"
           @click="confirm">
           清空
         </AlertDialogAction>
@@ -54,15 +55,22 @@ const props = defineProps<{
   dialogTitle: string
   dialogDescription: string
   successMessage: string
+  disabled?: boolean
   clear: () => Promise<void>
+}>()
+
+const emit = defineEmits<{
+  'clearing-change': [clearing: boolean]
 }>()
 
 const showDialog = ref(false)
 const clearing = ref(false)
 
 const confirm = async (): Promise<void> => {
+  if (props.disabled) return
   showDialog.value = false
   clearing.value = true
+  emit('clearing-change', true)
   try {
     await props.clear()
     toastSuccess(props.successMessage)
@@ -70,6 +78,7 @@ const confirm = async (): Promise<void> => {
     toastError(toErrorMessage(error))
   } finally {
     clearing.value = false
+    emit('clearing-change', false)
   }
 }
 </script>

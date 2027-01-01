@@ -59,6 +59,7 @@
               <NormalSettings v-if="section.id === 'setting-general'" />
               <ConvertSettings v-else-if="section.id === 'setting-convert'" />
               <DownloadSettings v-else-if="section.id === 'setting-download'" />
+              <CacheSettings v-else-if="section.id === 'setting-cache'" />
               <OtherSettings v-else-if="section.id === 'setting-other'" />
               <AboutSettings v-else />
             </section>
@@ -114,6 +115,7 @@ import {
   ref,
   watch
 } from 'vue'
+import CacheSettings from './cache.vue'
 import ConvertSettings from './convert.vue'
 import DownloadSettings from './download.vue'
 import NormalSettings from './normal.vue'
@@ -123,6 +125,7 @@ const SECTIONS = [
   { id: 'setting-general', label: '常规设置' },
   { id: 'setting-convert', label: '视频转换' },
   { id: 'setting-download', label: '视频下载' },
+  { id: 'setting-cache', label: '缓存' },
   { id: 'setting-other', label: '其他' },
   { id: 'setting-about', label: '关于' }
 ] as const
