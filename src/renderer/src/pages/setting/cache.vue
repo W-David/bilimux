@@ -1,76 +1,67 @@
 <template>
   <div class="flex w-full flex-col gap-6">
-    <section class="flex flex-col gap-2">
-      <h2 class="px-1 text-xs font-medium text-faint">缓存占用</h2>
-      <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-        <ClearHistoryRow
-          label="图片缓存"
-          :size="imageCacheSize"
-          dialog-title="清空图片缓存"
-          dialog-description="确定要清空本地磁盘中的封面图片缓存吗？清空后需要重新联网加载。"
-          success-message="图片缓存已清空"
-          :disabled="clearingAll"
-          :clear="clearImageCache"
-          @clearing-change="onRowClearingChange('image', $event)" />
-        <ClearHistoryRow
-          label="接口缓存"
-          :size="requestCacheSize"
-          dialog-title="清空接口缓存"
-          dialog-description="确定要清空本地接口缓存吗？清空后需要重新联网请求接口数据。"
-          success-message="接口缓存已清空"
-          :disabled="clearingAll"
-          :clear="clearRequestCache"
-          @clearing-change="onRowClearingChange('request', $event)" />
-        <ClearHistoryRow
-          label="下载记录缓存"
-          :size="downloadCacheSize"
-          dialog-title="清空下载记录缓存"
-          dialog-description="确定要清空全部下载记录缓存吗？此操作不可恢复。"
-          success-message="下载记录缓存已清空"
-          :disabled="clearingAll"
-          :clear="clearDownloadHistory"
-          @clearing-change="onRowClearingChange('download', $event)" />
-        <ClearHistoryRow
-          label="转换记录缓存"
-          :size="convertCacheSize"
-          dialog-title="清空转换记录缓存"
-          dialog-description="确定要清空全部转换记录缓存吗？此操作不可恢复。"
-          success-message="转换记录缓存已清空"
-          :disabled="clearingAll"
-          :clear="clearConvertHistory"
-          @clearing-change="onRowClearingChange('convert', $event)" />
-      </div>
-    </section>
-
-    <section class="flex flex-col gap-2">
-      <h2 class="px-1 text-xs font-medium text-faint">清理</h2>
-      <div class="overflow-hidden rounded-xl border border-border bg-card">
-        <div class="flex h-13 items-center justify-between gap-4 px-4">
-          <div class="flex min-w-0 items-center gap-1.5 text-sm text-foreground">
-            <span class="truncate">全部缓存</span>
-            <span
-              v-if="totalCacheSize"
-              class="shrink-0 text-xs text-faint tabular-nums">
-              （{{ totalCacheSize }}）
-            </span>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            class="h-8 shrink-0 px-3 text-xs text-[#c96a6d] hover:text-destructive"
-            :disabled="clearingAll || anyRowClearing"
-            @click="showClearAllDialog = true">
-            <Spinner
-              v-if="clearingAll"
-              data-icon="inline-start" />
-            <Trash2Icon
-              v-else
-              data-icon="inline-start" />
-            <span>清理全部缓存</span>
-          </Button>
+    <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <div class="flex h-13 items-center justify-between gap-4 px-4">
+        <div class="flex min-w-0 items-center gap-1.5 text-sm text-foreground">
+          <span class="truncate">全部缓存</span>
+          <span
+            v-if="totalCacheSize"
+            class="shrink-0 text-xs text-faint tabular-nums">
+            （{{ totalCacheSize }}）
+          </span>
         </div>
+        <Button
+          size="sm"
+          variant="outline"
+          class="h-8 shrink-0 px-3 text-xs text-[#c96a6d] hover:text-destructive"
+          :disabled="clearingAll || anyRowClearing"
+          @click="showClearAllDialog = true">
+          <Spinner
+            v-if="clearingAll"
+            data-icon="inline-start" />
+          <Trash2Icon
+            v-else
+            data-icon="inline-start" />
+          <span>清理全部缓存</span>
+        </Button>
       </div>
-    </section>
+      <ClearHistoryRow
+        label="图片缓存"
+        :size="imageCacheSize"
+        dialog-title="清空图片缓存"
+        dialog-description="确定要清空本地磁盘中的封面图片缓存吗？清空后需要重新联网加载。"
+        success-message="图片缓存已清空"
+        :disabled="clearingAll"
+        :clear="clearImageCache"
+        @clearing-change="onRowClearingChange('image', $event)" />
+      <ClearHistoryRow
+        label="接口缓存"
+        :size="requestCacheSize"
+        dialog-title="清空接口缓存"
+        dialog-description="确定要清空本地接口缓存吗？清空后需要重新联网请求接口数据。"
+        success-message="接口缓存已清空"
+        :disabled="clearingAll"
+        :clear="clearRequestCache"
+        @clearing-change="onRowClearingChange('request', $event)" />
+      <ClearHistoryRow
+        label="下载记录缓存"
+        :size="downloadCacheSize"
+        dialog-title="清空下载记录缓存"
+        dialog-description="确定要清空全部下载记录缓存吗？此操作不可恢复。"
+        success-message="下载记录缓存已清空"
+        :disabled="clearingAll"
+        :clear="clearDownloadHistory"
+        @clearing-change="onRowClearingChange('download', $event)" />
+      <ClearHistoryRow
+        label="转换记录缓存"
+        :size="convertCacheSize"
+        dialog-title="清空转换记录缓存"
+        dialog-description="确定要清空全部转换记录缓存吗？此操作不可恢复。"
+        success-message="转换记录缓存已清空"
+        :disabled="clearingAll"
+        :clear="clearConvertHistory"
+        @clearing-change="onRowClearingChange('convert', $event)" />
+    </div>
 
     <AlertDialog v-model:open="showClearAllDialog">
       <AlertDialogContent>
