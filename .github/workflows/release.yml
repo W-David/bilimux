@@ -52,6 +52,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Rebuild Sparkle bridge
+        if: matrix.os == 'macos-latest'
+        run: pnpm exec electron-sparkle-updater rebuild --arch arm64
+
       - name: Build
         run: pnpm run build
 
@@ -66,6 +70,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm exec electron-builder --mac --publish always
+
+      - name: Generate and upload Sparkle appcast
+        if: matrix.os == 'macos-latest'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/generate-sparkle-appcast.mjs
+          gh release upload "$RELEASE_TAG" dist/sparkle-appcast/appcast.xml --clobber
 
       - name: Build and Publish (Linux)
         if: matrix.os == 'ubuntu-latest'

@@ -1,128 +1,175 @@
 import { emitter, ipc } from '@renderer/ipc'
-import { toastError, toastSuccess } from '@renderer/utils/toast'
+import { toastError, toastInfo } from '@renderer/utils/toast'
 import { toErrorMessage } from '@shared/error'
+import type { UpdateInfo } from 'electron-updater'
 import logger from 'electron-log/renderer'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
+export type UpdatePhase = 'idle' | 'available' | 'downloading' | 'ready'
+
+const AUTO_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
+
+function clampPercent(value: number): number {
+  if (!Number.isFinite(value)) return 0
+  return Math.max(0, Math.min(100, value))
+}
+
 export const useUpdateStore = defineStore('update', () => {
-  const updateAvailable = ref(false)
-  const updateDownloaded = ref(false)
-  const downloading = ref(false)
-  const downloadProgress = ref(0)
+  const phase = ref<UpdatePhase>('idle')
   const updateVersion = ref('')
+  const downloadProgress = ref(0)
+  const checking = ref(false)
+  const restarting = ref(false)
 
   const unsubscribes: (() => void)[] = []
+  let initialized = false
+  let autoCheckTimer: ReturnType<typeof setInterval> | null = null
 
   const registerSubscribe = (fn: () => void): void => {
     unsubscribes.push(fn)
   }
 
   const unregisterSubscribes = (): void => {
-    unsubscribes.forEach(fn => fn && fn())
+    unsubscribes.forEach(fn => fn())
     unsubscribes.length = 0
   }
 
-  const checkUpdates = async () => {
+  const applyAvailable = (info: Pick<UpdateInfo, 'version'>): void => {
+    if (phase.value === 'downloading' || phase.value === 'ready') return
+    updateVersion.value = info.version
+    downloadProgress.value = 0
+    phase.value = 'available'
+  }
+
+  const clearAvailable = (): void => {
+    if (phase.value !== 'available') return
+    phase.value = 'idle'
+    updateVersion.value = ''
+    downloadProgress.value = 0
+  }
+
+  const checkUpdates = async (options: { manual?: boolean } = {}): Promise<void> => {
+    const manual = options.manual === true
+    if (checking.value) return
+    if (!manual && (phase.value === 'downloading' || phase.value === 'ready')) return
+
+    checking.value = true
     try {
-      await emitter.invoke('check-for-update')
+      const result = await emitter.invoke('check-for-update')
+      if (result?.isUpdateAvailable) {
+        applyAvailable(result.updateInfo)
+      } else if (manual) {
+        clearAvailable()
+        toastInfo('当前已是最新版本')
+      }
     } catch (error) {
       const message = toErrorMessage(error)
-      toastError(message)
       logger.error('检查更新失败:', message)
+      if (manual) toastError('检查更新失败', { description: message })
+    } finally {
+      checking.value = false
     }
   }
 
-  const startDownload = async () => {
-    const isMac = window.electron.process.platform === 'darwin'
-    if (!isMac) downloading.value = true
+  const startDownload = async (): Promise<void> => {
+    if (phase.value !== 'available') return
+    phase.value = 'downloading'
+    downloadProgress.value = 0
     try {
       await emitter.invoke('download-update')
     } catch (error) {
       const message = toErrorMessage(error)
-      toastError(message)
       logger.error('下载更新失败:', message)
-      downloading.value = false
+      phase.value = 'available'
+      downloadProgress.value = 0
+      toastError('下载更新失败', { description: message })
     }
   }
 
-  const quitAndInstall = async () => {
+  const restartAndInstall = async (): Promise<void> => {
+    if (phase.value !== 'ready' || restarting.value) return
+    restarting.value = true
     try {
       await emitter.invoke('quit-and-install')
     } catch (error) {
+      restarting.value = false
       const message = toErrorMessage(error)
-      toastError(message)
-      logger.error('重启安装失败:', message)
+      logger.error('重启更新失败:', message)
+      toastError('重启更新失败', { description: message })
     }
   }
 
-  const init = () => {
-    registerSubscribe(
-      ipc.on('update:available', (_, info) => {
-        logger.info('Update available:', info)
-        updateAvailable.value = true
-        updateVersion.value = info.version
-      })
-    )
+  const init = (): void => {
+    if (initialized) return
+    initialized = true
 
-    registerSubscribe(
-      ipc.on('update:manual-download', (_, info) => {
-        logger.info('Update manual download:', info.version)
-        updateAvailable.value = true
-        updateVersion.value = info.version
-        toastSuccess(`发现新版本 v${info.version}`, {
-          description: 'macOS 未签名，请点击左下角按钮打开 GitHub 下载安装包'
-        })
-      })
-    )
-
-    registerSubscribe(
-      ipc.on('update:not-available', () => {
-        logger.info('Update not available')
-        updateAvailable.value = false
-      })
-    )
+    registerSubscribe(ipc.on('update:available', (_, info) => applyAvailable(info)))
 
     registerSubscribe(
       ipc.on('update:progress', (_, progress) => {
-        downloadProgress.value = Math.round(progress.percent)
+        if (phase.value === 'ready' || phase.value === 'idle') return
+        phase.value = 'downloading'
+        downloadProgress.value = clampPercent(progress.percent)
       })
     )
 
     registerSubscribe(
       ipc.on('update:downloaded', () => {
-        logger.info('Update downloaded')
-        downloading.value = false
-        updateDownloaded.value = true
+        downloadProgress.value = 100
+        phase.value = 'ready'
       })
     )
 
     registerSubscribe(
-      ipc.on('update:error', (_, err) => {
-        logger.error('Update error:', err)
-        downloading.value = false
+      ipc.on('update:not-available', () => {
+        if (phase.value !== 'downloading') return
+        phase.value = 'available'
+        downloadProgress.value = 0
+        toastError('未找到可用更新', { description: '更新源暂未准备好，请稍后重试' })
       })
     )
 
-    checkUpdates()
+    registerSubscribe(
+      ipc.on('update:error', (_, message) => {
+        logger.error('更新失败:', message)
+        if (phase.value === 'downloading') {
+          phase.value = 'available'
+          downloadProgress.value = 0
+          toastError('下载更新失败', { description: message })
+          return
+        }
+        if (phase.value === 'ready' && restarting.value) {
+          restarting.value = false
+          toastError('重启更新失败', { description: message })
+        }
+      })
+    )
+
+    void checkUpdates()
+    autoCheckTimer = setInterval(() => {
+      void checkUpdates()
+    }, AUTO_CHECK_INTERVAL_MS)
   }
 
-  // Cleanup on unmount is tricky in a store, usually init/destroy are called by component
-  // or it's a singleton. Assuming component will call init, we should probably handle cleanup there or here if this store is meant to be global and persistent.
-  // Given the previous component code used onUnmounted, let's expose a destroy method.
-  const destroy = () => {
+  const destroy = (): void => {
     unregisterSubscribes()
+    if (autoCheckTimer) {
+      clearInterval(autoCheckTimer)
+      autoCheckTimer = null
+    }
+    initialized = false
   }
 
   return {
-    updateAvailable,
-    updateDownloaded,
-    downloading,
-    downloadProgress,
+    phase,
     updateVersion,
+    downloadProgress,
+    checking,
+    restarting,
     checkUpdates,
     startDownload,
-    quitAndInstall,
+    restartAndInstall,
     init,
     destroy
   }

@@ -1,7 +1,8 @@
 import { OpenDialogOptions } from 'electron'
-import type { ProgressInfo, UpdateCheckResult, UpdateInfo } from 'electron-updater'
+import type { UpdateCheckResult, UpdateInfo } from 'electron-updater'
 import type { Cookie } from 'tough-cookie'
 import type { DownloadQn, DownloadQualitiesQuery } from '../download'
+import type { UpdateProgress } from '../update'
 import type { StartupProgress } from '../startup'
 import type {
   BiliResponseType,
@@ -79,10 +80,9 @@ type IpcRendererEvents = ComposEventMap &
   DownloadEventMap & {
     'fetch-preference': []
     'update:available': [UpdateInfo]
-    'update:manual-download': [UpdateInfo]
     'update:not-available': []
     'update:error': [string]
-    'update:progress': [ProgressInfo]
+    'update:progress': [UpdateProgress]
     'update:downloaded': []
     'convert:prescan:done': [ConvertPrescanResult]
   }

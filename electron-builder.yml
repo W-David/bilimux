@@ -6,6 +6,11 @@ directories:
 files:
   - 'out/**/*'
   - 'package.json'
+  - '!**/node_modules/electron-sparkle-updater/native/vendor/**'
+  - '!**/node_modules/electron-sparkle-updater/native/sparkle-chain.tar.xz'
+asarUnpack:
+  - '**/node_modules/electron-sparkle-updater/native/build/Release/*.node'
+afterPack: scripts/afterPack.cjs
 win:
   icon: build/bilimux.ico
   executableName: bilimux
@@ -37,9 +42,53 @@ mac:
   icon: build/bilimux.icns
   entitlementsInherit: build/entitlements.mac.plist
   hardenedRuntime: true
+  identity: null
   extendInfo:
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+    SUFeedURL: https://github.com/W-David/bilimux/releases/latest/download/appcast.xml
+    SUPublicEDKey: Xf4qiOzvT9jfPo1bOEhJ5eS5hetoqR29nAvT2yuLqZQ=
+    SUEnableInstallerLauncherService: false
+    SUEnableAutomaticChecks: false
+    SUAutomaticallyUpdate: false
+    SUScheduledCheckInterval: 86400
+    SUDeltaChainHistory: 6
+    CFBundleLocalizations:
+      - ar
+      - ca
+      - cs
+      - da
+      - de
+      - el
+      - es
+      - fa
+      - fi
+      - fr
+      - he
+      - hr
+      - hu
+      - is
+      - it
+      - ja
+      - ko
+      - nb
+      - nl
+      - nn
+      - pl
+      - pt-BR
+      - pt-PT
+      - ro
+      - ru
+      - sk
+      - sl
+      - sv
+      - th
+      - tr
+      - uk
+      - vi
+      - zh_CN
+      - zh_HK
+      - zh_TW
   notarize: false
   target:
     - target: dmg
@@ -55,6 +104,9 @@ mac:
       to: ./resources/
       filter:
         - bilimux.png
+  extraFiles:
+    - from: node_modules/electron-sparkle-updater/native/vendor/Sparkle.framework
+      to: Frameworks/Sparkle.framework
 dmg:
   artifactName: ${productName}-v${version}.${ext}
   window:

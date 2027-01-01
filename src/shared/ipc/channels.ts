@@ -53,7 +53,6 @@ export const RECEIVE_CHANNELS = [
   'download:item:end',
   'fetch-preference',
   'update:available',
-  'update:manual-download',
   'update:not-available',
   'update:error',
   'update:progress',

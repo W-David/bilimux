@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import LoginDialog from '@renderer/components/LoginDialog.vue'
-import Update from '@renderer/components/Update.vue'
 import UserProfileDialog from '@renderer/components/UserProfileDialog.vue'
 import { syncLocalHistory } from '@renderer/composables/useHistorySync'
 import { onMounted, onUnmounted, watch } from 'vue'
@@ -45,7 +44,6 @@ onUnmounted(() => {
 
 <template>
   <div class="h-full w-full">
-    <Update />
     <LoginDialog />
     <UserProfileDialog />
     <div

@@ -86,7 +86,7 @@ declare module 'vue' {
     TooltipContent: typeof import('./src/components/ui/tooltip/TooltipContent.vue')['default']
     TooltipProvider: typeof import('./src/components/ui/tooltip/TooltipProvider.vue')['default']
     TooltipTrigger: typeof import('./src/components/ui/tooltip/TooltipTrigger.vue')['default']
-    Update: typeof import('./src/components/Update.vue')['default']
+    UpdateToast: typeof import('./src/components/UpdateToast.vue')['default']
     UserAvatar: typeof import('./src/components/UserAvatar.vue')['default']
     UserCard: typeof import('./src/components/UserCard.vue')['default']
     UserProfileDialog: typeof import('./src/components/UserProfileDialog.vue')['default']
