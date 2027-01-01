@@ -1,5 +1,6 @@
 allowBuilds:
   electron: true
+  electron-sparkle-updater: true
   electron-winstaller: false
   esbuild: true
   vue-demi: true

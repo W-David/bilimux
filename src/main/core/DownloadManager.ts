@@ -161,6 +161,18 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
   }
 
   /**
+   * 未完成的下载任务数（排队、下载、暂停、合并中）
+   */
+  public getUnfinishedTaskCount(): number {
+    let count = 0
+    for (const runtime of this.tasks.values()) {
+      if (runtime.cancelled || runtime.status === 'success' || runtime.status === 'fail') continue
+      count += 1
+    }
+    return count
+  }
+
+  /**
    * 探测稿件/分 P 实际可下载的清晰度（playurl accept_quality / dash.video.id）
    */
   public async listQualities(query: DownloadQualitiesQuery): Promise<DownloadQn[]> {

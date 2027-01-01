@@ -42,7 +42,7 @@ export default class Launcher {
         app.quit()
       })
 
-    app.on('before-quit', () => {
+    app.on('will-quit', () => {
       this.clearStartupTimer()
       this.application?.imageCache.dispose()
     })

@@ -1,7 +1,7 @@
 import { IpcRendererEvents } from '@shared/ipc/events'
 import type { StartupProgress } from '@shared/startup'
 import type { Pages } from '@shared/types'
-import { app, BrowserWindow, Menu, nativeImage, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, Menu, nativeImage, shell, Tray } from 'electron'
 import path from 'node:path'
 import { pages } from '../config/page'
 import ConfigManager from './ConfigManager'
@@ -10,6 +10,12 @@ import logger from './Logger'
 import SplashView from './SplashView'
 
 type Windows = { [k: keyof Pages]: BrowserWindow | null }
+
+export type PendingTaskSummary = {
+  count: number
+}
+
+export type QuitAction = 'quit' | 'restart'
 
 export default class WindowManager {
   // windows 窗口集合
@@ -29,6 +35,11 @@ export default class WindowManager {
   // 启动阶段覆盖在主窗口上的欢迎层
   private startupSplash: SplashView | null = null
   private mainContentReady = false
+  private pendingTasksProvider: (() => PendingTaskSummary) | null = null
+  private quitPromptOpen = false
+  private quitConfirmed = false
+  private quitCleanupDone = false
+  private quitBypassTimer: ReturnType<typeof setTimeout> | null = null
 
   constructor(configManager: ConfigManager, ipcManager: IPCManager) {
     this.configManager = configManager
@@ -38,15 +49,112 @@ export default class WindowManager {
     this.closeToHide = this.configManager.store.get('bind-close-to-hide') ?? true
     this.tray = null
     this.windowBlurBound = false
-    app.on('before-quit', () => {
-      this.destroyStartupSplash()
-      this.configManager.removeAllChangedListener()
-      this.unbindWindowBlur()
-      this.ipcManager.dispose()
-      this.tray?.destroy()
-      this.tray = null
-      this.setWillQuit(true)
+    app.on('before-quit', event => this.handleBeforeQuit(event))
+  }
+
+  /**
+   * 注册未完成任务检测提供器
+   */
+  public setPendingTasksProvider(provider: () => PendingTaskSummary): void {
+    this.pendingTasksProvider = provider
+  }
+
+  private getPendingTasks(): PendingTaskSummary | null {
+    const summary = this.pendingTasksProvider?.()
+    if (!summary || summary.count <= 0) return null
+    return summary
+  }
+
+  private async promptPendingTasks(summary: PendingTaskSummary, action: QuitAction): Promise<boolean> {
+    const actionLabel = action === 'restart' ? '重启应用' : '退出应用'
+    const options = {
+      type: 'warning' as const,
+      title: '仍有未完成的任务',
+      message: `仍有 ${summary.count} 个任务尚未完成`,
+      detail: `${actionLabel}会中断当前处理，确定要继续吗？`,
+      buttons: ['取消', action === 'restart' ? '仍要重启' : '仍要退出'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true
+    }
+    const win = this.windows.main
+    const parent = win && !win.isDestroyed() && win.isVisible() ? win : undefined
+    try {
+      const result = parent ? await dialog.showMessageBox(parent, options) : await dialog.showMessageBox(options)
+      return result.response === 1
+    } catch (error) {
+      logger.error('显示退出确认对话框失败:', error)
+      return false
+    }
+  }
+
+  private handleBeforeQuit(event: Electron.Event): void {
+    if (this.quitConfirmed) {
+      this.performQuitCleanup()
+      return
+    }
+
+    const pending = this.getPendingTasks()
+    if (!pending) {
+      this.quitConfirmed = true
+      this.performQuitCleanup()
+      return
+    }
+
+    event.preventDefault()
+    this.setWillQuit(false)
+    if (this.quitPromptOpen) return
+    this.quitPromptOpen = true
+    void this.promptPendingTasks(pending, 'quit').then(confirmed => {
+      this.quitPromptOpen = false
+      if (!confirmed) return
+      this.quitConfirmed = true
+      this.performQuitCleanup()
+      app.quit()
     })
+  }
+
+  /**
+   * 更新重启前确认未完成任务，确认后允许下一次退出跳过重复提示
+   */
+  public async confirmQuitForRestart(): Promise<boolean> {
+    if (this.quitPromptOpen) return false
+    const pending = this.getPendingTasks()
+    if (!pending) return true
+
+    this.quitPromptOpen = true
+    try {
+      const confirmed = await this.promptPendingTasks(pending, 'restart')
+      if (confirmed) this.armQuitBypass()
+      return confirmed
+    } finally {
+      this.quitPromptOpen = false
+    }
+  }
+
+  private armQuitBypass(): void {
+    this.quitConfirmed = true
+    if (this.quitBypassTimer) clearTimeout(this.quitBypassTimer)
+    this.quitBypassTimer = setTimeout(() => {
+      this.quitBypassTimer = null
+      if (!this.quitCleanupDone) this.quitConfirmed = false
+    }, 15_000)
+  }
+
+  private performQuitCleanup(): void {
+    if (this.quitCleanupDone) return
+    this.quitCleanupDone = true
+    if (this.quitBypassTimer) {
+      clearTimeout(this.quitBypassTimer)
+      this.quitBypassTimer = null
+    }
+    this.destroyStartupSplash()
+    this.configManager.removeAllChangedListener()
+    this.unbindWindowBlur()
+    this.ipcManager.dispose()
+    this.tray?.destroy()
+    this.tray = null
+    this.setWillQuit(true)
   }
 
   getPageOptions<T extends keyof Pages>(pageName: T): Pages[T] {

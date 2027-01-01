@@ -67,6 +67,8 @@ export function registerAppIpc(app: Application): void {
   })
 
   app.ipcManager.mainIpc.handle('quit-and-install', async () => {
+    const confirmed = await app.windowManager.confirmQuitForRestart()
+    if (!confirmed) return
     return app.updateManager.quitAndInstall()
   })
 }

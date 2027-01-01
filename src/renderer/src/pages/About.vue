@@ -8,14 +8,15 @@ import {
   RefreshCw as RefreshCwIcon
 } from '@lucide/vue'
 import { emitter } from '@renderer/ipc'
-import { toastError, toastInfo, toastSuccess, toastWarn } from '@renderer/utils/toast'
-import { toErrorMessage } from '@shared/error'
+import { useUpdateStore } from '@renderer/store/update'
+import { toastWarn } from '@renderer/utils/toast'
 import logger from 'electron-log/renderer'
+import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 
 const appVersion = ref('')
-const isChecking = ref(false)
-const isMac = window.electron.process.platform === 'darwin'
+const updateStore = useUpdateStore()
+const { checking: isChecking } = storeToRefs(updateStore)
 
 const fetchAppVersion = () => {
   emitter
@@ -27,32 +28,15 @@ const fetchAppVersion = () => {
 const handleCheckUpdate = async () => {
   if (isChecking.value) return
 
-  // 开发模式下 electron-updater 会直接跳过检查，主动提示用户
+  // 开发模式下跳过更新检查，主动提示用户
   if (import.meta.env.DEV) {
     toastWarn('开发模式暂不支持检查更新', {
-      description: 'electron-updater 在未打包环境下会跳过检查，请使用打包后的应用测试'
+      description: '更新仅在打包后的应用中生效，请使用打包后的应用测试'
     })
     return
   }
 
-  isChecking.value = true
-  try {
-    const result = await emitter.invoke('check-for-update')
-    if (result?.isUpdateAvailable) {
-      // macOS 走手动下载：主进程发 update:manual-download，由更新条/toast 提示
-      if (isMac) return
-      toastSuccess(`发现新版本 v${result.updateInfo.version}`, {
-        description: '新版本已就绪，可以下载更新'
-      })
-    } else {
-      toastInfo('当前已是最新版本')
-    }
-  } catch (error) {
-    const message = toErrorMessage(error)
-    toastError('检查更新失败', { description: message })
-  } finally {
-    isChecking.value = false
-  }
+  await updateStore.checkUpdates({ manual: true })
 }
 
 fetchAppVersion()

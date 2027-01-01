@@ -1,6 +1,6 @@
 {
   "name": "bilimux",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "packageManager": "pnpm@12.31.0",
   "description": "B 站缓存视频一键转 MP4，支持收藏夹下载",
   "license": "MIT",
@@ -26,9 +26,11 @@
     "dev": "install-electron && electron-vite dev --watch",
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
+    "sparkle:rebuild": "electron-sparkle-updater rebuild",
+    "appcast:generate": "node scripts/generate-sparkle-appcast.mjs",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
-    "build:mac": "npm run build && electron-builder --mac",
+    "build:mac": "npm run sparkle:rebuild && npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux"
   },
   "dependencies": {
@@ -37,6 +39,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "electron-log": "^5.5.0",
+    "electron-sparkle-updater": "0.5.3",
     "electron-store": "^12.0.0",
     "electron-updater": "^6.8.11",
     "got": "^16.3.2",
