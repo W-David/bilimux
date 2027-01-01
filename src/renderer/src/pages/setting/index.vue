@@ -55,7 +55,7 @@
               :id="section.id"
               :key="section.id"
               class="scroll-mt-6">
-              <h2 class="mb-3 text-base font-semibold text-foreground">{{ section.label }}</h2>
+              <h2 class="mb-3 text-sm font-semibold text-foreground">{{ section.label }}</h2>
               <NormalSettings v-if="section.id === 'setting-general'" />
               <ConvertSettings v-else-if="section.id === 'setting-convert'" />
               <DownloadSettings v-else-if="section.id === 'setting-download'" />
@@ -75,7 +75,7 @@
               :key="section.id">
               <button
                 type="button"
-                class="relative flex h-8 w-full cursor-pointer items-center pl-3 text-left text-base transition-colors duration-150"
+                class="relative flex h-8 w-full cursor-pointer items-center pl-3 text-left text-sm transition-colors duration-150"
                 :class="activeId === section.id ? 'font-medium text-primary' : 'text-faint hover:text-subtle'"
                 :aria-current="activeId === section.id ? 'true' : undefined"
                 @click="scrollTo(section.id)">
