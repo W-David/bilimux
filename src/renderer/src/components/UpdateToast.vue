@@ -72,7 +72,7 @@ const ready = computed(() => phase.value === 'ready')
     <div class="min-w-0 flex-1">
       <p
         v-if="phase === 'available'"
-        class="truncate text-[13px] font-medium leading-5 text-foreground">
+        class="truncate text-[15px] font-medium leading-5 text-foreground">
         {{ releasePrefix }}
         <a
           :href="releaseUrl"
@@ -84,12 +84,12 @@ const ready = computed(() => phase.value === 'ready')
       </p>
       <p
         v-else-if="phase === 'downloading'"
-        class="truncate text-[13px] font-medium leading-5 text-foreground tabular-nums">
-        {{ progress }}%
+        class="truncate text-[15px] font-medium leading-5 text-foreground tabular-nums">
+        正在下载更新, 请勿关闭应用
       </p>
       <p
         v-else
-        class="truncate text-[13px] font-medium leading-5 text-foreground">
+        class="truncate text-[15px] font-medium leading-5 text-foreground">
         新版本已准备好
       </p>
     </div>
@@ -97,7 +97,7 @@ const ready = computed(() => phase.value === 'ready')
     <button
       v-if="phase === 'available'"
       type="button"
-      class="inline-flex h-7 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-[11.5px] font-medium text-white transition-colors duration-150 hover:bg-primary/90"
+      class="inline-flex h-7 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary/90"
       @click="startDownload">
       更新
     </button>
