@@ -67,15 +67,15 @@ sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
 ## 界面预览
 
 <p align="center">
-  <img src="docs/screenshots/library-favorites.png" alt="片库 · 收藏：收藏夹封面卡片、视频预览与分集列表" width="900" />
+  <img src="docs/screenshots/library-favorites.png" alt="片库 · 收藏：分组收藏列表、视频预览、作品数据与分集列表" width="900" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/library-bangumi.png" alt="片库 · 追番：海报墙、预览简介与分集列表" width="900" />
+  <img src="docs/screenshots/library-bangumi.png" alt="片库 · 追番：海报墙、作品数据与分集下载" width="900" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/library-cinema.png" alt="片库 · 追剧：电影海报墙、上映时间与观看进度" width="900" />
+  <img src="docs/screenshots/library-cinema.png" alt="片库 · 追剧：电影海报墙、作品数据与观影进度" width="900" />
 </p>
 
 <p align="center">
@@ -83,11 +83,11 @@ sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tasks.png" alt="任务：下载与转换任务列表，支持筛选、暂停、继续与清空历史" width="900" />
+  <img src="docs/screenshots/tasks.png" alt="任务：下载与转换任务列表，支持状态筛选、播放、删除与清空历史" width="900" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" alt="设置：其他选项与关于页" width="900" />
+  <img src="docs/screenshots/settings.png" alt="设置：视频下载、其他选项与关于页" width="900" />
 </p>
 
 ## 使用流程
