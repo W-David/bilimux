@@ -75,7 +75,7 @@
               :key="section.id">
               <button
                 type="button"
-                class="relative flex h-7 w-full cursor-pointer items-center pl-3 text-left text-base transition-colors duration-150"
+                class="relative flex h-8 w-full cursor-pointer items-center pl-3 text-left text-base transition-colors duration-150"
                 :class="activeId === section.id ? 'font-medium text-primary' : 'text-faint hover:text-subtle'"
                 :aria-current="activeId === section.id ? 'true' : undefined"
                 @click="scrollTo(section.id)">
