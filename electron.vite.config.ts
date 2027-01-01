@@ -48,7 +48,7 @@ export default defineConfig(({ command }) => {
       },
       plugins: [
         vue(),
-        isServe && VueDevTools(),
+        isServe && VueDevTools({ launchEditor: 'winc' }),
         isServe && {
           name: 'dev-csp-relax',
           transformIndexHtml(html) {
