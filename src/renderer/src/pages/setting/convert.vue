@@ -1,6 +1,6 @@
 <template>
   <div class="flex w-full flex-col gap-6">
-    <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+    <div class="divide-y divide-border rounded-xl border border-border bg-card p-2">
       <PathField
         v-model="preference['convert-config'].cachePath"
         label="缓存目录（B站下载目录）"
@@ -22,7 +22,7 @@
                 <button
                   type="button"
                   aria-label="检测 MP4Box 是否正常"
-                  class="flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 hover:bg-white/8"
+                  class="flex size-6 cursor-pointer items-center justify-center rounded-sm transition-colors duration-150 hover:bg-white/8"
                   :class="isValidEngine ? 'text-[#4cc38a]' : 'text-destructive'"
                   @click="checkMp4Box(true)">
                   <ZapIcon class="size-3.5" />
@@ -37,7 +37,8 @@
         v-model="preference['convert-config'].concurrent"
         label="并行转换数"
         placeholder="选择并行转换数" />
-      <div class="flex h-13 items-center justify-between gap-4 px-4">
+      <div
+        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
         <label class="text-sm text-foreground">替换重名文件</label>
         <Switch v-model="preference['convert-config'].replaceExisting" />
       </div>

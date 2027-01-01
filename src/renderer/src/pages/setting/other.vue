@@ -1,7 +1,8 @@
 <template>
   <div class="flex w-full flex-col gap-6">
-    <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-      <div class="flex h-13 items-center justify-between gap-4 px-4">
+    <div class="divide-y divide-border rounded-xl border border-border bg-card p-2">
+      <div
+        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
         <label
           for="preference-ignore-invalid-videos"
           class="text-sm text-foreground">
@@ -11,7 +12,8 @@
           id="preference-ignore-invalid-videos"
           v-model="preference['ignore-invalid-videos']" />
       </div>
-      <div class="flex h-13 items-center justify-between gap-4 px-4">
+      <div
+        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
         <label
           for="preference-auto-select-episodes"
           class="text-sm text-foreground">

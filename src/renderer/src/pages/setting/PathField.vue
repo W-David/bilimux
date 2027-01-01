@@ -1,10 +1,10 @@
 <template>
-  <div class="flex flex-col gap-2 px-4 py-4">
+  <div class="flex flex-col gap-2 rounded-sm px-3 py-4 transition-colors duration-150 hover:bg-white/4">
     <div class="flex items-center justify-start gap-2">
       <label class="text-[13px] font-medium text-subtle">{{ label }}</label>
       <slot name="label-extra" />
     </div>
-    <InputGroup class="h-8 rounded-lg border-border bg-white/4 has-disabled:opacity-75">
+    <InputGroup class="h-8 rounded-sm border-border bg-white/4 has-disabled:opacity-75">
       <InputGroupInput
         class="pointer-events-none cursor-default select-none px-3 font-mono text-xs text-foreground placeholder:text-faint"
         :model-value="modelValue"
@@ -15,7 +15,7 @@
         aria-readonly="true" />
       <InputGroupButton
         size="icon-sm"
-        class="mr-1 size-7 rounded-md text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
+        class="mr-1 size-7 rounded-[4px] text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
         :aria-label="action === 'reveal' ? '打开所在位置' : '选择目录'"
         @click="onButton">
         <FolderOpenIcon class="size-4" />

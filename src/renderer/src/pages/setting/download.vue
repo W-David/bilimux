@@ -1,16 +1,17 @@
 <template>
   <div class="flex w-full flex-col gap-6">
-    <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+    <div class="divide-y divide-border rounded-xl border border-border bg-card p-2">
       <PathField
         v-model="preference['download-config'].outputDir"
         label="输出目录"
         placeholder="选择输出目录" />
-      <div class="flex h-13 items-center justify-between gap-4 px-4">
+      <div
+        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
         <label class="text-sm text-foreground">下载清晰度</label>
         <Select
           :model-value="qnValue"
           @update:model-value="onQnChange">
-          <SelectTrigger class="h-8 w-44 text-xs">
+          <SelectTrigger class="h-8 w-44 rounded-sm text-xs">
             <SelectValue placeholder="选择清晰度" />
           </SelectTrigger>
           <SelectContent>
@@ -25,12 +26,13 @@
           </SelectContent>
         </Select>
       </div>
-      <div class="flex h-13 items-center justify-between gap-4 px-4">
+      <div
+        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
         <label class="text-sm text-foreground">编码偏好</label>
         <Select
           :model-value="codecValue"
           @update:model-value="onCodecChange">
-          <SelectTrigger class="h-8 w-44 text-xs">
+          <SelectTrigger class="h-8 w-44 rounded-sm text-xs">
             <SelectValue placeholder="选择编码" />
           </SelectTrigger>
           <SelectContent>
