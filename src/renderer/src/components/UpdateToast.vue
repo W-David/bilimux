@@ -10,7 +10,6 @@ const props = defineProps<{
 }>()
 
 const RELEASES_URL = 'https://github.com/W-David/bilimux/releases'
-const IS_MOCK_UPDATE = import.meta.env.DEV && import.meta.env.VITE_UPDATE_MOCK === '1'
 
 const updateStore = useUpdateStore()
 const { phase, updateVersion, downloadProgress, restarting } = storeToRefs(updateStore)
@@ -20,7 +19,7 @@ const progress = computed(() => Math.min(100, Math.max(0, Math.round(downloadPro
 const normalizedVersion = computed(() => updateVersion.value.replace(/^v/i, ''))
 const versionLabel = computed(() => (normalizedVersion.value ? `v${normalizedVersion.value}` : ''))
 const releaseUrl = computed(() => {
-  if (IS_MOCK_UPDATE || !normalizedVersion.value) return RELEASES_URL
+  if (!normalizedVersion.value) return RELEASES_URL
   return `${RELEASES_URL}/tag/v${normalizedVersion.value}`
 })
 const releasePrefix = computed(() => (versionLabel.value ? `${versionLabel.value} 版本已发布，` : '新版本已发布，'))
