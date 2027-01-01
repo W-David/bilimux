@@ -17,10 +17,10 @@
 
 <!-- latest-downloads:start -->
 <p align="center">
-  <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.3.0-setup.exe">
+  <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.4.0-setup.exe">
     <img src="https://img.shields.io/badge/Windows-x64-2f2f33?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows x64" />
   </a>
-  <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.3.0.dmg">
+  <a href="https://github.com/W-David/bilimux/releases/latest/download/BiliMux-v2.4.0.dmg">
     <img src="https://img.shields.io/badge/macOS-Apple%20Silicon-2f2f33?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS Apple Silicon" />
   </a>
 </p>
