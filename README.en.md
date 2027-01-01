@@ -67,15 +67,15 @@ sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/library-favorites.png" alt="Library · Favorites: stacked folder covers, video preview and episode list" width="900" />
+  <img src="docs/screenshots/library-favorites.png" alt="Library · Favorites: grouped folders, video preview, title stats and episode list" width="900" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/library-bangumi.png" alt="Library · Anime: poster wall, preview summary and episode list" width="900" />
+  <img src="docs/screenshots/library-bangumi.png" alt="Library · Anime: poster wall, title stats and episode downloads" width="900" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/library-cinema.png" alt="Library · Cinema: movie poster wall, release dates and watch progress" width="900" />
+  <img src="docs/screenshots/library-cinema.png" alt="Library · Cinema: movie poster wall, title stats and watch progress" width="900" />
 </p>
 
 <p align="center">
@@ -83,11 +83,11 @@ sudo xattr -rd com.apple.quarantine /Applications/BiliMux.app
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/tasks.png" alt="Tasks: unified download and conversion list with filters, pause, resume and history clearing" width="900" />
+  <img src="docs/screenshots/tasks.png" alt="Tasks: unified download and conversion list with status filters, playback, deletion and history clearing" width="900" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" alt="Settings: Other options and About section" width="900" />
+  <img src="docs/screenshots/settings.png" alt="Settings: download options, other options and About section" width="900" />
 </p>
 
 ## Workflow
