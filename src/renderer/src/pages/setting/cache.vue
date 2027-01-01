@@ -1,8 +1,7 @@
 <template>
   <div class="flex w-full flex-col gap-6">
-    <div class="divide-y divide-border rounded-xl border border-border bg-card p-2">
-      <div
-        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+    <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <div class="flex h-13 items-center justify-between gap-4 px-4">
         <div class="flex min-w-0 items-center gap-1.5 text-sm text-foreground">
           <span class="truncate">全部缓存</span>
           <span
@@ -14,7 +13,7 @@
         <Button
           size="sm"
           variant="outline"
-          class="h-8 shrink-0 rounded-sm px-3 text-xs text-[#c96a6d] hover:text-destructive"
+          class="h-8 shrink-0 px-3 text-xs text-[#c96a6d] hover:text-destructive"
           :disabled="clearingAll || anyRowClearing"
           @click="showClearAllDialog = true">
           <Spinner

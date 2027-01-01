@@ -1,11 +1,10 @@
 <template>
-  <div
-    class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+  <div class="flex h-13 items-center justify-between gap-4 px-4">
     <label class="text-sm text-foreground">{{ label }}</label>
     <Select
       :model-value="String(modelValue)"
       @update:model-value="onChange">
-      <SelectTrigger class="h-8 w-44 rounded-sm text-xs">
+      <SelectTrigger class="h-8 w-44 text-xs">
         <SelectValue :placeholder="placeholder" />
       </SelectTrigger>
       <SelectContent>

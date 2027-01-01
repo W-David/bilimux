@@ -1,23 +1,19 @@
 <template>
   <div class="flex w-full flex-col gap-6">
-    <div class="divide-y divide-border rounded-xl border border-border bg-card p-2">
-      <div
-        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+    <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <div class="flex h-13 items-center justify-between gap-4 px-4">
         <label class="text-sm text-foreground">开机自启</label>
         <Switch v-model="preference['open-at-login']" />
       </div>
-      <div
-        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+      <div class="flex h-13 items-center justify-between gap-4 px-4">
         <label class="text-sm text-foreground">失焦自动隐藏窗口</label>
         <Switch v-model="preference['auto-hide-window']" />
       </div>
-      <div
-        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+      <div class="flex h-13 items-center justify-between gap-4 px-4">
         <label class="text-sm text-foreground">关闭时隐藏到托盘</label>
         <Switch v-model="preference['bind-close-to-hide']" />
       </div>
-      <div
-        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+      <div class="flex h-13 items-center justify-between gap-4 px-4">
         <div class="flex items-center gap-1">
           <label class="text-sm text-foreground">日志等级</label>
           <TooltipProvider>
@@ -26,7 +22,7 @@
                 <button
                   type="button"
                   aria-label="查看日志文件"
-                  class="flex size-7 cursor-pointer items-center justify-center rounded-sm text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
+                  class="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
                   @click="openLog">
                   <ExternalLinkIcon class="size-3.5" />
                 </button>
@@ -38,7 +34,7 @@
                 <button
                   type="button"
                   aria-label="清空日志文件"
-                  class="flex size-7 cursor-pointer items-center justify-center rounded-sm text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
+                  class="flex size-7 cursor-pointer items-center justify-center rounded-md text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"
                   @click="showClearDialog = true">
                   <Trash2Icon class="size-3.5" />
                 </button>
@@ -61,13 +57,12 @@
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
-      <div
-        class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+      <div class="flex h-13 items-center justify-between gap-4 px-4">
         <div class="min-w-0 text-sm text-foreground">重置所有设置</div>
         <Button
           size="sm"
           variant="outline"
-          class="h-8 shrink-0 rounded-sm px-3 text-xs text-[#c96a6d] hover:text-destructive"
+          class="h-8 shrink-0 px-3 text-xs text-[#c96a6d] hover:text-destructive"
           @click="showResetDialog = true">
           重置
         </Button>

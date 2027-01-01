@@ -1,6 +1,5 @@
 <template>
-  <div
-    class="flex h-13 items-center justify-between gap-4 rounded-sm px-3 transition-colors duration-150 hover:bg-white/4">
+  <div class="flex h-13 items-center justify-between gap-4 px-4">
     <div class="min-w-0 flex items-center gap-1.5 text-sm text-foreground">
       <span class="truncate">{{ label }}</span>
       <span
@@ -12,7 +11,7 @@
     <Button
       size="sm"
       variant="outline"
-      class="h-8 shrink-0 rounded-sm px-3 text-xs"
+      class="h-8 shrink-0 px-3 text-xs"
       :disabled="clearing || disabled"
       @click="showDialog = true">
       <Spinner

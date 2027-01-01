@@ -84,7 +84,7 @@ const versionList = computed(() => [
       </div>
     </div>
 
-    <div class="divide-y divide-border rounded-xl border border-border bg-card p-2">
+    <div class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
       <component
         :is="item.link ? 'a' : 'button'"
         v-for="item in versionList"
@@ -93,7 +93,7 @@ const versionList = computed(() => [
         :target="item.link ? '_blank' : undefined"
         :rel="item.link ? 'noreferrer' : undefined"
         :type="item.link ? undefined : 'button'"
-        class="group flex h-13 w-full cursor-pointer items-center gap-3 rounded-sm px-3 text-left transition-colors duration-150 hover:bg-white/4"
+        class="group flex h-13 w-full cursor-pointer items-center gap-3 px-4 text-left transition-colors duration-150 hover:bg-white/4"
         @click="item.action && item.action()">
         <component
           :is="item.icon"
