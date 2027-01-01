@@ -95,6 +95,11 @@ export default class Application {
     )
     this.initDownloadEvents()
 
+    this.windowManager.setPendingTasksProvider(() => ({
+      downloads: this.downloadManager.getUnfinishedTaskCount(),
+      converting: this.composEngine.hasRunningTask()
+    }))
+
     this.updateManager = new UpdateManager()
 
     this.handleConfigEvents()

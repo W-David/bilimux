@@ -137,4 +137,20 @@ describe('DownloadManager.cancel', () => {
     expect(await fs.readFile(outputFile, 'utf8')).toBe('mp4-bytes')
     expect(endEvents).toHaveLength(0)
   })
+
+  it('counts unfinished runtime tasks for quit confirmation', () => {
+    const tasks = (
+      manager as unknown as {
+        tasks: Map<string, { cancelled: boolean; status: string }>
+      }
+    ).tasks
+    tasks.set('active', { cancelled: false, status: 'downloading' })
+    tasks.set('paused', { cancelled: false, status: 'paused' })
+    tasks.set('waiting', { cancelled: false, status: 'waiting' })
+    tasks.set('success', { cancelled: false, status: 'success' })
+    tasks.set('failed', { cancelled: false, status: 'fail' })
+    tasks.set('cancelled', { cancelled: true, status: 'downloading' })
+
+    expect(manager.getUnfinishedTaskCount()).toBe(3)
+  })
 })

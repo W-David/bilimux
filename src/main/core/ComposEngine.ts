@@ -226,6 +226,13 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
   }
 
   /**
+   * 是否正在执行转换任务
+   */
+  public hasRunningTask(): boolean {
+    return this.isRunning
+  }
+
+  /**
    * 视频转换合成
    * @param bvs bvs列表
    */
