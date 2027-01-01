@@ -14,10 +14,12 @@ import type {
   FavoriteFolder,
   FavoriteResource,
   FavoriteUpper,
+  VideoStats,
   VideoViewDetail
 } from '@shared/types'
 import type { BiliHttpGetOptions } from '@shared/ipc/events'
 import { isDefaultFolder } from '@renderer/utils/media'
+import { createTtlCache } from '@renderer/utils/ttlCache'
 
 export type PagedResult<T> = {
   items: T[]
@@ -99,6 +101,7 @@ function mapResource(raw: unknown): FavoriteResource | null {
     intro: asString(item.intro),
     ctime: asNumber(item.ctime) || undefined,
     pubtime: asNumber(item.pubtime) || undefined,
+    favTime: asNumber(item.fav_time) || undefined,
     upper: mapUpper(item.upper),
     cnt_info: {
       collect: asNumber(cnt.collect),
@@ -224,44 +227,94 @@ function normalizeEpisodeDuration(value: number): number {
   return value
 }
 
-export async function fetchBangumiEpisodes(seasonId: number): Promise<{
+export type BangumiSeasonMeta = {
+  rating?: { score: number; count: number }
+  stats?: VideoStats
+  areas: string[]
+  typeName: string
+  isFinish?: boolean
+  total?: number
+  publishTime: string
+}
+
+export type BangumiEpisodesData = BangumiSeasonMeta & {
   title: string
   evaluate: string
   cover: string
   upper: FavoriteUpper
   episodes: BangumiEpisode[]
-}> {
-  const res = await getBangumiSeason(seasonId)
-  if (res.code !== 0) {
-    throw new Error(res.message || '获取剧集分集失败')
-  }
-  const data = payload(res)
-  if (!data) {
-    throw new Error('获取剧集分集失败')
-  }
-  const up = data.up_info
-  return {
-    title: data.title,
-    evaluate: data.evaluate || '',
-    cover: data.cover,
-    upper: {
-      mid: up?.mid ?? 0,
-      name: up?.uname ?? '',
-      face: up?.avatar ?? ''
-    },
-    episodes: (data.episodes ?? []).map(item => ({
-      epId: item.id,
-      aid: item.aid,
-      bvid: item.bvid,
-      cid: item.cid,
-      title: item.title,
-      longTitle: item.long_title,
-      cover: item.cover,
-      pubTime: item.pub_time,
-      duration: normalizeEpisodeDuration(item.duration),
-      badge: item.badge || ''
-    }))
-  }
+}
+
+const VIDEO_DETAIL_TTL_MS = 5 * 60_000
+const BANGUMI_EPISODES_TTL_MS = 10 * 60_000
+
+const videoDetailCache = createTtlCache<VideoViewDetail>({
+  ttlMs: VIDEO_DETAIL_TTL_MS,
+  maxEntries: 100
+})
+const bangumiEpisodesCache = createTtlCache<BangumiEpisodesData>({
+  ttlMs: BANGUMI_EPISODES_TTL_MS,
+  maxEntries: 100
+})
+
+/** 清理片库预加载缓存（退出登录 / 切换账号时调用） */
+export function clearLibraryPrefetchCaches(): void {
+  videoDetailCache.clear()
+  bangumiEpisodesCache.clear()
+}
+
+export function fetchBangumiEpisodes(seasonId: number): Promise<BangumiEpisodesData> {
+  return bangumiEpisodesCache.get(String(seasonId), async () => {
+    const res = await getBangumiSeason(seasonId)
+    if (res.code !== 0) {
+      throw new Error(res.message || '获取剧集分集失败')
+    }
+    const data = payload(res)
+    if (!data) {
+      throw new Error('获取剧集分集失败')
+    }
+    const up = data.up_info
+    const stat = data.stat
+    return {
+      title: data.title,
+      evaluate: data.evaluate || '',
+      cover: data.cover,
+      upper: {
+        mid: up?.mid ?? 0,
+        name: up?.uname ?? '',
+        face: up?.avatar ?? ''
+      },
+      episodes: (data.episodes ?? []).map(item => ({
+        epId: item.id,
+        aid: item.aid,
+        bvid: item.bvid,
+        cid: item.cid,
+        title: item.title,
+        longTitle: item.long_title,
+        cover: item.cover,
+        pubTime: item.pub_time,
+        duration: normalizeEpisodeDuration(item.duration),
+        badge: item.badge || ''
+      })),
+      rating: data.rating ? { score: asNumber(data.rating.score), count: asNumber(data.rating.count) } : undefined,
+      stats: stat
+        ? {
+            view: asNumber(stat.views),
+            danmaku: asNumber(stat.danmakus),
+            favorite: asNumber(stat.favorites ?? stat.favorite),
+            like: asNumber(stat.likes),
+            coin: asNumber(stat.coins),
+            share: asNumber(stat.share),
+            reply: asNumber(stat.reply)
+          }
+        : undefined,
+      areas: (data.areas ?? []).map(area => (typeof area?.name === 'string' ? area.name.trim() : '')).filter(Boolean),
+      typeName: asString(data.type_name),
+      isFinish: typeof data.publish?.is_finish === 'number' ? data.publish.is_finish === 1 : undefined,
+      total: typeof data.total === 'number' ? data.total : undefined,
+      publishTime: asString(data.publish?.pub_time_show || data.publish?.pub_time)
+    }
+  })
 }
 
 export function episodeToResource(
@@ -286,27 +339,47 @@ export function episodeToResource(
   }
 }
 
-export async function fetchVideoDetail(bvid: string): Promise<VideoViewDetail> {
-  const res = await getVideoView(bvid)
-  if (res.code !== 0 || !res.data) {
-    throw new Error(res.message || '获取视频详情失败')
-  }
-  const data = res.data
-  const descV2 = (data.desc_v2 ?? [])
-    .map(item => item.raw_text?.trim() ?? '')
-    .filter(Boolean)
-    .join('\n')
-  return {
-    bvid: data.bvid,
-    title: data.title,
-    cover: data.pic,
-    desc: data.desc?.trim() || descV2,
-    pubdate: data.pubdate,
-    duration: data.duration,
-    owner: {
-      mid: data.owner.mid,
-      name: data.owner.name,
-      face: data.owner.face
+export function fetchVideoDetail(bvid: string): Promise<VideoViewDetail> {
+  return videoDetailCache.get(bvid, async () => {
+    const res = await getVideoView(bvid)
+    if (res.code !== 0 || !res.data) {
+      throw new Error(res.message || '获取视频详情失败')
     }
-  }
+    const data = res.data
+    const descV2 = (data.desc_v2 ?? [])
+      .map(item => item.raw_text?.trim() ?? '')
+      .filter(Boolean)
+      .join('\n')
+    const stat = data.stat
+    return {
+      bvid: data.bvid,
+      title: data.title,
+      cover: data.pic,
+      desc: data.desc?.trim() || descV2,
+      pubdate: data.pubdate,
+      duration: data.duration,
+      owner: {
+        mid: data.owner.mid,
+        name: data.owner.name,
+        face: data.owner.face
+      },
+      tname: data.tname?.trim() || undefined,
+      resolution:
+        data.dimension?.width && data.dimension?.height
+          ? { width: data.dimension.width, height: data.dimension.height }
+          : undefined,
+      copyright: typeof data.copyright === 'number' ? data.copyright : undefined,
+      stats: stat
+        ? {
+            view: asNumber(stat.view),
+            danmaku: asNumber(stat.danmaku),
+            like: asNumber(stat.like),
+            favorite: asNumber(stat.favorite),
+            coin: asNumber(stat.coin),
+            share: asNumber(stat.share),
+            reply: asNumber(stat.reply)
+          }
+        : undefined
+    }
+  })
 }

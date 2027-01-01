@@ -29,7 +29,12 @@ export type DownloadFileOptions = {
   onResponse?: (info: DownloadFileResponseInfo) => void
   /** 校验响应是否可继续，返回错误信息时中断本次下载 */
   validateResponse?: (info: DownloadFileResponseInfo) => string | undefined
+  /** 同一文件并发分片数；1 表示顺序分段 */
+  concurrency?: number
 }
+
+const DOWNLOAD_CHUNK_SIZE = 16 * 1024 * 1024
+const DOWNLOAD_SEGMENT_CONCURRENCY = 4
 
 export default class HttpClient {
   cookieJar: CookieJar
@@ -141,6 +146,11 @@ export default class HttpClient {
     return this.cookieSaveChain
   }
 
+  /** 登录 Cookie 持久化文件路径（cookies.json） */
+  public getCookieFilePath(): string {
+    return this.cookieFilePath
+  }
+
   async getCookieKey(key: string) {
     // 从整个 jar 中按 key 查找，避免 host-only cookie 因域名不匹配而查不到
     const cookies = await this.cookieJar.store.getAllCookies()
@@ -205,8 +215,304 @@ export default class HttpClient {
     return response.body
   }
 
+  private probeDownloadFile(url: string, signal?: AbortSignal): Promise<DownloadFileResponseInfo> {
+    return new Promise((resolve, reject) => {
+      let settled = false
+      const stream = this.client.stream(url, {
+        method: 'GET',
+        headers: { Referer: DOMAIN, Range: 'bytes=0-0' },
+        signal,
+        retry: { limit: 0 }
+      })
+      stream.on('response', response => {
+        if (settled) return
+        const contentLength = Number(response.headers['content-length'] || 0)
+        const contentRange =
+          typeof response.headers['content-range'] === 'string' ? response.headers['content-range'] : ''
+        const match = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(contentRange)
+        let totalSize = 0
+        if (response.statusCode === 206 && match) {
+          totalSize = match[3] !== '*' ? Number(match[3]) : contentLength
+        } else if (response.statusCode === 200) {
+          totalSize = contentLength
+        }
+        settled = true
+        stream.destroy()
+        resolve({
+          statusCode: response.statusCode,
+          totalSize,
+          contentLength,
+          headers: response.headers as Record<string, unknown>
+        })
+      })
+      stream.on('error', error => {
+        if (settled) return
+        settled = true
+        reject(error)
+      })
+    })
+  }
+
+  private downloadPart(
+    url: string,
+    partPath: string,
+    start: number,
+    end: number,
+    append: boolean,
+    expectedTotal: number,
+    signal: AbortSignal | undefined,
+    onBytes: (bytes: number) => void,
+    validateResponse?: (info: DownloadFileResponseInfo) => string | undefined
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      let settled = false
+      const stream = this.client.stream(url, {
+        method: 'GET',
+        headers: { Referer: DOMAIN, Range: `bytes=${start}-${end}` },
+        signal,
+        retry: { limit: 0 }
+      })
+
+      const fail = (error: Error): void => {
+        if (settled) return
+        settled = true
+        stream.destroy()
+        reject(error)
+      }
+
+      stream.on('response', response => {
+        const contentLength = Number(response.headers['content-length'] || 0)
+        const contentRange =
+          typeof response.headers['content-range'] === 'string' ? response.headers['content-range'] : ''
+        if (response.statusCode !== 206) {
+          const error = new Error(
+            response.statusCode === 416
+              ? '本地文件已完整'
+              : response.statusCode === 200
+                ? '服务器不支持 Range，需要从头下载'
+                : `下载分段失败: HTTP ${response.statusCode}`
+          ) as NodeJS.ErrnoException
+          if (response.statusCode === 416) error.code = 'RANGE_NOT_SATISFIABLE'
+          else if (response.statusCode === 200) error.code = 'RANGE_NOT_SUPPORTED'
+          fail(error)
+          return
+        }
+        const match = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(contentRange)
+        if (!match || Number(match[1]) !== start) {
+          const error = new Error(
+            `返回的 Range 不匹配: ${contentRange || '缺少 Content-Range'}`
+          ) as NodeJS.ErrnoException
+          error.code = 'RESUME_MISMATCH'
+          fail(error)
+          return
+        }
+        const totalSize = match[3] !== '*' ? Number(match[3]) : contentLength + start
+        if (totalSize !== expectedTotal) {
+          const error = new Error(`文件总大小已变化: ${expectedTotal} -> ${totalSize}`) as NodeJS.ErrnoException
+          error.code = 'RESUME_MISMATCH'
+          fail(error)
+          return
+        }
+        const invalidMessage = validateResponse?.({
+          statusCode: response.statusCode,
+          totalSize,
+          contentLength,
+          headers: response.headers as Record<string, unknown>
+        })
+        if (invalidMessage) {
+          const error = new Error(invalidMessage) as NodeJS.ErrnoException
+          error.code = 'RESUME_MISMATCH'
+          fail(error)
+        }
+      })
+
+      stream.on('data', chunk => {
+        onBytes(chunk.length)
+      })
+      stream.on('error', error => {
+        if (settled) return
+        settled = true
+        reject(error)
+      })
+
+      pipeline(stream, fs.createWriteStream(partPath, { flags: append ? 'a' : 'w' }))
+        .then(() => {
+          if (settled) return
+          settled = true
+          resolve()
+        })
+        .catch(error => {
+          if (settled) return
+          settled = true
+          reject(error)
+        })
+    })
+  }
+
   /**
-   * 下载文件到本地
+   * 多连接并发下载同一文件的不同 Range 片段；完成后按顺序合并为完整文件。
+   * 返回 false 表示服务器不支持 Range，由调用方回退为顺序下载。
+   */
+  private async downloadFileParallel(
+    url: string,
+    destPath: string,
+    onProgress: ((percent: number, received: number, total: number) => void) | undefined,
+    options: DownloadFileOptions | undefined,
+    concurrency: number
+  ): Promise<boolean> {
+    const probe = await this.probeDownloadFile(url, options?.signal)
+    if (probe.statusCode !== 206 || probe.totalSize <= 0) return false
+    const total = probe.totalSize
+    const invalidMessage = options?.validateResponse?.({
+      statusCode: probe.statusCode,
+      totalSize: total,
+      contentLength: probe.contentLength,
+      headers: probe.headers
+    })
+    if (invalidMessage) {
+      const error = new Error(invalidMessage) as NodeJS.ErrnoException
+      error.code = 'RESUME_MISMATCH'
+      throw error
+    }
+    options?.onResponse?.({
+      statusCode: probe.statusCode,
+      totalSize: total,
+      contentLength: probe.contentLength,
+      headers: probe.headers
+    })
+
+    const partsDir = `${destPath}.parts`
+    const metaPath = path.join(partsDir, 'meta.json')
+    let reusable = false
+    try {
+      const meta = JSON.parse(await fs.promises.readFile(metaPath, 'utf8')) as { total?: number }
+      reusable = meta.total === total
+    } catch {
+      // 没有可复用的分片元数据
+    }
+    if (!reusable) {
+      await fs.promises.rm(partsDir, { recursive: true, force: true })
+    }
+    await fs.promises.mkdir(partsDir, { recursive: true })
+    if (!reusable) await fs.promises.writeFile(metaPath, JSON.stringify({ total }), 'utf8')
+
+    const chunkCount = Math.ceil(total / DOWNLOAD_CHUNK_SIZE)
+    const chunks = Array.from({ length: chunkCount }, (_, index) => {
+      const start = index * DOWNLOAD_CHUNK_SIZE
+      const end = Math.min(start + DOWNLOAD_CHUNK_SIZE, total) - 1
+      return { index, start, end, expected: end - start + 1, partPath: path.join(partsDir, `chunk-${index}.part`) }
+    })
+    let received = 0
+    for (const chunk of chunks) {
+      try {
+        const stat = await fs.promises.stat(chunk.partPath)
+        if (stat.isFile() && stat.size > 0) {
+          if (stat.size > chunk.expected) {
+            await fs.promises.rm(chunk.partPath, { force: true })
+          } else {
+            received += stat.size
+          }
+        }
+      } catch {
+        // 分片尚未开始
+      }
+    }
+
+    let lastProgressAt = 0
+    const emitProgress = (force = false): void => {
+      if (total <= 0) return
+      const percent = Math.min(100, Math.round((received / total) * 100))
+      const now = Date.now()
+      if (!force && now - lastProgressAt < 100) return
+      lastProgressAt = now
+      onProgress?.(percent, received, total)
+    }
+    emitProgress(true)
+
+    let nextIndex = 0
+    let firstError: unknown = null
+    const chunkAbort = new AbortController()
+    const onOuterAbort = (): void => {
+      chunkAbort.abort()
+    }
+    options?.signal?.addEventListener('abort', onOuterAbort, { once: true })
+
+    const worker = async (): Promise<void> => {
+      while (true) {
+        if (chunkAbort.signal.aborted) return
+        const index = nextIndex
+        nextIndex += 1
+        if (index >= chunks.length) return
+        const chunk = chunks[index]
+        let existing: number
+        try {
+          existing = (await fs.promises.stat(chunk.partPath)).size
+        } catch {
+          existing = 0
+        }
+        if (existing >= chunk.expected) continue
+        const start = chunk.start + existing
+        await this.downloadPart(
+          url,
+          chunk.partPath,
+          start,
+          chunk.end,
+          existing > 0,
+          total,
+          chunkAbort.signal,
+          bytes => {
+            received += bytes
+            emitProgress()
+          },
+          options?.validateResponse
+        )
+      }
+    }
+
+    try {
+      const results = await Promise.allSettled(
+        Array.from({ length: Math.min(concurrency, chunkCount) }, () =>
+          worker().catch(error => {
+            if (!firstError) {
+              firstError = error
+              chunkAbort.abort()
+            }
+          })
+        )
+      )
+      void results
+      if (options?.signal?.aborted) {
+        const error = new Error('已取消') as NodeJS.ErrnoException
+        error.name = 'AbortError'
+        throw error
+      }
+      if (firstError) throw firstError
+      for (const chunk of chunks) {
+        const stat = await fs.promises.stat(chunk.partPath).catch(() => null)
+        if (!stat || stat.size !== chunk.expected) {
+          throw new Error(`分片写入不完整: ${path.basename(chunk.partPath)}`)
+        }
+      }
+      emitProgress(true)
+      await fs.promises.mkdir(path.dirname(destPath), { recursive: true })
+      const out = await fs.promises.open(destPath, 'w')
+      try {
+        for (const chunk of chunks) {
+          const buffer = await fs.promises.readFile(chunk.partPath)
+          await out.write(buffer)
+        }
+      } finally {
+        await out.close()
+      }
+      await fs.promises.rm(partsDir, { recursive: true, force: true })
+      return true
+    } finally {
+      options?.signal?.removeEventListener('abort', onOuterAbort)
+    }
+  }
+
+  /**
+   * 下载文件到本地。B 站 CDN 已开始拒绝不带 Range 的整文件请求，因此统一按有界分段拉取。
    * @param url 文件地址
    * @param destPath 目标路径
    * @param onProgress 下载进度回调 (百分比 0-100, 已接收字节, 总字节)
@@ -218,87 +524,155 @@ export default class HttpClient {
     onProgress?: (percent: number, received: number, total: number) => void,
     options?: DownloadFileOptions
   ): Promise<void> => {
-    const offset = options?.offset ?? 0
-    const headers: Record<string, string> = {
-      Referer: DOMAIN
+    const initialOffset = Math.max(0, options?.offset ?? 0)
+    const concurrency = Math.max(1, Math.min(8, Math.trunc(options?.concurrency ?? DOWNLOAD_SEGMENT_CONCURRENCY)))
+    if (initialOffset === 0 && concurrency > 1) {
+      const completed = await this.downloadFileParallel(url, destPath, onProgress, options, concurrency)
+      if (completed) return
     }
-    if (offset > 0) {
-      headers.Range = `bytes=${offset}-`
-    }
-
-    const downloadStream = this.client.stream(url, {
-      method: 'GET',
-      headers,
-      signal: options?.signal,
-      retry: { limit: 0 }
-    })
-
+    let received = initialOffset
     let total = 0
-    let received = 0
     let lastProgressAt = 0
 
     const emitProgress = (force = false): void => {
       if (total <= 0) return
-      const percent = Math.min(100, Math.round(((offset + received) / total) * 100))
+      const percent = Math.min(100, Math.round((received / total) * 100))
       const now = Date.now()
       if (!force && now - lastProgressAt < 100) return
       lastProgressAt = now
-      onProgress?.(percent, offset + received, total)
+      onProgress?.(percent, received, total)
     }
 
-    downloadStream.on('response', response => {
-      const contentLength = Number(response.headers['content-length'] || 0)
-      const contentRange = response.headers['content-range']
-      const rangeMatch = typeof contentRange === 'string' ? /^bytes \d+-\d+\/(\d+|\*)$/.exec(contentRange) : null
-      const totalSize = rangeMatch && rangeMatch[1] !== '*' ? Number(rangeMatch[1]) : contentLength + offset
+    const requestChunk = (start: number): Promise<{ fullBody: boolean }> => {
+      return new Promise((resolve, reject) => {
+        let settled = false
+        let chunkReceived = 0
+        let fullBody = false
+        const downloadStream = this.client.stream(url, {
+          method: 'GET',
+          headers: {
+            Referer: DOMAIN,
+            Range: `bytes=${start}-${start + DOWNLOAD_CHUNK_SIZE - 1}`
+          },
+          signal: options?.signal,
+          retry: { limit: 0 }
+        })
 
-      // 本地文件已经覆盖全部字节：Range 起点越界
-      if (offset > 0 && response.statusCode === 416) {
-        const error = new Error('本地文件已完整')
-        ;(error as NodeJS.ErrnoException).code = 'RANGE_NOT_SATISFIABLE'
-        downloadStream.destroy(error)
-        return
-      }
+        const fail = (error: Error): void => {
+          if (settled) return
+          settled = true
+          downloadStream.destroy()
+          reject(error)
+        }
 
-      // 请求了 Range 却返回 200：服务器不支持断点续传，必须从头下载
-      if (offset > 0 && response.statusCode === 200) {
-        const error = new Error('服务器不支持 Range，需要从头下载')
-        ;(error as NodeJS.ErrnoException).code = 'RANGE_NOT_SUPPORTED'
-        downloadStream.destroy(error)
-        return
-      }
+        downloadStream.on('response', response => {
+          const contentLength = Number(response.headers['content-length'] || 0)
+          const contentRange = response.headers['content-range']
 
-      const invalidMessage = options?.validateResponse?.({
-        statusCode: response.statusCode,
-        totalSize,
-        contentLength,
-        headers: response.headers
+          // 本地文件已经覆盖全部字节：Range 起点越界
+          if (response.statusCode === 416) {
+            const error = new Error('本地文件已完整')
+            ;(error as NodeJS.ErrnoException).code = 'RANGE_NOT_SATISFIABLE'
+            fail(error)
+            return
+          }
+
+          // 请求了 Range 却返回 200：服务器不支持断点续传，必须从头下载
+          if (start > 0 && response.statusCode === 200) {
+            const error = new Error('服务器不支持 Range，需要从头下载')
+            ;(error as NodeJS.ErrnoException).code = 'RANGE_NOT_SUPPORTED'
+            fail(error)
+            return
+          }
+
+          let totalSize: number
+          if (response.statusCode === 200) {
+            fullBody = true
+            totalSize = contentLength
+          } else {
+            const rangeMatch =
+              typeof contentRange === 'string' ? /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(contentRange) : null
+            if (rangeMatch) {
+              if (Number(rangeMatch[1]) !== start) {
+                const error = new Error(`返回的 Range 起点不匹配: ${rangeMatch[1]} != ${start}`)
+                ;(error as NodeJS.ErrnoException).code = 'RESUME_MISMATCH'
+                fail(error)
+                return
+              }
+              totalSize = rangeMatch[3] !== '*' ? Number(rangeMatch[3]) : contentLength + start
+            } else {
+              totalSize = contentLength + start
+            }
+          }
+
+          const invalidMessage = options?.validateResponse?.({
+            statusCode: response.statusCode,
+            totalSize,
+            contentLength,
+            headers: response.headers
+          })
+          if (invalidMessage) {
+            const error = new Error(invalidMessage)
+            ;(error as NodeJS.ErrnoException).code = 'RESUME_MISMATCH'
+            fail(error)
+            return
+          }
+
+          if (totalSize > 0) total = totalSize
+          options?.onResponse?.({
+            statusCode: response.statusCode,
+            totalSize,
+            contentLength,
+            headers: response.headers
+          })
+        })
+
+        downloadStream.on('data', chunk => {
+          chunkReceived += chunk.length
+          received += chunk.length
+          emitProgress()
+        })
+
+        downloadStream.on('end', () => {
+          emitProgress(true)
+        })
+
+        downloadStream.on('error', error => {
+          if (settled) return
+          settled = true
+          reject(error)
+        })
+
+        pipeline(downloadStream, fs.createWriteStream(destPath, { flags: start > 0 ? 'a' : 'w' }))
+          .then(() => {
+            if (settled) return
+            settled = true
+            if (chunkReceived <= 0) {
+              reject(new Error('下载未接收到数据'))
+              return
+            }
+            resolve({ fullBody })
+          })
+          .catch(error => {
+            if (settled) return
+            settled = true
+            reject(error)
+          })
       })
-      if (invalidMessage) {
-        const error = new Error(invalidMessage)
-        ;(error as NodeJS.ErrnoException).code = 'RESUME_MISMATCH'
-        downloadStream.destroy(error)
-        return
-      }
+    }
 
-      total = totalSize
-      options?.onResponse?.({
-        statusCode: response.statusCode,
-        totalSize,
-        contentLength,
-        headers: response.headers
-      })
-    })
+    while (true) {
+      if (total > 0 && received >= total) break
+      const before = received
+      const { fullBody } = await requestChunk(received)
+      if (fullBody) break
+      if (received === before) break
+      if (total > 0 && received >= total) break
+    }
 
-    downloadStream.on('data', chunk => {
-      received += chunk.length
-      emitProgress()
-    })
-
-    downloadStream.on('end', () => {
+    if (total <= 0 && received > 0) {
+      total = received
       emitProgress(true)
-    })
-
-    await pipeline(downloadStream, fs.createWriteStream(destPath, { flags: offset > 0 ? 'a' : 'w' }))
+    }
   }
 }

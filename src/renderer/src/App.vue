@@ -3,7 +3,8 @@
   <Toaster
     theme="dark"
     rich-colors
-    :close-button="false" />
+    :close-button="false"
+    :offset="{ top: '76px', right: '24px' }" />
 </template>
 
 <script setup lang="ts">

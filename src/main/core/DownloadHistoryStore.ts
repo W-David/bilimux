@@ -25,7 +25,10 @@ type HistoryRow = {
   status: DownloadHistoryStatus
   downloaded_at: number | null
   updated_at: number
+  started_at: number | null
+  duration_ms: number
   task_json: string
+  error_message: string
 }
 
 const CREATE_TABLE_SQL = `
@@ -42,7 +45,10 @@ const CREATE_TABLE_SQL = `
     status TEXT NOT NULL DEFAULT 'downloading',
     downloaded_at INTEGER,
     updated_at INTEGER NOT NULL,
+    started_at INTEGER,
+    duration_ms INTEGER NOT NULL DEFAULT 0,
     task_json TEXT NOT NULL DEFAULT '',
+    error_message TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (bvid, cid)
   )
 `
@@ -58,6 +64,8 @@ export default class DownloadHistoryStore {
     this.migrateToCidPrimaryKey()
     this.ensureCoverColumn()
     this.ensureTaskJsonColumn()
+    this.ensureErrorMessageColumn()
+    this.ensureTimingColumns()
     this.reconcile()
   }
 
@@ -110,6 +118,20 @@ export default class DownloadHistoryStore {
     this.db.exec(`ALTER TABLE download_history ADD COLUMN task_json TEXT NOT NULL DEFAULT ''`)
   }
 
+  private ensureErrorMessageColumn(): void {
+    if (hasColumn(this.db, 'download_history', 'error_message')) return
+    this.db.exec(`ALTER TABLE download_history ADD COLUMN error_message TEXT NOT NULL DEFAULT ''`)
+  }
+
+  private ensureTimingColumns(): void {
+    if (!hasColumn(this.db, 'download_history', 'started_at')) {
+      this.db.exec(`ALTER TABLE download_history ADD COLUMN started_at INTEGER`)
+    }
+    if (!hasColumn(this.db, 'download_history', 'duration_ms')) {
+      this.db.exec(`ALTER TABLE download_history ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0`)
+    }
+  }
+
   private serializeTask(task: DownloadVideoTask): string {
     return JSON.stringify({
       bvid: task.bvid,
@@ -119,6 +141,7 @@ export default class DownloadHistoryStore {
       part: task.part,
       title: task.title,
       uname: task.uname,
+      unameFace: task.unameFace,
       folderName: task.folderName,
       coverUrl: task.coverUrl,
       kind: task.kind,
@@ -141,6 +164,7 @@ export default class DownloadHistoryStore {
             part: parsed.part || row.part || '',
             title: parsed.title || row.title,
             uname: parsed.uname || '',
+            ...(parsed.unameFace ? { unameFace: parsed.unameFace } : {}),
             folderName: parsed.folderName || row.folder_name,
             coverUrl: parsed.coverUrl || row.cover || '',
             kind: parsed.kind,
@@ -178,9 +202,9 @@ export default class DownloadHistoryStore {
       this.db
         .prepare(
           `INSERT INTO download_history (
-             bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, task_json
+             bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, started_at, duration_ms, task_json
            )
-           VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 0, 'downloading', NULL, ?, ?)
+           VALUES (?, ?, ?, ?, ?, ?, ?, NULL, 0, 'downloading', NULL, ?, ?, 0, ?)
            ON CONFLICT(bvid, cid) DO UPDATE SET
              page = excluded.page,
              part = excluded.part,
@@ -189,10 +213,13 @@ export default class DownloadHistoryStore {
              cover = excluded.cover,
              output_path = NULL,
              file_size = 0,
+             duration_ms = CASE WHEN download_history.status = 'paused' THEN download_history.duration_ms ELSE 0 END,
              status = 'downloading',
              downloaded_at = NULL,
              updated_at = excluded.updated_at,
-             task_json = excluded.task_json`
+             started_at = excluded.started_at,
+             task_json = excluded.task_json,
+             error_message = ''`
         )
         .run(
           task.bvid,
@@ -202,6 +229,7 @@ export default class DownloadHistoryStore {
           task.title,
           task.folderName,
           task.coverUrl || '',
+          now,
           now,
           this.serializeTask(task)
         )
@@ -216,31 +244,55 @@ export default class DownloadHistoryStore {
     this.db
       .prepare(
         `INSERT INTO download_history (
-           bvid, cid, page, part, title, folder_name, output_path, file_size, status, downloaded_at, updated_at
+           bvid, cid, page, part, title, folder_name, output_path, file_size, status, downloaded_at, updated_at, started_at, duration_ms
          )
-         VALUES (?, ?, 1, '', '', '', ?, ?, 'completed', ?, ?)
+         VALUES (?, ?, 1, '', '', '', ?, ?, 'completed', ?, ?, NULL, 0)
          ON CONFLICT(bvid, cid) DO UPDATE SET
            output_path = excluded.output_path,
            file_size = excluded.file_size,
+           duration_ms = download_history.duration_ms + CASE WHEN download_history.started_at IS NOT NULL THEN MAX(0, excluded.updated_at - download_history.started_at) ELSE 0 END,
+           started_at = NULL,
            status = 'completed',
            downloaded_at = excluded.downloaded_at,
-           updated_at = excluded.updated_at`
+           updated_at = excluded.updated_at,
+           error_message = ''`
       )
       .run(key.bvid, key.cid, outputPath, fileSize, now, now)
   }
 
   /**
-   * 下载失败：仅更新状态
+   * 下载失败：记录状态与失败原因
    */
-  public markFailed(key: DownloadTaskKey): void {
-    this.updateStatus(key, 'failed')
+  public markFailed(key: DownloadTaskKey, message = ''): void {
+    const now = Date.now()
+    this.db
+      .prepare(
+        `UPDATE download_history
+         SET duration_ms = duration_ms + CASE WHEN started_at IS NOT NULL THEN MAX(0, ? - started_at) ELSE 0 END,
+             started_at = NULL,
+             status = 'failed',
+             error_message = ?,
+             updated_at = ?
+         WHERE bvid = ? AND cid = ?`
+      )
+      .run(now, message, now, key.bvid, key.cid)
   }
 
   /**
    * 用户暂停：保留半成品，重启后仍可恢复
    */
   public markPaused(key: DownloadTaskKey): void {
-    this.updateStatus(key, 'paused')
+    const now = Date.now()
+    this.db
+      .prepare(
+        `UPDATE download_history
+         SET duration_ms = duration_ms + CASE WHEN started_at IS NOT NULL THEN MAX(0, ? - started_at) ELSE 0 END,
+             started_at = NULL,
+             status = 'paused',
+             updated_at = ?
+         WHERE bvid = ? AND cid = ?`
+      )
+      .run(now, now, key.bvid, key.cid)
   }
 
   /**
@@ -249,7 +301,7 @@ export default class DownloadHistoryStore {
   public readPausedTask(key: DownloadTaskKey): DownloadVideoTask | null {
     const row = this.db
       .prepare(
-        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, task_json
+        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, started_at, duration_ms, task_json, error_message
          FROM download_history
          WHERE bvid = ? AND cid = ?`
       )
@@ -266,7 +318,7 @@ export default class DownloadHistoryStore {
     const placeholders = bvids.map(() => '?').join(', ')
     const rows = this.db
       .prepare(
-        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, task_json
+        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, started_at, duration_ms, task_json, error_message
          FROM download_history
          WHERE bvid IN (${placeholders})`
       )
@@ -281,7 +333,7 @@ export default class DownloadHistoryStore {
   public async listAll(): Promise<DownloadHistoryRecord[]> {
     const rows = this.db
       .prepare(
-        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, task_json
+        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, started_at, duration_ms, task_json, error_message
          FROM download_history
          ORDER BY updated_at DESC`
       )
@@ -295,7 +347,7 @@ export default class DownloadHistoryStore {
   public async getByKey(key: DownloadTaskKey): Promise<DownloadHistoryRecord | null> {
     const row = this.db
       .prepare(
-        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, task_json
+        `SELECT bvid, cid, page, part, title, folder_name, cover, output_path, file_size, status, downloaded_at, updated_at, started_at, duration_ms, task_json, error_message
          FROM download_history
          WHERE bvid = ? AND cid = ?`
       )
@@ -432,8 +484,16 @@ export default class DownloadHistoryStore {
   public reconcile(): void {
     const now = Date.now()
     this.db
-      .prepare(`UPDATE download_history SET status = 'interrupted', updated_at = ? WHERE status = 'downloading'`)
-      .run(now)
+      .prepare(
+        `UPDATE download_history
+         SET status = 'interrupted',
+             error_message = CASE WHEN error_message = '' THEN ? ELSE error_message END,
+             duration_ms = duration_ms + CASE WHEN started_at IS NOT NULL THEN MAX(0, ? - started_at) ELSE 0 END,
+             started_at = NULL,
+             updated_at = ?
+         WHERE status = 'downloading'`
+      )
+      .run('应用上次运行时中断', now, now)
 
     const rows = this.db
       .prepare(
@@ -481,17 +541,12 @@ export default class DownloadHistoryStore {
     }
   }
 
-  private updateStatus(key: DownloadTaskKey, status: Extract<DownloadHistoryStatus, 'failed' | 'paused'>): void {
-    this.db
-      .prepare(`UPDATE download_history SET status = ?, updated_at = ? WHERE bvid = ? AND cid = ?`)
-      .run(status, Date.now(), key.bvid, key.cid)
-  }
-
   private toRecord(row: HistoryRow, existence: Map<string, boolean>): DownloadHistoryRecord {
     let fileExists: boolean | undefined
     if (row.output_path) {
       fileExists = existence.get(row.output_path) ?? false
     }
+    const task = this.parseStoredTask(row)
     return {
       bvid: row.bvid,
       cid: row.cid,
@@ -500,11 +555,15 @@ export default class DownloadHistoryStore {
       title: row.title,
       folderName: row.folder_name,
       cover: row.cover || '',
+      uname: task.uname || '',
+      unameFace: task.unameFace || '',
       outputPath: row.output_path,
       fileSize: row.file_size,
       status: row.status,
       downloadedAt: row.downloaded_at,
       updatedAt: row.updated_at,
+      durationMs: row.duration_ms ?? 0,
+      errorMessage: row.error_message || '',
       fileExists
     }
   }

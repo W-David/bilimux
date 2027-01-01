@@ -1,19 +1,8 @@
-import {
-  formatBiliImage,
-  normalizeCoverUrl,
-  toCachedRemoteImageUrl,
-  toLocalImageUrl,
-  type BiliImagePreset
-} from '@shared/bili-image'
+import { formatBiliImage, toCachedRemoteImageUrl, toLocalImageUrl, type BiliImagePreset } from '@shared/bili-image'
 import type { FavoriteFolder } from '@shared/types'
 
 export { formatBiliImage, toCachedRemoteImageUrl, toLocalImageUrl, type BiliImagePreset }
 export const coverUrl = formatBiliImage
-
-/**
- * 统一使用 https 封面地址（原始未缩放回退）
- */
-export const safeCover = (url?: string): string => normalizeCoverUrl(url)
 
 /**
  * 判断收藏夹是否为私密（attr 第 0 位为 1 表示私密）
@@ -110,19 +99,6 @@ export const formatSpeed = (bytesPerSecond?: number | null): string => {
 }
 
 /**
- * 格式化剩余时间（秒）为 mm:ss / h:mm:ss
- */
-export const formatEta = (seconds?: number | null): string => {
-  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return ''
-  const total = Math.max(0, Math.ceil(seconds))
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
-}
-
-/**
  * 任务时间：今天 HH:mm / 昨天 HH:mm / M月D日 HH:mm
  */
 export const formatTaskTime = (timestamp?: number | null): string => {
@@ -146,7 +122,7 @@ export const formatTaskTime = (timestamp?: number | null): string => {
  */
 export const formatFileSize = (bytes?: number | null): string => {
   if (bytes == null || bytes <= 0) return ''
-  const units = ['b', 'Kb', 'Mb', 'Gb']
+  const units = ['B', 'K', 'M', 'G']
   let value = bytes
   let unitIndex = 0
   while (value >= 1024 && unitIndex < units.length - 1) {

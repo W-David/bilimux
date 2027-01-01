@@ -17,6 +17,7 @@ export const INVOKE_CHANNELS = [
   'quit-and-install',
   'check-engine',
   'get-cookie',
+  'auth:credential-file',
   'logout',
   'convert:history:list',
   'convert:history:stats',

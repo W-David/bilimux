@@ -6,11 +6,13 @@
     </div>
     <InputGroup class="h-8 rounded-lg border-border bg-white/4 has-disabled:opacity-75">
       <InputGroupInput
-        class="px-3 font-mono text-xs text-foreground placeholder:text-faint"
+        class="pointer-events-none cursor-default select-none px-3 font-mono text-xs text-foreground placeholder:text-faint"
         :model-value="modelValue"
         :placeholder="placeholder"
         :disabled="disabled"
-        @update:model-value="emit('update:modelValue', String($event ?? ''))" />
+        readonly
+        tabindex="-1"
+        aria-readonly="true" />
       <InputGroupButton
         size="icon-sm"
         class="mr-1 size-7 rounded-md text-faint transition-colors duration-150 hover:bg-white/8 hover:text-foreground"

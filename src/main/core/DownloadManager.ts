@@ -1,9 +1,10 @@
-import { clampConcurrent } from '@shared/concurrent'
+import { clampDownloadTaskCount, clampDownloadThreads } from '@shared/concurrent'
 import {
   calculateDownloadBytes,
   calculateDownloadProgress,
   clampDownloadCodec,
   clampDownloadQn,
+  codecNameFromId,
   dashMediaBackups,
   dashMediaUrl,
   downloadTaskId,
@@ -32,6 +33,13 @@ import HttpClient from './HttpClient'
 import logger from './Logger'
 import ProcessQueue from './ProcessQueue'
 import type RequestService from './RequestService'
+import {
+  buildVideoIdentity,
+  isSameVideoIdentity,
+  readVideoIdentityFromMp4,
+  serializeVideoIdentity,
+  type VideoIdentity
+} from './VideoIdentity'
 
 type DashData = {
   video?: DashMedia[]
@@ -86,6 +94,11 @@ type TaskRuntime = {
   cancelled: boolean
   qn: DownloadQn
   codec: DownloadCodecPref
+  /** 取流后实际选中的清晰度与编码 */
+  actualQn?: number
+  actualCodec?: DownloadCodecPref
+  /** 仅全新任务允许按身份跳过已存在的成品；恢复/重试不跳过 */
+  allowSkipExisting: boolean
   /** 已在队列中或正在执行 handleTask，防止 pause/resume 重复入队 */
   busy: boolean
 }
@@ -141,10 +154,10 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
   }
 
   /**
-   * 设置并行下载任务数（1/2/4/8）
+   * 设置同时下载任务数（1/2/4）
    */
   public setConcurrency(count: number): void {
-    this.queue.setConcurrency(clampConcurrent(count))
+    this.queue.setConcurrency(clampDownloadTaskCount(count))
   }
 
   /**
@@ -196,6 +209,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
         this.enqueue(newRuntime)
         return
       }
+      runtime.allowSkipExisting = false
       this.enqueue(runtime)
       return
     }
@@ -230,11 +244,12 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
     if (!runtime) {
       const task = this.historyStore.readPausedTask(key)
       if (!task) return
-      runtime = this.createRuntime(task)
+      runtime = this.createRuntime(task, false)
       this.tasks.set(downloadTaskId(task.bvid, task.cid), runtime)
       runtime.status = 'paused'
     }
     if (runtime.cancelled || runtime.status !== 'paused') return
+    runtime.allowSkipExisting = false
     this.enqueue(runtime)
   }
 
@@ -246,7 +261,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
     if (!runtime) {
       const task = this.historyStore.readPausedTask(key)
       if (!task) return
-      runtime = this.createRuntime(task)
+      runtime = this.createRuntime(task, false)
       runtime.status = 'paused'
       runtime.tempDir = taskTempDir(runtime.folderDir, task.bvid, task.cid)
       this.tasks.set(downloadTaskId(task.bvid, task.cid), runtime)
@@ -271,7 +286,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
     return { bvid: runtime.task.bvid, cid: runtime.task.cid }
   }
 
-  private createRuntime(task: DownloadVideoTask): TaskRuntime {
+  private createRuntime(task: DownloadVideoTask, allowSkipExisting = true): TaskRuntime {
     const downloadConfig = this.configManager.getStore()['download-config']
     const outputDir = downloadConfig.outputDir
     const workTitle = task.kind === 'ogv' ? task.folderName || task.title : task.title
@@ -299,6 +314,9 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
       cancelled: false,
       qn: clampDownloadQn(task.qn ?? downloadConfig.qn),
       codec: clampDownloadCodec(downloadConfig.codec),
+      actualQn: undefined,
+      actualCodec: undefined,
+      allowSkipExisting,
       busy: false
     }
   }
@@ -350,7 +368,15 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
 
     try {
       this.throwIfCancelled(runtime)
+      if (runtime.allowSkipExisting) {
+        const requestedIdentity = this.createIdentity(runtime, runtime.qn, runtime.codec)
+        if (await this.trySkipExisting(runtime, requestedIdentity)) return
+      }
       await this.fetchPlayUrls(runtime, runtime.playUrlFetched)
+      if (runtime.allowSkipExisting) {
+        const actualIdentity = this.createIdentity(runtime, runtime.actualQn, runtime.actualCodec)
+        if (await this.trySkipExisting(runtime, actualIdentity)) return
+      }
 
       if (runtime.mode === 'dash' && runtime.tempDir) {
         await createDirIfNotExist(runtime.tempDir)
@@ -371,6 +397,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
           throw new Error('音视频临时文件路径缺失')
         }
 
+        const identity = this.createIdentity(runtime, runtime.actualQn, runtime.actualCodec)
         await this.composEngine.mergeFiles({
           bvid,
           title,
@@ -378,6 +405,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
           audioPath,
           outputPath: runtime.finalPath,
           tempDir: runtime.tempDir,
+          metadata: identity ? serializeVideoIdentity(identity) : undefined,
           signal: runtime.abort.signal,
           bindEngine: engine => {
             runtime.mergeEngine = engine
@@ -390,12 +418,23 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
         await fs.rm(runtime.tempDir, { recursive: true, force: true })
       } else if (runtime.mode === 'durl') {
         await createDirIfNotExist(runtime.folderDir)
+        const durlStream = runtime.streams.durl
+        if (runtime.allowSkipExisting && durlStream && durlStream.received > 0) {
+          // 旧文件身份不匹配时不能当作断点续传的半成品继续追加
+          await this.resetStream(durlStream)
+        }
         await this.downloadStream(runtime, 'durl')
       } else {
         throw new Error('未找到可用的视频流')
       }
 
       this.throwIfCancelled(runtime)
+      if (runtime.mode === 'durl') {
+        const durlIdentity = this.createIdentity(runtime, runtime.actualQn, runtime.actualCodec)
+        if (durlIdentity) {
+          await this.composEngine.applyIdentityMetadata(runtime.finalPath, serializeVideoIdentity(durlIdentity))
+        }
+      }
       runtime.status = 'success'
       let fileSize = 0
       try {
@@ -431,7 +470,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
 
       const message = toErrorMessage(error)
       runtime.status = 'fail'
-      this.historyStore.markFailed(this.taskKey(runtime))
+      this.historyStore.markFailed(this.taskKey(runtime), message)
       logger.error(`下载失败: ${title}`, error)
       this.emit('download:item:end', {
         bvid,
@@ -441,6 +480,49 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
         message
       })
     }
+  }
+
+  private createIdentity(
+    runtime: TaskRuntime,
+    qn: number | undefined,
+    codec: DownloadCodecPref | undefined
+  ): VideoIdentity | null {
+    return buildVideoIdentity({
+      bvid: runtime.task.bvid,
+      cid: runtime.task.cid,
+      qn,
+      codec,
+      kind: runtime.task.kind ?? 'ugc',
+      epId: runtime.task.epId
+    })
+  }
+
+  /** 目标文件存在且身份匹配时跳过整个下载流程；返回是否已跳过 */
+  private async trySkipExisting(runtime: TaskRuntime, identity: VideoIdentity | null): Promise<boolean> {
+    if (!identity || !runtime.allowSkipExisting) return false
+    const stat = await fs.stat(runtime.finalPath).catch(() => null)
+    if (!stat?.isFile() || stat.size <= 0) return false
+    const existing = await readVideoIdentityFromMp4(runtime.finalPath)
+    if (!isSameVideoIdentity(existing, identity)) return false
+
+    this.throwIfCancelled(runtime)
+    if (runtime.tempDir) {
+      await fs.rm(runtime.tempDir, { recursive: true, force: true }).catch(() => undefined)
+      runtime.tempDir = null
+    }
+    runtime.streams = {}
+    runtime.status = 'success'
+    this.historyStore.markCompleted(this.taskKey(runtime), runtime.finalPath, stat.size)
+    logger.info(`文件已存在且身份匹配，跳过下载: ${runtime.finalPath}`)
+    this.emit('download:item:end', {
+      bvid: runtime.task.bvid,
+      cid: runtime.task.cid,
+      title: runtime.task.title,
+      success: true,
+      message: '文件已存在，跳过下载',
+      outputPath: runtime.finalPath
+    })
+    return true
   }
 
   private async fetchUgcPlayData(query: PlayUrlQuery): Promise<PlayUrlData | null> {
@@ -512,8 +594,9 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
     }
     runtime.mode = nextMode
     runtime.playUrlFetched = true
-
     if (nextMode === 'dash') {
+      runtime.actualQn = typeof dashVideo?.id === 'number' && Number.isFinite(dashVideo.id) ? dashVideo.id : runtime.qn
+      runtime.actualCodec = codecNameFromId(dashVideo?.codecid) ?? runtime.codec
       runtime.tempDir = runtime.tempDir ?? taskTempDir(runtime.folderDir, bvid, cid)
       this.upsertStream(runtime, 'video', {
         url: dashMediaUrl(dashVideo as DashMedia),
@@ -526,6 +609,9 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
         destPath: path.join(runtime.tempDir, 'audio.m4s')
       })
     } else {
+      const quality = Number(playData.quality)
+      runtime.actualQn = Number.isFinite(quality) && quality > 0 ? Math.trunc(quality) : undefined
+      runtime.actualCodec = undefined
       this.upsertStream(runtime, 'durl', {
         url: durl?.url,
         backupUrls: durl?.backup_url || [],
@@ -564,6 +650,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
    * 下载单个流，失败时尝试备用地址并刷新一次播放地址
    */
   private async downloadStream(runtime: TaskRuntime, kind: StreamKind): Promise<void> {
+    const threads = clampDownloadThreads(this.configManager.getStore()['download-config'].concurrentThreads ?? 4)
     const initial = runtime.streams[kind]
     if (!initial || initial.completed) return
     let current: StreamRuntime = initial
@@ -601,6 +688,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
             },
             {
               offset,
+              concurrency: threads,
               signal: runtime.abort?.signal,
               onResponse: info => {
                 current.total = info.totalSize
@@ -692,6 +780,7 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
     runtime.tempDir = null
     await fs.rm(runtime.finalPath, { force: true }).catch(() => undefined)
+    await fs.rm(`${runtime.finalPath}.parts`, { recursive: true, force: true }).catch(() => undefined)
     runtime.streams = {}
     runtime.playUrlFetched = false
     const key = downloadTaskId(runtime.task.bvid, runtime.task.cid)
@@ -764,8 +853,10 @@ export default class DownloadManager extends EventEmitter<DownloadEventMap> {
 
   private async resetStream(stream: StreamRuntime): Promise<void> {
     await fs.rm(stream.destPath, { force: true }).catch(() => undefined)
+    await fs.rm(`${stream.destPath}.parts`, { recursive: true, force: true }).catch(() => undefined)
     stream.received = 0
     stream.total = 0
+    stream.completed = false
   }
 
   private async syncReceivedFromFile(stream: StreamRuntime): Promise<void> {

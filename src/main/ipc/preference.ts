@@ -1,6 +1,7 @@
-import { clampConcurrent } from '@shared/concurrent'
+import { clampConcurrent, clampDownloadTaskCount, clampDownloadThreads } from '@shared/concurrent'
 import { clampDownloadCodec, clampDownloadQn } from '@shared/download'
 import type { UserStore } from '@shared/types'
+import fs from 'node:fs/promises'
 import type Application from '../Application'
 import { getEngineBinPath } from '../utils'
 import logger from '../core/Logger'
@@ -37,7 +38,10 @@ function mergePreference(app: Application, incoming: UserStore): Required<UserSt
     'download-config': {
       ...current['download-config'],
       ...(downloadIncoming ?? {}),
-      concurrent: clampConcurrent(downloadIncoming?.concurrent ?? current['download-config'].concurrent),
+      concurrent: clampDownloadTaskCount(downloadIncoming?.concurrent ?? current['download-config'].concurrent ?? 4),
+      concurrentThreads: clampDownloadThreads(
+        downloadIncoming?.concurrentThreads ?? current['download-config'].concurrentThreads ?? 4
+      ),
       qn: clampDownloadQn(downloadIncoming?.qn ?? current['download-config'].qn),
       codec: clampDownloadCodec(downloadIncoming?.codec ?? current['download-config'].codec)
     },
@@ -45,7 +49,7 @@ function mergePreference(app: Application, incoming: UserStore): Required<UserSt
     'auto-hide-window': incoming['auto-hide-window'] ?? current['auto-hide-window'],
     'bind-close-to-hide': incoming['bind-close-to-hide'] ?? current['bind-close-to-hide'],
     'ignore-invalid-videos': incoming['ignore-invalid-videos'] ?? current['ignore-invalid-videos'] ?? true,
-    'auto-select-episodes': incoming['auto-select-episodes'] ?? current['auto-select-episodes'] ?? false,
+    'auto-select-episodes': incoming['auto-select-episodes'] ?? current['auto-select-episodes'] ?? true,
     'log-level': incoming['log-level'] ?? current['log-level']
   }
 }
@@ -88,6 +92,16 @@ export function registerPreferenceIpc(app: Application): void {
 
   app.ipcManager.mainIpc.handle('get-cookie', async () => {
     return app.httpClient.getCookieKey('bili_jct')
+  })
+
+  app.ipcManager.mainIpc.handle('auth:credential-file', async () => {
+    const filePath = app.httpClient.getCookieFilePath()
+    try {
+      const stat = await fs.stat(filePath)
+      return { exists: stat.isFile(), path: filePath }
+    } catch {
+      return { exists: false, path: filePath }
+    }
   })
 
   app.ipcManager.mainIpc.handle('logout', async () => {

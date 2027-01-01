@@ -31,6 +31,8 @@ type CompositionOptions = {
   videoFile: string
   audioFile: string
   outputFile: string
+  /** 写入 MP4 udta 的视频身份元数据（JSON 字符串） */
+  metadata?: string
 }
 
 type ProcessItemStartArgs = {
@@ -87,6 +89,8 @@ type FavoriteResource = {
   intro?: string
   ctime?: number
   pubtime?: number
+  /** 收藏时间（秒级时间戳，来自收藏接口 fav_time） */
+  favTime?: number
   upper: FavoriteUpper
   cnt_info?: FavoriteCntInfo
 }
@@ -130,6 +134,7 @@ type DownloadVideoTask = {
   part: string
   title: string
   uname: string
+  unameFace?: string
   folderName: string
   coverUrl?: string
   /** 普通稿 ugc；番剧/影视 ogv */
@@ -183,11 +188,17 @@ type DownloadHistoryRecord = {
   title: string
   folderName: string
   cover: string
+  uname?: string
+  unameFace?: string
   outputPath: string | null
   fileSize: number
   status: DownloadHistoryStatus
   downloadedAt: number | null
   updatedAt: number
+  /** 下载累计耗时（毫秒，不含暂停时间） */
+  durationMs: number
+  /** 失败 / 中断时的原因说明 */
+  errorMessage: string
   /** 查询时对已完成记录做的文件存在性校验结果 */
   fileExists?: boolean
 }
@@ -212,6 +223,7 @@ type ConvertHistoryRecord = {
   type: string
   title: string
   uname: string
+  unameFace?: string
   groupTitle: string
   sourceDir: string
   coverUrl: string
@@ -318,7 +330,12 @@ type FileInfo = {
 type VideoTaskInfo = {
   type: 'ugc' | 'ogv' | ''
   bvid: string
+  cid?: number
+  qn?: number
+  codec?: string
+  epId?: number
   uname: string
+  unameFace?: string
   coverUrl: string
   coverPath: string
   title: string
@@ -341,8 +358,10 @@ type ConfigOptions = {
 // 下载配置
 type DownloadConfigOptions = {
   outputDir: string
-  /** 并行下载任务数（1/2/4/8） */
+  /** 同时下载任务数（1/2/4） */
   concurrent: number
+  /** 单文件分片并发线程数（1/2/4） */
+  concurrentThreads: number
   /** 目标清晰度 qn，实际取不超过该值的最高可用流 */
   qn: number
   /** 编码偏好，同清晰度下按此顺序挑选 */
@@ -359,7 +378,7 @@ type UserStore = {
   'bind-close-to-hide': boolean
   /** 忽略收藏视频中的已失效视频（默认开启） */
   'ignore-invalid-videos': boolean
-  /** 选中视频后自动全选可下载分集（默认关闭） */
+  /** 选中视频后自动全选可下载分集（默认开启） */
   'auto-select-episodes': boolean
   'log-level': LogLevel
 }
@@ -401,6 +420,16 @@ type BangumiEpisode = {
   badge: string
 }
 
+type VideoStats = {
+  view?: number
+  danmaku?: number
+  like?: number
+  favorite?: number
+  coin?: number
+  share?: number
+  reply?: number
+}
+
 type VideoViewDetail = {
   bvid: string
   title: string
@@ -409,6 +438,10 @@ type VideoViewDetail = {
   pubdate: number
   duration: number
   owner: FavoriteUpper
+  tname?: string
+  resolution?: { width: number; height: number }
+  copyright?: number
+  stats?: VideoStats
 }
 
 // 合集数据源（收藏夹 / 追番）
@@ -472,6 +505,7 @@ export type {
   RequestCacheStats,
   UserInfo,
   UserStore,
+  VideoStats,
   VideoTaskInfo,
   VideoViewDetail
 }

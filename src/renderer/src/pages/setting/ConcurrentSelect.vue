@@ -10,7 +10,7 @@
       <SelectContent>
         <SelectGroup>
           <SelectItem
-            v-for="option in CONCURRENT_OPTIONS"
+            v-for="option in props.options"
             :key="option"
             :value="String(option)">
             {{ option }}
@@ -24,14 +24,18 @@
 <script setup lang="ts">
 import { clampConcurrent, CONCURRENT_OPTIONS } from '@shared/concurrent'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     label: string
     modelValue: number
     placeholder?: string
+    options?: readonly number[]
+    clampValue?: (value: unknown) => number
   }>(),
   {
-    placeholder: '选择并行任务数'
+    placeholder: '选择并行任务数',
+    options: () => CONCURRENT_OPTIONS,
+    clampValue: clampConcurrent
   }
 )
 
@@ -40,6 +44,6 @@ const emit = defineEmits<{
 }>()
 
 const onChange = (value: string | number): void => {
-  emit('update:modelValue', clampConcurrent(value))
+  emit('update:modelValue', props.clampValue(value))
 }
 </script>

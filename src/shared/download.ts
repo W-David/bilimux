@@ -26,6 +26,17 @@ export const CODEC_ID = {
   av1: 13
 } as const
 
+/** 将 B 站 codecid 或字符串编码值归一化为 avc / hevc / av1 */
+export function codecNameFromId(value: unknown): DownloadCodecPref | undefined {
+  if (value == null || value === '') return undefined
+  const n = Number(value)
+  if (n === CODEC_ID.avc) return 'avc'
+  if (n === CODEC_ID.hevc) return 'hevc'
+  if (n === CODEC_ID.av1) return 'av1'
+  const text = String(value).trim().toLowerCase()
+  return (DOWNLOAD_CODEC_VALUES as readonly string[]).includes(text) ? (text as DownloadCodecPref) : undefined
+}
+
 export type DashMedia = {
   id?: number
   codecid?: number

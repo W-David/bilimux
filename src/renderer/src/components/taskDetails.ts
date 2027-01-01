@@ -2,7 +2,7 @@ import type { DownloadTaskRow } from '@renderer/store/download'
 import type { ConvertTask } from '@renderer/types/convert'
 import { formatDuration, formatDurationMs, formatFileSize, formatTimestamp } from '@renderer/utils/media'
 
-export type TaskDetailRow = { label: string; value: string }
+export type TaskDetailRow = { label: string; value: string; avatar?: string }
 
 const CONVERT_STATUS_TEXT: Record<string, string> = {
   importing: '导入中',
@@ -51,7 +51,7 @@ export function convertDetailRows(task: ConvertTask): TaskDetailRow[] {
     { label: '视频类型', value: typeText(task.type) },
     { label: '文件名', value: task.fileName || '—' },
     { label: '状态', value: CONVERT_STATUS_TEXT[task.status] || task.status },
-    { label: 'UP 主', value: task.uname || '—' },
+    { label: 'UP 主', value: task.uname || '—', avatar: task.unameFace || undefined },
     { label: '收藏夹', value: task.groupTitle || '—' },
     { label: '源目录', value: task.sourceDir || '—' },
     { label: '源文件', value: task.filePath || '—' },
@@ -88,7 +88,7 @@ export function downloadDetailRows(
     { label: '分P', value: partText },
     { label: '总集数', value: row.pagesTotal > 0 ? `${row.pagesTotal}P` : '—' },
     { label: '时长', value: duration ? formatDuration(duration) : '—' },
-    { label: 'UP 主', value: row.video.upper.name || '—' },
+    { label: 'UP 主', value: row.video.upper.name || '—', avatar: row.video.upper.face || undefined },
     { label: '收藏夹', value: row.folderName || '—' },
     { label: '状态', value: statusText }
   ]

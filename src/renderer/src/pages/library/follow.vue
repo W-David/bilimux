@@ -38,7 +38,8 @@
         :items="collection.items"
         :loading="collection.showSkeleton"
         :items-loading="collection.loading"
-        :evaluate="evaluate" />
+        :evaluate="evaluate"
+        :season-meta="collection.seasonMeta" />
     </template>
   </LibraryBrowser>
 </template>
@@ -54,17 +55,19 @@ import { useLibraryStore, type LibraryTab } from '@renderer/store/library'
 import { usePreferenceStore } from '@renderer/store/preference'
 import type { BangumiFollowItem } from '@shared/types'
 import { computed, onActivated, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 
-const route = useRoute()
+const props = defineProps<{
+  catalog: 'bangumi' | 'cinema'
+}>()
+
 const authStore = useAuthStore()
 const libraryStore = useLibraryStore()
 const preferenceStore = usePreferenceStore()
 const collection = reactive(useCollectionSource())
 const selectedSeason = ref<BangumiFollowItem | null>(null)
 
-const catalog = computed<'bangumi' | 'cinema'>(() => (route.name === 'library-cinema' ? 'cinema' : 'bangumi'))
-const tab = computed<LibraryTab>(() => catalog.value)
+const catalog = computed<'bangumi' | 'cinema'>(() => props.catalog)
+const tab = computed<LibraryTab>(() => props.catalog)
 const state = computed(() => (catalog.value === 'cinema' ? libraryStore.cinema : libraryStore.bangumi))
 const evaluate = computed(() => collection.selectedItem?.video.intro || collection.items[0]?.video.intro || '')
 
@@ -83,12 +86,6 @@ const refresh = (): void => {
   void libraryStore.refreshTab(tab.value)
 }
 
-watch(tab, () => {
-  selectedSeason.value = null
-  collection.clear()
-  loadTab()
-})
-
 watch(
   () => state.value.items,
   items => {
@@ -97,11 +94,11 @@ watch(
       collection.clear()
       return
     }
-    if (!selectedSeason.value || !items.some(item => item.seasonId === selectedSeason.value?.seasonId)) {
-      selectSeason(items[0])
+    if (selectedSeason.value && !items.some(item => item.seasonId === selectedSeason.value?.seasonId)) {
+      selectedSeason.value = null
+      collection.clear()
     }
-  },
-  { immediate: true }
+  }
 )
 
 watch(() => [authStore.isAuthenticated, preferenceStore.preference['user-info']?.mid] as const, loadTab)

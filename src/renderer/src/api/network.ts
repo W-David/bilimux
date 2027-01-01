@@ -28,12 +28,6 @@ export interface CheckLoginStatusResponseData {
   timestamp?: number
 }
 
-// 检查认证状态返回数据类型
-export interface CheckAuthStatusResponseData {
-  refresh: boolean
-  timestamp: number
-}
-
 /**
  * 获取登录二维码
  */
@@ -54,16 +48,6 @@ export const checkQrCodeLoginStatus = (options?: HttpGetOptions) => {
       'Content-Type': 'application/x-www-form-urlencoded'
     }
   }) as PromiseResponseType<CheckLoginStatusResponseData>
-}
-
-/**
- * 检查用户认证状态以及是否需要刷新 (刷新 Cookie)
- */
-export const checkAuthStatus = (options?: HttpGetOptions) => {
-  return httpGet(
-    'https://passport.bilibili.com/x/passport-login/web/cookie/info',
-    options
-  ) as PromiseResponseType<CheckAuthStatusResponseData>
 }
 
 /**
@@ -130,6 +114,18 @@ export type VideoViewResponse = {
   pubdate: number
   duration: number
   owner: { mid: number; name: string; face: string }
+  tname?: string
+  copyright?: number
+  dimension?: { width?: number; height?: number }
+  stat?: {
+    view?: number
+    danmaku?: number
+    reply?: number
+    favorite?: number
+    coin?: number
+    share?: number
+    like?: number
+  }
 }
 
 /**
@@ -178,6 +174,21 @@ export type BangumiSeasonData = {
   cover: string
   episodes: BangumiSeasonEpisodeRaw[] | null
   up_info?: { mid: number; uname: string; avatar: string }
+  type_name?: string
+  total?: number
+  areas?: Array<{ id?: number; name?: string }>
+  rating?: { score?: number; count?: number }
+  publish?: { is_finish?: number; is_started?: number; pub_time?: string; pub_time_show?: string }
+  stat?: {
+    views?: number
+    danmakus?: number
+    favorites?: number
+    favorite?: number
+    likes?: number
+    coins?: number
+    share?: number
+    reply?: number
+  }
 }
 
 /**

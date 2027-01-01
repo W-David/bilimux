@@ -14,6 +14,7 @@ export interface ConvertTask {
   title: string
   type?: string
   uname?: string
+  unameFace?: string
   groupTitle?: string
   sourceDir?: string
   coverUrl?: string
