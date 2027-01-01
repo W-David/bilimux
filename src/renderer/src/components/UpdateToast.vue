@@ -23,31 +23,13 @@ const releaseUrl = computed(() => {
   if (IS_MOCK_UPDATE || !normalizedVersion.value) return RELEASES_URL
   return `${RELEASES_URL}/tag/v${normalizedVersion.value}`
 })
-
-const title = computed(() => {
-  if (phase.value === 'downloading') return '正在下载更新'
-  if (phase.value === 'ready') return '新版本已准备好'
-  return '发现新版本'
-})
-
-const releasePrefix = computed(() => (versionLabel.value ? `${versionLabel.value} 已发布，` : '新版本已发布，'))
-
-const description = computed(() => {
-  if (phase.value === 'downloading') {
-    return '正在后台下载，完成后可重启应用'
-  }
-  if (phase.value === 'ready') {
-    return versionLabel.value ? `${versionLabel.value} · 重启应用即可完成更新` : '重启应用即可完成更新'
-  }
-  return ''
-})
-
+const releasePrefix = computed(() => (versionLabel.value ? `${versionLabel.value} 版本已发布，` : '新版本已发布，'))
 const ready = computed(() => phase.value === 'ready')
 </script>
 
 <template>
   <div
-    class="flex w-[356px] items-center gap-3 rounded-2xl border border-white/10 bg-popover px-3 py-2.5 shadow-xl shadow-black/50"
+    class="flex w-[356px] items-center gap-3 rounded-2xl border border-white/10 bg-popover px-3 py-2 shadow-xl shadow-black/50"
     role="status"
     aria-live="polite">
     <div class="flex size-10 shrink-0 items-center justify-center text-white">
@@ -88,10 +70,9 @@ const ready = computed(() => phase.value === 'ready')
     </div>
 
     <div class="min-w-0 flex-1">
-      <p class="truncate text-[13px] font-medium leading-[18px] text-foreground">{{ title }}</p>
       <p
         v-if="phase === 'available'"
-        class="mt-0.5 truncate text-[11px] leading-4 text-subtle">
+        class="truncate text-[13px] font-medium leading-5 text-foreground">
         {{ releasePrefix }}
         <a
           :href="releaseUrl"
@@ -102,9 +83,14 @@ const ready = computed(() => phase.value === 'ready')
         </a>
       </p>
       <p
+        v-else-if="phase === 'downloading'"
+        class="truncate text-[13px] font-medium leading-5 text-foreground tabular-nums">
+        {{ progress }}%
+      </p>
+      <p
         v-else
-        class="mt-0.5 truncate text-[11px] leading-4 text-subtle">
-        {{ description }}
+        class="truncate text-[13px] font-medium leading-5 text-foreground">
+        新版本已准备好
       </p>
     </div>
 
