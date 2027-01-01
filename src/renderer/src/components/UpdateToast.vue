@@ -50,10 +50,10 @@ const ready = computed(() => phase.value === 'ready')
     class="flex w-[356px] items-center gap-3 rounded-2xl border border-white/10 bg-popover px-3 py-2.5 shadow-xl shadow-black/50"
     role="status"
     aria-live="polite">
-    <div class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/5 text-white">
+    <div class="flex size-10 shrink-0 items-center justify-center text-white">
       <svg
         v-if="phase === 'downloading'"
-        class="size-5 -rotate-90"
+        class="size-6 -rotate-90"
         viewBox="0 0 24 24"
         role="progressbar"
         aria-label="更新下载进度"
@@ -63,19 +63,19 @@ const ready = computed(() => phase.value === 'ready')
         <circle
           cx="12"
           cy="12"
-          r="9.1"
+          r="9.5"
           fill="none"
           stroke="currentColor"
           class="text-white/15"
-          stroke-width="4" />
+          stroke-width="3.4" />
         <circle
           cx="12"
           cy="12"
-          r="9.1"
+          r="9.5"
           fill="none"
           stroke="currentColor"
           class="update-ring-value text-white"
-          stroke-width="4"
+          stroke-width="3.4"
           stroke-linecap="round"
           pathLength="100"
           stroke-dasharray="100"
@@ -84,7 +84,7 @@ const ready = computed(() => phase.value === 'ready')
       <component
         :is="ready ? CircleCheckIcon : ArrowUpCircleIcon"
         v-else
-        class="size-[18px]" />
+        class="size-6" />
     </div>
 
     <div class="min-w-0 flex-1">
