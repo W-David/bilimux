@@ -23,6 +23,7 @@ export const useUpdateStore = defineStore('update', () => {
   const downloadProgress = ref(0)
   const checking = ref(false)
   const restarting = ref(false)
+  const toastSeq = ref(0)
 
   const unsubscribes: (() => void)[] = []
   let initialized = false
@@ -65,6 +66,7 @@ export const useUpdateStore = defineStore('update', () => {
     updateVersion.value = info.version
     downloadProgress.value = 0
     phase.value = 'available'
+    toastSeq.value += 1
   }
 
   const clearAvailable = (): void => {
@@ -190,6 +192,7 @@ export const useUpdateStore = defineStore('update', () => {
       ipc.on('update:downloaded', () => {
         downloadProgress.value = 100
         phase.value = 'ready'
+        toastSeq.value += 1
       })
     )
 
@@ -240,6 +243,7 @@ export const useUpdateStore = defineStore('update', () => {
     downloadProgress,
     checking,
     restarting,
+    toastSeq,
     checkUpdates,
     startDownload,
     restartAndInstall,

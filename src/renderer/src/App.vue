@@ -20,16 +20,19 @@ const updateStore = useUpdateStore()
 let updateToastVisible = false
 
 watch(
-  () => updateStore.phase,
-  phase => {
+  () => [updateStore.phase, updateStore.toastSeq] as const,
+  ([phase]) => {
     const active = phase !== 'idle'
     if (active && !updateToastVisible) {
       updateToastVisible = true
       toast.custom(UpdateToast, {
         id: UPDATE_TOAST_ID,
         duration: Infinity,
-        dismissible: false,
-        position: 'top-right'
+        dismissible: true,
+        position: 'top-right',
+        onDismiss: () => {
+          updateToastVisible = false
+        }
       })
     } else if (!active && updateToastVisible) {
       updateToastVisible = false

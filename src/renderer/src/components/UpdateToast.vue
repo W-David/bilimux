@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ArrowUpCircle as ArrowUpCircleIcon, CircleCheck as CircleCheckIcon } from '@lucide/vue'
+import { ArrowUpCircle as ArrowUpCircleIcon, CircleCheck as CircleCheckIcon, X as XIcon } from '@lucide/vue'
 import { useUpdateStore } from '@renderer/store/update'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 
-defineProps<{
+const props = defineProps<{
   isPaused?: boolean
   onCloseToast?: () => void
 }>()
@@ -25,6 +25,10 @@ const releaseUrl = computed(() => {
 })
 const releasePrefix = computed(() => (versionLabel.value ? `${versionLabel.value} 版本已发布，` : '新版本已发布，'))
 const ready = computed(() => phase.value === 'ready')
+
+const handleClose = (): void => {
+  props.onCloseToast?.()
+}
 </script>
 
 <template>
@@ -97,17 +101,24 @@ const ready = computed(() => phase.value === 'ready')
     <button
       v-if="phase === 'available'"
       type="button"
-      class="inline-flex h-7 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-primary/90"
+      class="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-white/15"
       @click="startDownload">
       更新
     </button>
     <button
       v-else-if="phase === 'ready'"
       type="button"
-      class="inline-flex h-7 shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-[11.5px] font-medium text-white transition-colors duration-150 hover:bg-primary/90 disabled:cursor-default disabled:opacity-60"
+      class="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 px-3 text-xs font-medium text-white transition-colors duration-150 hover:bg-white/15 disabled:cursor-default disabled:opacity-60"
       :disabled="restarting"
       @click="restartAndInstall">
       {{ restarting ? '重启中…' : '重启' }}
+    </button>
+    <button
+      type="button"
+      aria-label="关闭更新提示"
+      class="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-white/40 transition-colors duration-150 hover:bg-white/10 hover:text-white/80"
+      @click="handleClose">
+      <XIcon class="size-3.5" />
     </button>
   </div>
 </template>
