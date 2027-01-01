@@ -30,11 +30,31 @@
                   {{ row.label }}
                 </td>
                 <td class="py-2.5 text-right break-all text-[13px] leading-5 text-subtle tabular-nums">
-                  {{ row.value }}
+                  <span
+                    v-if="row.avatar"
+                    class="inline-flex max-w-full items-center justify-end gap-1.5 align-middle">
+                    <UserAvatar
+                      :src="row.avatar"
+                      size="xs" />
+                    <span class="break-all">{{ row.value }}</span>
+                  </span>
+                  <template v-else>{{ row.value }}</template>
                 </td>
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <div
+          v-if="folderPath"
+          class="border-t border-border px-5 py-3">
+          <button
+            type="button"
+            class="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-white/3 text-xs font-medium text-subtle transition-colors duration-150 hover:bg-white/6 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            @click="openFolder">
+            <FolderOpenIcon class="size-3.5" />
+            打开文件夹
+          </button>
         </div>
       </DialogContent>
     </DialogPortal>
@@ -42,14 +62,17 @@
 </template>
 
 <script setup lang="ts">
-import { XIcon } from '@lucide/vue'
+import { FolderOpen as FolderOpenIcon, X as XIcon } from '@lucide/vue'
 import type { TaskDetailRow } from '@renderer/components/taskDetails'
+import UserAvatar from '@renderer/components/UserAvatar.vue'
+import { revealLocalPath } from '@renderer/utils/open-file'
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 
-defineProps<{
+const props = defineProps<{
   title: string
   rows: TaskDetailRow[]
   open: boolean
+  folderPath?: string
 }>()
 
 const emit = defineEmits<{
@@ -58,5 +81,9 @@ const emit = defineEmits<{
 
 const onOpenChange = (open: boolean): void => {
   if (!open) emit('close')
+}
+
+const openFolder = async (): Promise<void> => {
+  if (props.folderPath) await revealLocalPath(props.folderPath)
 }
 </script>

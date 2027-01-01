@@ -15,7 +15,7 @@
                 alt="" />
               <AvatarFallback class="text-lg font-medium">{{ userInitial }}</AvatarFallback>
             </Avatar>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <div class="flex min-w-0 items-center gap-2">
                 <span class="truncate text-lg font-semibold text-foreground">{{ displayName }}</span>
                 <span
@@ -29,13 +29,23 @@
                   {{ vipLabel }}
                 </span>
               </div>
-              <button
-                type="button"
-                class="mt-1.5 inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-primary transition-colors duration-150 hover:text-primary/80"
-                @click="openAccount">
-                <RefreshCwIcon class="size-3.5" />
-                {{ authStore.isAuthenticated ? '切换或退出账号' : '扫码登录账号' }}
-              </button>
+              <div class="mt-1.5 flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-primary transition-colors duration-150 hover:text-primary/80"
+                  @click="openAccount">
+                  <RefreshCwIcon class="size-3.5" />
+                  {{ authStore.isAuthenticated ? '切换或退出账号' : '扫码登录账号' }}
+                </button>
+                <button
+                  v-if="credentialFile.exists"
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1.5 text-[13px] text-faint transition-colors duration-150 hover:text-foreground"
+                  @click="openCredentialFile">
+                  <FileKeyIcon class="size-3.5" />
+                  打开登录凭证文件
+                </button>
+              </div>
             </div>
           </div>
 
@@ -83,16 +93,27 @@
 </template>
 
 <script setup lang="ts">
-import { RefreshCw as RefreshCwIcon } from '@lucide/vue'
+import { FileKey as FileKeyIcon, RefreshCw as RefreshCwIcon } from '@lucide/vue'
 import AboutSettings from '@renderer/pages/About.vue'
-import { ipc } from '@renderer/ipc'
+import { emitter, ipc } from '@renderer/ipc'
 import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { toCachedRemoteImageUrl } from '@renderer/utils/media'
+import { openLocalPath } from '@renderer/utils/open-file'
 import { toastError } from '@renderer/utils/toast'
 import { toErrorMessage } from '@shared/error'
 import logger from 'electron-log/renderer'
-import { computed, nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
+import {
+  computed,
+  nextTick,
+  onActivated,
+  onBeforeUnmount,
+  onDeactivated,
+  onMounted,
+  onUnmounted,
+  ref,
+  watch
+} from 'vue'
 import ConvertSettings from './convert.vue'
 import DownloadSettings from './download.vue'
 import NormalSettings from './normal.vue'
@@ -127,6 +148,28 @@ const vipLabel = computed(() => {
   if (!authStore.isAuthenticated || !userInfo.value) return ''
   return userInfo.value.vipStatus === 1 ? userInfo.value.vip_label?.text || '大会员' : ''
 })
+
+const credentialFile = ref({ exists: false, path: '' })
+
+const loadCredentialFile = async (): Promise<void> => {
+  try {
+    credentialFile.value = await emitter.invoke('auth:credential-file')
+  } catch (error) {
+    logger.error('获取登录凭证文件信息失败:', error)
+    credentialFile.value = { exists: false, path: '' }
+  }
+}
+
+const openCredentialFile = async (): Promise<void> => {
+  await openLocalPath(credentialFile.value.path, '没有找到登录凭证文件')
+}
+
+watch(
+  () => authStore.isAuthenticated,
+  () => {
+    void loadCredentialFile()
+  }
+)
 
 let rafId = 0
 let programmaticUntil = 0
@@ -193,8 +236,14 @@ const cancelRaf = (): void => {
   rafId = 0
 }
 
-onMounted(refreshActive)
-onActivated(refreshActive)
+onMounted(() => {
+  refreshActive()
+  void loadCredentialFile()
+})
+onActivated(() => {
+  refreshActive()
+  void loadCredentialFile()
+})
 onDeactivated(cancelRaf)
 onBeforeUnmount(cancelRaf)
 onUnmounted(() => {

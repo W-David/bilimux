@@ -45,6 +45,7 @@ type IpcMainHandleEvents = {
   'quit-and-install': () => void
   'check-engine': () => boolean
   'get-cookie': () => Cookie | undefined
+  'auth:credential-file': () => { exists: boolean; path: string }
   logout: () => void
   'convert:history:list': () => ConvertHistoryRecord[]
   'convert:history:stats': () => HistoryCacheStats

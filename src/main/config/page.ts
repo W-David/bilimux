@@ -46,7 +46,7 @@ export const pages: Pages = {
         sandbox: false
       }
     },
-    openDevTools: true,
+    openDevTools: false,
     url:
       isDev && process.env['ELECTRON_RENDERER_URL']
         ? process.env['ELECTRON_RENDERER_URL']

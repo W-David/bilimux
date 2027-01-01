@@ -54,6 +54,7 @@ const COMPLETED_HISTORY_STATUS = new Set(['completed', 'failed', 'interrupted', 
 const FAILED_HISTORY_STATUS = new Set(['failed', 'interrupted', 'cancelled'])
 
 const speedSamples = new Map<string, { time: number; received: number }>()
+const PAGES_CACHE_TTL_MS = 5 * 60_000
 
 let ipcListenersRegistered = false
 let historyLoadVersion = 0
@@ -99,12 +100,12 @@ function applyHistoryToState(state: DownloadItemState, record: DownloadHistoryRe
   if (state.status !== 'idle') return
   if (historyStatus === 'failed') {
     state.status = 'fail'
-    state.message = '上次下载失败'
+    state.message = record.errorMessage || '上次下载失败'
     return
   }
   if (historyStatus === 'cancelled') {
     state.status = 'fail'
-    state.message = '已取消'
+    state.message = record.errorMessage || '已取消'
     return
   }
   if (historyStatus === 'paused') {
@@ -113,18 +114,23 @@ function applyHistoryToState(state: DownloadItemState, record: DownloadHistoryRe
   }
   if (historyStatus === 'downloading') {
     state.status = 'fail'
-    state.message = '上次下载未完成'
+    state.message = record.errorMessage || '上次下载未完成'
     return
   }
   state.status = 'fail'
-  state.message = '上次下载未完成'
+  state.message = record.errorMessage || '上次下载未完成'
 }
 
 function syntheticVideo(record: DownloadHistoryRecord, favorite?: FavoriteResource): FavoriteResource {
   if (favorite) {
     return {
       ...favorite,
-      cover: favorite.cover || record.cover || ''
+      cover: favorite.cover || record.cover || '',
+      upper: {
+        ...favorite.upper,
+        name: favorite.upper.name || record.uname || '',
+        face: favorite.upper.face || record.unameFace || ''
+      }
     }
   }
   return {
@@ -138,8 +144,8 @@ function syntheticVideo(record: DownloadHistoryRecord, favorite?: FavoriteResour
     page: record.page,
     upper: {
       mid: 0,
-      name: '',
-      face: ''
+      name: record.uname || '',
+      face: record.unameFace || ''
     }
   }
 }
@@ -153,6 +159,8 @@ export const useDownloadStore = defineStore('download', () => {
   const cidsByBvid = reactive<Record<string, number[]>>({})
   const pagesByBvid = reactive<Record<string, BiliVideoPage[]>>({})
   const pagesLoading = reactive<Record<string, boolean>>({})
+  const pagesFetchedAt = new Map<string, number>()
+  const pagesInflight = new Map<string, Promise<BiliVideoPage[]>>()
   const snapshots = reactive<Record<string, Omit<DownloadTaskRow, 'history'>>>({})
   const history = ref<DownloadHistoryRecord[]>([])
 
@@ -367,7 +375,7 @@ export const useDownloadStore = defineStore('download', () => {
 
     const total = loaded?.length || (expectedPages > 0 ? expectedPages : cids.size)
     if (active > 0) return { status: 'active', label: '下载中' }
-    if (total > 0 && completed >= total && completed > 0) return { status: 'completed', label: '已下载完成' }
+    if (total > 0 && completed >= total && completed > 0) return { status: 'completed', label: '已下载' }
     if (completed > 0) return { status: 'partial', label: `已下载 ${completed}/${total || '?'}` }
     return { status: 'idle', label: '' }
   }
@@ -403,6 +411,7 @@ export const useDownloadStore = defineStore('download', () => {
       part: page.part,
       title: kind === 'ogv' ? folderName || video.title : video.title,
       uname: video.upper.name,
+      unameFace: video.upper.face,
       folderName,
       coverUrl: video.cover,
       kind,
@@ -504,14 +513,29 @@ export const useDownloadStore = defineStore('download', () => {
   }
 
   async function loadPages(bvid: string): Promise<BiliVideoPage[]> {
+    const cached = pagesByBvid[bvid]
+    const fetchedAt = pagesFetchedAt.get(bvid) ?? 0
+    if (cached?.length && Date.now() - fetchedAt < PAGES_CACHE_TTL_MS) return cached
+    const pending = pagesInflight.get(bvid)
+    if (pending) return pending
+
     pagesLoading[bvid] = true
+    const task = (async () => {
+      try {
+        const pages = await fetchVideoPages(bvid)
+        pagesByBvid[bvid] = pages
+        pagesFetchedAt.set(bvid, Date.now())
+        for (const page of pages) trackCid(bvid, page.cid)
+        return pages
+      } finally {
+        pagesLoading[bvid] = false
+      }
+    })()
+    pagesInflight.set(bvid, task)
     try {
-      const pages = await fetchVideoPages(bvid)
-      pagesByBvid[bvid] = pages
-      for (const page of pages) trackCid(bvid, page.cid)
-      return pages
+      return await task
     } finally {
-      pagesLoading[bvid] = false
+      if (pagesInflight.get(bvid) === task) pagesInflight.delete(bvid)
     }
   }
 

@@ -11,42 +11,28 @@
           <TvIcon class="size-8 text-faint" />
         </template>
       </BiliImage>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 cover-bottom-scrim" />
     </div>
     <div class="min-w-0 flex flex-col flex-1 px-0.5">
-      <div class="line-clamp-2 h-10 text-[13px] text-foreground/85 leading-5">{{ task.title }}</div>
-      <div class="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-faint shrink-0">
-        <template v-if="task.uname">
-          <span class="min-w-0 truncate">{{ task.uname }}</span>
-        </template>
+      <div class="line-clamp-2 h-9 text-xs text-foreground/85 leading-[18px]">{{ task.title }}</div>
+      <div class="mt-1 flex min-w-0 shrink-0 items-center justify-between gap-2 text-[11px] text-faint">
         <span
-          v-if="sizeText"
-          class="ml-auto shrink-0 tabular-nums">
-          {{ sizeText }}
+          class="inline-flex min-w-0 items-center gap-1 leading-none tabular-nums"
+          :title="sizeText">
+          <HardDriveIcon class="size-3 shrink-0 text-faint/80" />
+          <span class="truncate">{{ sizeText || '—' }}</span>
         </span>
-      </div>
-      <div class="mt-2 flex items-center justify-between gap-2">
-        <span
-          class="inline-flex min-w-0 items-center gap-1.5 text-xs"
-          :class="playable ? 'text-[#4cc38a]' : 'text-subtle'">
-          <component
-            :is="playable ? CircleCheckIcon : HourglassIcon"
-            class="size-3.5 shrink-0" />
-          <span class="truncate">{{ playable ? '已完成' : '待转换' }}</span>
-        </span>
-        <Button
+        <TaskActionButton
           v-if="playable"
-          variant="ghost"
-          size="sm"
-          class="h-8 shrink-0 gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium text-subtle hover:bg-white/8 hover:text-primary dark:hover:bg-white/8"
-          @click="emit('play')">
-          <PlayIcon class="size-3.5" />
-          播放
-        </Button>
+          label="播放"
+          :icon="PlayIcon"
+          show-label
+          @click="emit('play')" />
         <Button
           v-else-if="canConvert"
           variant="ghost"
           size="sm"
-          class="h-8 shrink-0 gap-1.5 rounded-lg border-0 px-2.5 text-xs font-medium text-subtle hover:bg-white/8 hover:text-primary dark:hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
+          class="h-7 shrink-0 gap-1.5 rounded-lg border-0 px-2.5 text-[11px] font-medium text-subtle hover:bg-white/8 hover:text-primary dark:hover:bg-white/8 disabled:cursor-not-allowed disabled:opacity-40"
           :disabled="busy || converting"
           @click="emit('convert')">
           <FilmIcon class="size-3.5" />
@@ -58,14 +44,9 @@
 </template>
 
 <script setup lang="ts">
-import {
-  CircleCheck as CircleCheckIcon,
-  Film as FilmIcon,
-  Hourglass as HourglassIcon,
-  Play as PlayIcon,
-  Tv as TvIcon
-} from '@lucide/vue'
+import { Film as FilmIcon, HardDrive as HardDriveIcon, Play as PlayIcon, Tv as TvIcon } from '@lucide/vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
+import TaskActionButton from '@renderer/components/TaskActionButton.vue'
 import type { ConvertTask } from '@renderer/types/convert'
 import { formatFileSize } from '@renderer/utils/media'
 import { computed } from 'vue'

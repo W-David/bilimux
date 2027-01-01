@@ -36,6 +36,14 @@
             class="size-4 text-faint" />
         </button>
         <button
+          v-if="credentialFile.exists"
+          type="button"
+          class="flex h-10 cursor-pointer items-center justify-between rounded-sm px-3 text-sm text-subtle transition-colors duration-150 hover:bg-white/4 hover:text-foreground"
+          @click="openCredentialFile">
+          <span>打开登录凭证文件</span>
+          <FileKeyIcon class="size-4 text-faint" />
+        </button>
+        <button
           type="button"
           class="flex h-10 cursor-pointer items-center justify-between rounded-sm px-3 text-sm text-destructive transition-colors duration-150 hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!currentUserInfo || loggingOut"
@@ -75,16 +83,18 @@
 </template>
 
 <script setup lang="ts">
-import { LogOut as LogOutIcon, RefreshCw as RefreshCwIcon } from '@lucide/vue'
+import { FileKey as FileKeyIcon, LogOut as LogOutIcon, RefreshCw as RefreshCwIcon } from '@lucide/vue'
 import UserCard from '@renderer/components/UserCard.vue'
+import { emitter } from '@renderer/ipc'
 import { fetchCurrentUserInfo } from '@renderer/services/user'
 import { useAuthStore } from '@renderer/store/auth'
 import { usePreferenceStore } from '@renderer/store/preference'
+import { openLocalPath } from '@renderer/utils/open-file'
 import { toastError, toastSuccess } from '@renderer/utils/toast'
 import { toErrorMessage } from '@shared/error'
 import logger from 'electron-log/renderer'
 import { storeToRefs } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const store = usePreferenceStore()
 const { preference } = storeToRefs(store)
@@ -94,7 +104,28 @@ const authStore = useAuthStore()
 const refreshingUserInfo = ref(false)
 const loggingOut = ref(false)
 const showLogoutDialog = ref(false)
+const credentialFile = ref({ exists: false, path: '' })
 const currentUserInfo = computed(() => preference.value['user-info'] ?? null)
+
+const loadCredentialFile = async (): Promise<void> => {
+  try {
+    credentialFile.value = await emitter.invoke('auth:credential-file')
+  } catch (error) {
+    logger.error('获取登录凭证文件信息失败:', error)
+    credentialFile.value = { exists: false, path: '' }
+  }
+}
+
+const openCredentialFile = async (): Promise<void> => {
+  await openLocalPath(credentialFile.value.path, '没有找到登录凭证文件')
+}
+
+watch(
+  () => authStore.profileOpen,
+  open => {
+    if (open) void loadCredentialFile()
+  }
+)
 
 const onOpenChange = (open: boolean): void => {
   if (open) authStore.openProfile()

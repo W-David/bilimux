@@ -14,6 +14,7 @@ type HistoryRow = {
   type: string
   title: string
   uname: string
+  uname_face: string
   group_title: string
   source_dir: string
   cover_url: string
@@ -51,6 +52,7 @@ export default class ConvertHistoryStore {
         type TEXT NOT NULL DEFAULT '',
         title TEXT NOT NULL DEFAULT '',
         uname TEXT NOT NULL DEFAULT '',
+        uname_face TEXT NOT NULL DEFAULT '',
         group_title TEXT NOT NULL DEFAULT '',
         source_dir TEXT NOT NULL DEFAULT '',
         cover_url TEXT NOT NULL DEFAULT '',
@@ -75,6 +77,9 @@ export default class ConvertHistoryStore {
     if (!hasColumn(this.db, 'convert_history', 'cover_path')) {
       this.db.exec(`ALTER TABLE convert_history ADD COLUMN cover_path TEXT NOT NULL DEFAULT ''`)
     }
+    if (!hasColumn(this.db, 'convert_history', 'uname_face')) {
+      this.db.exec(`ALTER TABLE convert_history ADD COLUMN uname_face TEXT NOT NULL DEFAULT ''`)
+    }
     this.reconcile()
   }
 
@@ -94,14 +99,15 @@ export default class ConvertHistoryStore {
     this.db
       .prepare(
         `INSERT INTO convert_history
-           (run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, cover_path, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'processing', '', NULL, ?, NULL, ?)
+           (run_id, run_seq, bvid, type, title, uname, uname_face, group_title, source_dir, cover_url, cover_path, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'processing', '', NULL, ?, NULL, ?)
          ON CONFLICT(bvid) DO UPDATE SET
            run_id = excluded.run_id,
            run_seq = excluded.run_seq,
            type = excluded.type,
            title = excluded.title,
            uname = excluded.uname,
+           uname_face = excluded.uname_face,
            group_title = excluded.group_title,
            source_dir = excluded.source_dir,
            cover_url = excluded.cover_url,
@@ -122,6 +128,7 @@ export default class ConvertHistoryStore {
         bv.type,
         bv.title,
         bv.uname,
+        bv.unameFace || '',
         bv.groupTitle,
         bv.fileInfo.dirPath,
         bv.coverUrl || '',
@@ -170,7 +177,7 @@ export default class ConvertHistoryStore {
   public async list(): Promise<ConvertHistoryRecord[]> {
     const rows = this.db
       .prepare(
-        `SELECT rowid AS id, run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, cover_path,
+        `SELECT rowid AS id, run_id, run_seq, bvid, type, title, uname, uname_face, group_title, source_dir, cover_url, cover_path,
                 output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at
          FROM convert_history
          ORDER BY
@@ -294,13 +301,14 @@ export default class ConvertHistoryStore {
     const result = this.db
       .prepare(
         `INSERT INTO convert_history
-           (run_id, run_seq, bvid, type, title, uname, group_title, source_dir, cover_url, cover_path, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
-         VALUES ('prescan', ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, 'scanned', '', NULL, NULL, NULL, ?)
+           (run_id, run_seq, bvid, type, title, uname, uname_face, group_title, source_dir, cover_url, cover_path, output_path, file_size, status, error_message, duration_ms, started_at, completed_at, updated_at)
+         VALUES ('prescan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, 'scanned', '', NULL, NULL, NULL, ?)
          ON CONFLICT(bvid) DO UPDATE SET
            run_seq = excluded.run_seq,
            type = excluded.type,
            title = excluded.title,
            uname = excluded.uname,
+           uname_face = excluded.uname_face,
            group_title = excluded.group_title,
            source_dir = excluded.source_dir,
            cover_url = excluded.cover_url,
@@ -314,6 +322,7 @@ export default class ConvertHistoryStore {
         bv.type,
         bv.title,
         bv.uname,
+        bv.unameFace || '',
         bv.groupTitle,
         bv.fileInfo.dirPath,
         bv.coverUrl || '',
@@ -452,6 +461,7 @@ export default class ConvertHistoryStore {
       type: row.type,
       title: row.title,
       uname: row.uname,
+      unameFace: row.uname_face || '',
       groupTitle: row.group_title,
       sourceDir: row.source_dir,
       coverUrl: row.cover_url || '',

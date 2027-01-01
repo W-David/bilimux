@@ -1,10 +1,10 @@
 <template>
   <TooltipProvider :delay-duration="200">
-    <div class="h-full w-full overflow-x-hidden overflow-y-auto">
-      <div class="flex min-h-full flex-col">
+    <div class="flex h-full w-full flex-col overflow-x-hidden overflow-y-auto">
+      <div class="flex min-h-full flex-1 flex-col">
         <template v-if="hasAnyTasks">
           <div class="sticky top-0 z-20 bg-background/95 backdrop-blur-sm">
-            <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 pl-8 pr-6 pt-3">
+            <div class="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2 pb-2 pl-8 pr-6 pt-3">
               <div class="flex items-center">
                 <button
                   v-for="(option, index) in filters"
@@ -67,27 +67,19 @@
               </div>
             </div>
 
-            <div class="px-6">
-              <div
-                class="grid h-9 grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_72px_104px] items-center gap-4 border-b border-border px-2 text-xs text-faint">
-                <div class="text-left">任务</div>
-                <div class="text-left">进度</div>
-                <div class="text-left">大小</div>
-                <div class="text-right">操作</div>
-              </div>
-            </div>
+            <div class="mx-6 border-b border-border"></div>
           </div>
 
-          <div class="flex-1 px-6 py-2">
+          <div class="flex flex-1 flex-col px-6 pb-2">
             <div
               v-if="visibleItems.length === 0"
-              class="flex h-64 flex-col items-center justify-center gap-2 text-faint">
+              class="flex flex-1 flex-col items-center justify-center gap-2 text-faint">
               <InboxIcon class="size-7 text-faint/60" />
               <span class="text-[13px]">{{ emptyText }}</span>
             </div>
             <div
               v-else
-              class="flex flex-col divide-y divide-border">
+              class="flex flex-col">
               <TaskItem
                 v-for="item in visibleItems"
                 :key="item.id"

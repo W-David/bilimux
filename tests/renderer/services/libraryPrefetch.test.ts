@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
   fetchBangumiFollowPage: vi.fn(),
   fetchBangumiEpisodes: vi.fn(),
   fetchVideoDetail: vi.fn(),
-  fetchVideoPages: vi.fn()
+  fetchVideoPages: vi.fn(),
+  loadPages: vi.fn(),
+  loadQualities: vi.fn()
 }))
 
 vi.mock('@renderer/store/library', () => ({
@@ -30,7 +32,20 @@ vi.mock('@renderer/services/video', () => ({
   fetchVideoPages: mocks.fetchVideoPages
 }))
 
-import { prefetchLibraryFirstScreen, resetLibraryPrefetch } from '@renderer/services/libraryPrefetch'
+vi.mock('@renderer/store/download', () => ({
+  useDownloadStore: () => ({
+    loadPages: mocks.loadPages,
+    loadQualities: mocks.loadQualities
+  })
+}))
+
+import type { BangumiFollowItem, FavoriteResource } from '@shared/types'
+import {
+  prefetchBangumiOnHover,
+  prefetchLibraryFirstScreen,
+  prefetchVideoOnHover,
+  resetLibraryPrefetch
+} from '@renderer/services/libraryPrefetch'
 
 const MID = 12345
 
@@ -52,6 +67,8 @@ beforeEach(() => {
   mocks.fetchBangumiEpisodes.mockResolvedValue({} as never)
   mocks.fetchVideoDetail.mockResolvedValue({} as never)
   mocks.fetchVideoPages.mockResolvedValue([])
+  mocks.loadPages.mockResolvedValue([{ cid: 99, page: 1, part: 'P1', duration: 10 }])
+  mocks.loadQualities.mockResolvedValue([80])
 })
 
 describe('prefetchLibraryFirstScreen', () => {
@@ -135,5 +152,55 @@ describe('prefetchLibraryFirstScreen', () => {
     resolveFolders({ items: [{ id: 11, attr: 0 }], hasMore: false })
     await task
     expect(mocks.fetchFolderVideoPage).not.toHaveBeenCalled()
+  })
+})
+
+describe('hover prefetch', () => {
+  it('收藏视频悬停时预加载详情、分P 和首P清晰度', async () => {
+    await prefetchVideoOnHover({ bvid: 'BV1' } as FavoriteResource)
+
+    expect(mocks.fetchVideoDetail).toHaveBeenCalledWith('BV1')
+    expect(mocks.loadPages).toHaveBeenCalledWith('BV1')
+    expect(mocks.loadQualities).toHaveBeenCalledWith({ bvid: 'BV1', cid: 99, kind: 'ugc' })
+  })
+
+  it('番剧悬停时预加载分集列表和首集清晰度', async () => {
+    mocks.fetchBangumiEpisodes.mockResolvedValue({
+      episodes: [
+        { cid: 0, bvid: '', epId: 0 },
+        { cid: 10, bvid: 'BV2', epId: 7 }
+      ]
+    })
+
+    await prefetchBangumiOnHover({ seasonId: 101 } as BangumiFollowItem)
+
+    expect(mocks.fetchBangumiEpisodes).toHaveBeenCalledWith(101)
+    expect(mocks.loadQualities).toHaveBeenCalledWith({ bvid: 'BV2', cid: 10, kind: 'ogv', epId: 7 })
+  })
+
+  it('同一视频的重复悬停共享在途预加载任务', async () => {
+    let resolvePages!: (value: { cid: number; page: number; part: string; duration: number }[]) => void
+    mocks.loadPages.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolvePages = resolve
+        })
+    )
+
+    const first = prefetchVideoOnHover({ bvid: 'BV1' } as FavoriteResource)
+    const second = prefetchVideoOnHover({ bvid: 'BV1' } as FavoriteResource)
+    expect(mocks.loadPages).toHaveBeenCalledTimes(1)
+    resolvePages([])
+    await Promise.all([first, second])
+    expect(mocks.fetchVideoDetail).toHaveBeenCalledTimes(1)
+  })
+
+  it('预加载失败时静默，不抛出错误', async () => {
+    mocks.fetchVideoDetail.mockRejectedValue(new Error('network'))
+    mocks.loadPages.mockRejectedValue(new Error('network'))
+    mocks.fetchBangumiEpisodes.mockRejectedValue(new Error('network'))
+
+    await expect(prefetchVideoOnHover({ bvid: 'BV1' } as FavoriteResource)).resolves.toBeUndefined()
+    await expect(prefetchBangumiOnHover({ seasonId: 101 } as BangumiFollowItem)).resolves.toBeUndefined()
   })
 })

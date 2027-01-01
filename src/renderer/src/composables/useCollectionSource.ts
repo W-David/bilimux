@@ -4,7 +4,8 @@ import {
   episodeToResource,
   fetchBangumiEpisodes,
   fetchFolderVideoPage,
-  VIDEO_PAGE_SIZE
+  VIDEO_PAGE_SIZE,
+  type BangumiSeasonMeta
 } from '@renderer/services/library'
 import { computed, getCurrentScope, onScopeDispose, ref, type Ref } from 'vue'
 
@@ -15,12 +16,14 @@ type CollectionSnapshot = {
   selectedKey: string
   pn: number
   hasMore: boolean
+  seasonMeta: BangumiSeasonMeta | null
 }
 
 type FetchResult = {
   items: CollectionMedia[]
   pn: number
   hasMore: boolean
+  seasonMeta?: BangumiSeasonMeta | null
 }
 
 function sourceKey(source: CollectionSource): string {
@@ -42,6 +45,7 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
   const error = ref('')
   const pn = ref(0)
   const hasMore = ref(false)
+  const seasonMeta = ref<BangumiSeasonMeta | null>(null)
   const source: Ref<CollectionSource | null> = ref(null)
 
   // 按源缓存已加载的列表；LRU 上限防止长时间浏览无限增长
@@ -100,7 +104,16 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
           partTitle: episode.longTitle || ''
         })),
         pn: 1,
-        hasMore: false
+        hasMore: false,
+        seasonMeta: {
+          rating: season.rating,
+          stats: season.stats,
+          areas: season.areas,
+          typeName: season.typeName,
+          isFinish: season.isFinish,
+          total: season.total,
+          publishTime: season.publishTime
+        }
       }
     }
 
@@ -114,7 +127,8 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
         kind: 'ugc' as const
       })),
       pn: page,
-      hasMore: result.hasMore
+      hasMore: result.hasMore,
+      seasonMeta: null
     }
   }
 
@@ -126,18 +140,20 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
 
       const nextItems = append ? [...items.value, ...result.items] : result.items
       const keepSelection = append && nextItems.some(item => item.key === selectedKey.value)
-      const nextSelectedKey = keepSelection ? selectedKey.value : (nextItems[0]?.key ?? '')
+      const nextSelectedKey = keepSelection ? selectedKey.value : ''
 
       // items 和 selectedKey 在同一 tick 提交，预览面板不会看到中间空态
       items.value = nextItems
       pn.value = result.pn
       hasMore.value = result.hasMore
       selectedKey.value = nextSelectedKey
+      seasonMeta.value = result.seasonMeta ?? null
       remember(sourceKey(target), {
         items: nextItems,
         selectedKey: nextSelectedKey,
         pn: result.pn,
-        hasMore: result.hasMore
+        hasMore: result.hasMore,
+        seasonMeta: seasonMeta.value
       })
     } catch (err) {
       if (requestId !== requestSeq) return
@@ -159,6 +175,7 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
     loadingMore.value = false
     source.value = next
     error.value = ''
+    seasonMeta.value = null
 
     const key = sourceKey(next)
     const cached = snapshots.get(key)
@@ -172,6 +189,7 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
           : cached.selectedKey
       pn.value = cached.pn
       hasMore.value = cached.hasMore
+      seasonMeta.value = cached.seasonMeta ?? null
       snapshots.delete(key)
       snapshots.set(key, cached)
       return
@@ -202,6 +220,7 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
     error.value = ''
     pn.value = 0
     hasMore.value = false
+    seasonMeta.value = null
     loading.value = false
     loadingMore.value = false
     showSkeleton.value = false
@@ -219,6 +238,7 @@ export function useCollectionSource(options?: { skeletonDelayMs?: number }) {
     showSkeleton,
     error,
     hasMore,
+    seasonMeta,
     source,
     open,
     retry,

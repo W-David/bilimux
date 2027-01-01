@@ -122,11 +122,12 @@ export default class Engine extends EventEmitter<EngineEventMap> {
   }
 
   getStartArgs(): string[] {
-    const { videoFile, audioFile, outputFile } = this.#options
+    const { videoFile, audioFile, outputFile, metadata } = this.#options
     const videoParams = ['-add', `${videoFile}#video`]
     const audioParams = ['-add', `${audioFile}#audio`]
+    const metadataParams = metadata ? ['-udta', `0:type=BLMX:str=${metadata}`] : []
     const outputParams = ['-new', outputFile]
-    return [...videoParams, ...audioParams, ...outputParams]
+    return [...videoParams, ...audioParams, ...metadataParams, ...outputParams]
   }
 
   stop(): void {

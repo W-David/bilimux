@@ -133,11 +133,12 @@ describe('useCollectionSource', () => {
     expect(collection.loading.value).toBe(false)
     expect(collection.showSkeleton.value).toBe(false)
     expect(collection.items.value.map(item => item.key)).toEqual(['BV1'])
-    expect(collection.selectedKey.value).toBe('BV1')
+    expect(collection.selectedKey.value).toBe('')
+    expect(collection.selectedItem.value).toBeNull()
     expect(mocks.fetchFolderVideoPage).toHaveBeenCalledTimes(2)
   })
 
-  it('切换未缓存源时保留旧列表和选中项，直到新数据到达才原子替换', async () => {
+  it('切换未缓存源时保留旧列表，直到新数据到达才原子替换，且不自动选中', async () => {
     mocks.fetchFolderVideoPage.mockResolvedValueOnce(videoPage(['BV1']))
     const collection = useCollectionSource()
     collection.open(folderSource(1))
@@ -149,14 +150,15 @@ describe('useCollectionSource', () => {
 
     expect(collection.loading.value).toBe(true)
     expect(collection.items.value.map(item => item.key)).toEqual(['BV1'])
-    expect(collection.selectedItem.value?.key).toBe('BV1')
+    expect(collection.selectedItem.value).toBeNull()
 
     pending.resolve(videoPage(['BV9', 'BV10']))
     await flushAsync()
 
     expect(collection.loading.value).toBe(false)
     expect(collection.items.value.map(item => item.key)).toEqual(['BV9', 'BV10'])
-    expect(collection.selectedItem.value?.key).toBe('BV9')
+    expect(collection.selectedKey.value).toBe('')
+    expect(collection.selectedItem.value).toBeNull()
   })
 
   it('丢弃过期响应：先发后至的旧源数据不会覆盖当前源', async () => {
@@ -176,7 +178,8 @@ describe('useCollectionSource', () => {
     first.resolve(videoPage(['BV1']))
     await flushAsync()
     expect(collection.items.value.map(item => item.key)).toEqual(['BV2'])
-    expect(collection.selectedKey.value).toBe('BV2')
+    expect(collection.selectedKey.value).toBe('')
+    expect(collection.selectedItem.value).toBeNull()
     expect(collection.loading.value).toBe(false)
   })
 
@@ -243,7 +246,8 @@ describe('useCollectionSource', () => {
     await flushAsync()
     expect(collection.items.value.map(item => item.key)).toEqual(['ep-1', 'ep-2'])
     expect(collection.items.value[0]).toMatchObject({ epId: 1, cid: 10, ogvCategory: 'cinema', partTitle: '第1话' })
-    expect(collection.selectedKey.value).toBe('ep-1')
+    expect(collection.selectedKey.value).toBe('')
+    expect(collection.selectedItem.value).toBeNull()
 
     collection.open(folderSource(1))
     mocks.fetchFolderVideoPage.mockResolvedValueOnce(videoPage(['BV1']))

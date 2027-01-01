@@ -55,6 +55,7 @@ const routes: RouteRecordRaw[] = [
                 path: 'bangumi',
                 name: 'library-bangumi',
                 component: lazyViews.libraryFollow,
+                props: { catalog: 'bangumi' },
                 meta: {
                   tab: { label: '追番', icon: ClapperboardIcon }
                 }
@@ -63,6 +64,7 @@ const routes: RouteRecordRaw[] = [
                 path: 'cinema',
                 name: 'library-cinema',
                 component: lazyViews.libraryFollow,
+                props: { catalog: 'cinema' },
                 meta: {
                   tab: { label: '追剧', icon: TvIcon }
                 }

@@ -1,4 +1,4 @@
-import { clampConcurrent } from '@shared/concurrent'
+import { clampConcurrent, clampDownloadTaskCount, clampDownloadThreads } from '@shared/concurrent'
 import { clampDownloadCodec, clampDownloadQn } from '@shared/download'
 import { ConfigOptions, DownloadConfigOptions, UserStore } from '@shared/types'
 import Store from 'electron-store'
@@ -49,6 +49,7 @@ export default class ConfigManager {
     const defaultDownloadConfig: Required<DownloadConfigOptions> = {
       outputDir: downloadOutputDir,
       concurrent: 4,
+      concurrentThreads: 4,
       qn: 80,
       codec: 'avc'
     }
@@ -61,7 +62,7 @@ export default class ConfigManager {
       'auto-hide-window': false,
       'bind-close-to-hide': true,
       'ignore-invalid-videos': true,
-      'auto-select-episodes': false,
+      'auto-select-episodes': true,
       'log-level': app.isPackaged ? 'warn' : 'verbose'
     }
     return defaultConfig
@@ -102,6 +103,7 @@ export default class ConfigManager {
       this.store.set('download-config', {
         outputDir: path.join(cachePath, OUTPUT_DIR_NAME, DOWNLOAD_DIR_NAME),
         concurrent: 4,
+        concurrentThreads: 4,
         qn: 80,
         codec: 'avc'
       })
@@ -109,12 +111,14 @@ export default class ConfigManager {
     } else {
       const nextDownloadConfig = {
         ...downloadConfig,
-        concurrent: clampConcurrent(downloadConfig.concurrent),
+        concurrent: clampDownloadTaskCount(downloadConfig.concurrent ?? 4),
+        concurrentThreads: clampDownloadThreads(downloadConfig.concurrentThreads ?? 4),
         qn: clampDownloadQn(downloadConfig.qn),
         codec: clampDownloadCodec(downloadConfig.codec)
       }
       if (
         nextDownloadConfig.concurrent !== downloadConfig.concurrent ||
+        nextDownloadConfig.concurrentThreads !== downloadConfig.concurrentThreads ||
         nextDownloadConfig.qn !== downloadConfig.qn ||
         nextDownloadConfig.codec !== downloadConfig.codec
       ) {

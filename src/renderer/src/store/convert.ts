@@ -58,6 +58,7 @@ export const useConvertStore = defineStore('convert', () => {
       sourceExists: record.sourceExists,
       type: record.type,
       uname: record.uname,
+      unameFace: record.unameFace || '',
       groupTitle: record.groupTitle,
       sourceDir: record.sourceDir,
       coverUrl: record.coverUrl || '',
@@ -243,6 +244,7 @@ export const useConvertStore = defineStore('convert', () => {
           outputPath: '',
           type: bv.type,
           uname: bv.uname,
+          unameFace: bv.unameFace || '',
           groupTitle: bv.groupTitle,
           sourceDir: bv.fileInfo.dirPath,
           coverUrl: bv.coverUrl || '',
@@ -263,6 +265,7 @@ export const useConvertStore = defineStore('convert', () => {
       const existing = tasks.value.get(bv.bvid)
       if (existing) {
         existing.outputPath = outputPath ?? ''
+        existing.unameFace = bv.unameFace || existing.unameFace || ''
         existing.coverUrl = bv.coverUrl || existing.coverUrl || ''
         existing.coverPath = bv.coverPath || existing.coverPath || ''
         existing.sourceExists = true
@@ -277,6 +280,7 @@ export const useConvertStore = defineStore('convert', () => {
           outputPath: outputPath ?? '',
           type: bv.type,
           uname: bv.uname,
+          unameFace: bv.unameFace || '',
           groupTitle: bv.groupTitle,
           sourceDir: bv.fileInfo.dirPath,
           coverUrl: bv.coverUrl || '',

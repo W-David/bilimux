@@ -12,7 +12,7 @@ import { EventEmitter } from 'node:events'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { MP3_SUFFIX, MP4_SUFFIX, OUTPUT_DIR_NAME, PLAYURL_FILE_NAME, VIDEO_INFO_FILE_NAME } from '../config/constants'
-import { dashMediaUrl, type DashMedia } from '@shared/download'
+import { codecNameFromId, dashMediaUrl, type DashMedia } from '@shared/download'
 import { sanitizeFileName } from '@shared/filename'
 import { createDirIfNotExist, getEngineBinPath, isExist, isValidFile, mapLimit } from '../utils'
 import ConfigManager from './ConfigManager'
@@ -20,6 +20,13 @@ import ConvertHistoryStore from './ConvertHistoryStore'
 import Engine from './Engine'
 import logger from './Logger'
 import ProcessQueue from './ProcessQueue'
+import {
+  buildVideoIdentity,
+  isSameVideoIdentity,
+  readVideoIdentityFromMp4,
+  serializeVideoIdentity,
+  writeVideoIdentityInPlace
+} from './VideoIdentity'
 
 export type ConvertTaskResult = {
   duration: number
@@ -233,6 +240,29 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       // 开始时间戳
       const start = new Date().getTime()
 
+      const identity = buildVideoIdentity({
+        bvid: bv.bvid,
+        cid: bv.cid,
+        qn: bv.qn,
+        codec: bv.codec,
+        kind: bv.type,
+        epId: bv.epId
+      })
+      const metadata = identity ? serializeVideoIdentity(identity) : undefined
+
+      // 已有产物身份匹配时直接跳过整个转换流程（含中间文件拷贝）
+      if (!replaceExisting) {
+        const existing = await fs.stat(outputFilePath).catch(() => null)
+        if (existing?.isFile() && existing.size > 0) {
+          const sameExistingFile = isSameVideoIdentity(await readVideoIdentityFromMp4(outputFilePath), identity)
+          if (sameExistingFile) {
+            const duration = new Date().getTime() - start
+            logger.debug(`合成文件已存在且身份匹配,跳过: ${outputFilePath}`)
+            return { duration, skipped: true, fileSize: existing.size }
+          }
+        }
+      }
+
       // 转换 (Transform)：仅对带 9 字节混淆头的 m4s 做去头拷贝，未混淆文件直接传给 MP4Box
       const createdIntermediates = new Set<string>()
       let muxVideoPath = videoM4sPath
@@ -279,31 +309,24 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       })
 
       // 合成 (Composition)
-      const isOutputExist = await isExist(outputFilePath)
-      if (!isOutputExist || replaceExisting) {
-        await createDirIfNotExist(path.dirname(outputFilePath))
-        await this.muxWithEngine({
-          bvInfo: bv,
-          videoFile: muxVideoPath,
-          audioFile: muxAudioPath,
-          outputFile: outputFilePath
-        })
-        const message = `已合成文件${replaceExisting ? '（覆盖）' : ''}: ${outputFilePath}`
-        logger.debug(message)
-      } else {
-        const message = `合成文件已存在,跳过: ${outputFilePath}`
-        logger.debug(message)
-      }
+      await createDirIfNotExist(path.dirname(outputFilePath))
+      await this.muxWithEngine({
+        bvInfo: bv,
+        videoFile: muxVideoPath,
+        audioFile: muxAudioPath,
+        outputFile: outputFilePath,
+        metadata
+      })
+      logger.debug(`已合成文件${replaceExisting ? '（覆盖）' : ''}: ${outputFilePath}`)
 
       const duration = new Date().getTime() - start
-      const skipped = isOutputExist && !replaceExisting
       const stat = await fs.stat(outputFilePath).catch(() => null)
       // 合成成功且产物仍在时仅清理实际使用过的中间转换文件，绝不触碰原缓存 m4s
       if (stat && createdIntermediates.size > 0) {
         await Promise.all([...createdIntermediates].map(file => fs.rm(file, { force: true }).catch(() => undefined)))
         logger.info(`已清理中间产物: ${[...createdIntermediates].join(', ')}`)
       }
-      return { duration, skipped, fileSize: stat?.size ?? 0 }
+      return { duration, skipped: false, fileSize: stat?.size ?? 0 }
     }
 
     return new Promise(resolve => {
@@ -501,6 +524,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       type: '',
       bvid: '',
       uname: '',
+      unameFace: '',
       coverUrl: '',
       coverPath: '',
       title: '',
@@ -524,6 +548,11 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       videoTaskInfo.type = videoInfoData.type
       videoTaskInfo.bvid = videoInfoData.bvid
       videoTaskInfo.uname = videoInfoData.uname
+      videoTaskInfo.unameFace = typeof videoInfoData.avatar === 'string' ? videoInfoData.avatar : ''
+      videoTaskInfo.cid = Number.isFinite(Number(videoInfoData.cid)) ? Number(videoInfoData.cid) : undefined
+      videoTaskInfo.qn = Number.isFinite(Number(videoInfoData.qn)) ? Number(videoInfoData.qn) : undefined
+      videoTaskInfo.codec = codecNameFromId(videoInfoData.codecid)
+      videoTaskInfo.epId = Number.isFinite(Number(videoInfoData.epId)) ? Number(videoInfoData.epId) : undefined
       videoTaskInfo.coverUrl = videoInfoData.coverUrl
       videoTaskInfo.coverPath = await this.resolveLocalCoverPath(dirPath, videoInfoData.coverPath)
       videoTaskInfo.title = videoInfoData.title
@@ -690,11 +719,12 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
     audioPath: string
     outputPath: string
     tempDir: string
+    metadata?: string
     signal?: AbortSignal
     bindEngine?: (engine: Engine | null) => void
     onProgress?: (type: 'preprocess' | 'importing' | 'writing', progress: number) => void
   }): Promise<void> {
-    const { bvid, videoPath, audioPath, outputPath, tempDir, signal, bindEngine, onProgress } = params
+    const { bvid, videoPath, audioPath, outputPath, tempDir, metadata, signal, bindEngine, onProgress } = params
 
     const throwIfAborted = (): void => {
       if (signal?.aborted) {
@@ -732,7 +762,8 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         bvInfo: { bvid } as VideoTaskInfo,
         videoFile: muxVideoPath,
         audioFile: muxAudioPath,
-        outputFile: outputPath
+        outputFile: outputPath,
+        metadata
       },
       {
         signal,
@@ -743,6 +774,12 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         }
       }
     )
+  }
+
+  /** 给已存在的 MP4 原地写入/更新身份元数据（用于 durl 直接下载的产物） */
+  public async applyIdentityMetadata(filePath: string, metadata: string): Promise<void> {
+    const binPath = getEngineBinPath(this.configManager.context.platform)
+    await writeVideoIdentityInPlace(binPath, filePath, metadata)
   }
 
   /**

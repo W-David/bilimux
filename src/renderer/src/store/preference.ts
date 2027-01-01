@@ -17,6 +17,7 @@ export const usePreferenceStore = defineStore('preference', () => {
     'download-config': {
       outputDir: '',
       concurrent: 4,
+      concurrentThreads: 4,
       qn: 80,
       codec: 'avc'
     },
@@ -24,7 +25,7 @@ export const usePreferenceStore = defineStore('preference', () => {
     'auto-hide-window': false,
     'bind-close-to-hide': false,
     'ignore-invalid-videos': true,
-    'auto-select-episodes': false,
+    'auto-select-episodes': true,
     'log-level': 'verbose',
     'user-info': null
   })

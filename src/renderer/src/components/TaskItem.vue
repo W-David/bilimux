@@ -1,148 +1,145 @@
 <template>
-  <div class="grid min-h-24 grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_72px_104px] items-center gap-4 p-2">
-    <!-- 任务信息 -->
-    <div class="flex min-w-0 items-center gap-3.5">
-      <div class="relative h-18 w-30 shrink-0 overflow-hidden rounded-sm bg-muted">
+  <div
+    class="select-none border-b border-border px-2 py-3"
+    @dblclick="onCardDoubleClick">
+    <!-- 主体：封面与任务信息 -->
+    <div class="flex min-w-0 items-stretch gap-4">
+      <div class="relative h-[90px] w-40 shrink-0 overflow-hidden rounded-sm bg-muted">
         <BiliImage
           :src="cover"
           :local-path="localCoverPath"
-          preset="thumb">
+          preset="card">
           <template #fallback>
             <TvIcon class="size-5 text-faint" />
           </template>
         </BiliImage>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 cover-bottom-scrim" />
+        <span
+          v-if="sizeText"
+          class="absolute right-2 bottom-1.5 inline-flex items-center gap-1 text-[10px] font-medium leading-none text-white/90 tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.5)]"
+          :title="sizeText">
+          <HardDriveIcon class="size-3 shrink-0 text-white/75" />
+          {{ sizeText }}
+        </span>
       </div>
-      <div class="min-w-0 flex-1">
-        <div
-          class="line-clamp-2 h-9 text-[13px] font-medium leading-[18px] text-foreground"
-          :title="title">
-          {{ title }}
+      <div class="flex min-w-0 flex-1 flex-col justify-between">
+        <div class="flex min-w-0 items-center gap-3">
+          <div
+            class="min-w-0 flex-1 truncate text-[13px] font-medium leading-[18px] text-foreground"
+            :title="title">
+            {{ title }}
+          </div>
+          <TaskActionButton
+            label="详情"
+            :icon="InfoIcon"
+            @click="detailsOpen = true" />
         </div>
-        <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-faint">
-          <span
-            class="inline-flex h-5 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium leading-none"
-            :class="
-              isDownload ? 'border-white/8 bg-white/6 text-subtle' : 'border-primary/20 bg-primary/10 text-primary'
-            ">
-            <component
-              :is="isDownload ? DownloadIcon : FilmIcon"
-              class="size-3 shrink-0" />
-            {{ isDownload ? '下载' : '转换' }}
-          </span>
-          <template
-            v-for="(part, index) in metaParts"
-            :key="index">
+        <div class="flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-faint">
+          <template v-if="displayUpName || secondaryParts.length">
             <span
-              v-if="index > 0"
-              class="shrink-0 text-faint/55">
-              ·
+              v-if="displayUpName"
+              class="inline-flex shrink-0 items-center gap-1.5 text-subtle">
+              <UserAvatar
+                :src="upFace"
+                size="xs" />
+              {{ displayUpName }}
             </span>
-            <span
-              class="min-w-0 truncate"
-              :class="[index === 0 ? 'text-subtle' : '', { 'tabular-nums': index === metaParts.length - 1 }]">
-              {{ part }}
-            </span>
+            <template
+              v-for="(part, index) in secondaryParts"
+              :key="index">
+              <span
+                v-if="displayUpName || index > 0"
+                class="shrink-0 text-faint/35">
+                ·
+              </span>
+              <span class="shrink-0">{{ part }}</span>
+            </template>
           </template>
+          <span v-else>—</span>
+        </div>
+        <div class="flex min-w-0 items-center justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-faint">
+            <DownloadIcon
+              v-if="isDownload"
+              class="size-3 shrink-0" />
+            <span
+              class="min-w-0 truncate tabular-nums"
+              :title="infoText">
+              {{ infoText }}
+            </span>
+          </div>
+          <div class="flex shrink-0 items-center justify-end gap-1">
+            <Tooltip v-if="!isCompletedState">
+              <TooltipTrigger as-child>
+                <button
+                  v-if="canPause || canResume"
+                  type="button"
+                  :aria-label="statusActionLabel"
+                  class="mr-1 shrink-0 cursor-pointer rounded-full transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25"
+                  @click="onStatusAction">
+                  <TaskStatusCapsule
+                    :state-key="statusView.stateKey"
+                    :label="statusView.label"
+                    :detail="statusView.detail"
+                    :percent="statusView.percent"
+                    :tone="statusView.tone"
+                    :icon="statusView.icon"
+                    :busy="statusView.busy" />
+                </button>
+                <div
+                  v-else
+                  class="mr-1 shrink-0">
+                  <TaskStatusCapsule
+                    :state-key="statusView.stateKey"
+                    :label="statusView.label"
+                    :detail="statusView.detail"
+                    :percent="statusView.percent"
+                    :tone="statusView.tone"
+                    :icon="statusView.icon"
+                    :busy="statusView.busy" />
+                </div>
+              </TooltipTrigger>
+              <TooltipContent
+                side="top"
+                :side-offset="6"
+                class="max-w-64 whitespace-normal break-words">
+                {{ statusTooltip }}
+              </TooltipContent>
+            </Tooltip>
+            <TaskActionButton
+              v-if="isPlayable"
+              label="播放"
+              :icon="PlayIcon"
+              show-label
+              @click="play" />
+
+            <TaskActionButton
+              v-if="canCancel || canCancelMerging"
+              label="取消下载"
+              :icon="XIcon"
+              danger
+              @click="openCancelDialog" />
+            <TaskActionButton
+              v-else-if="canDeleteTask"
+              label="删除"
+              :icon="Trash2Icon"
+              danger
+              @click="openDeleteDialog" />
+            <TaskActionButton
+              v-else
+              label="暂不可取消"
+              :icon="XIcon"
+              disabled />
+          </div>
         </div>
       </div>
-    </div>
-
-    <!-- 进度与状态 -->
-    <div class="min-w-0">
-      <div class="flex items-center justify-start gap-2 text-xs leading-4">
-        <span
-          class="inline-flex min-w-0 items-center gap-1.5"
-          :class="statusTextClass">
-          <span
-            v-if="statusSpinner"
-            class="size-3 shrink-0 animate-spin rounded-full border border-white/25 border-t-primary" />
-          <component
-            :is="statusIcon"
-            v-else-if="statusIcon"
-            class="size-3.5 shrink-0" />
-          <span class="truncate">{{ statusText }}</span>
-        </span>
-        <span
-          v-if="showPercent"
-          class="shrink-0 text-subtle tabular-nums">
-          {{ percent }}%
-        </span>
-      </div>
-      <div
-        v-if="showBar"
-        class="mt-1.5 h-1 overflow-hidden rounded-sm bg-white/8">
-        <div
-          class="h-full rounded-sm transition-[width] duration-200"
-          :class="barClass"
-          :style="{ width: `${percent}%` }" />
-      </div>
-      <div
-        v-if="subline"
-        class="mt-1 truncate text-[11px] leading-4 tabular-nums"
-        :class="sublineError ? 'text-[#c96a6d]' : 'text-faint'"
-        :title="subline">
-        {{ subline }}
-      </div>
-    </div>
-
-    <!-- 大小 -->
-    <div
-      class="text-left text-xs tabular-nums"
-      :class="sizeText ? 'text-subtle' : 'text-faint/60'">
-      {{ sizeText || '—' }}
-    </div>
-
-    <!-- 操作 -->
-    <div class="flex items-center justify-end gap-1">
-      <TaskIconButton
-        v-if="canPause"
-        label="暂停"
-        :icon="PauseIcon"
-        @click="handlePause" />
-      <TaskIconButton
-        v-else-if="canResume"
-        label="继续"
-        :icon="PlayIcon"
-        @click="handleResume" />
-      <TaskIconButton
-        v-else-if="canRetry"
-        label="重试"
-        :icon="RotateCcwIcon"
-        @click="retryDownload" />
-      <TaskIconButton
-        v-else-if="isPlayable"
-        label="播放"
-        :icon="PlayIcon"
-        @click="play" />
-
-      <TaskIconButton
-        v-if="canCancel"
-        label="取消下载"
-        :icon="XIcon"
-        danger
-        @click="openCancelDialog" />
-      <TaskIconButton
-        v-if="hasOutputFile"
-        label="打开所在位置"
-        :icon="FolderOpenIcon"
-        @click="openFileLocation" />
-      <TaskIconButton
-        v-else-if="showDirectDelete"
-        label="删除任务"
-        :icon="Trash2Icon"
-        danger
-        @click="openDeleteDialog" />
-
-      <TaskMoreMenu
-        v-if="moreItems.length"
-        :items="moreItems"
-        @select="onMoreSelect" />
     </div>
 
     <TaskDetailsDrawer
       :title="isDownload ? '下载详情' : '文件详情'"
       :rows="detailRows"
       :open="detailsOpen"
+      :folder-path="hasOutputFile ? outputTarget : ''"
       @close="detailsOpen = false" />
 
     <AlertDialog v-model:open="confirmOpen">
@@ -178,41 +175,33 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import {
-  CircleAlert as CircleAlertIcon,
+  AlertTriangle as AlertTriangleIcon,
   CircleCheck as CircleCheckIcon,
+  CirclePause as CirclePauseIcon,
+  Clock as ClockIcon,
   Download as DownloadIcon,
-  Film as FilmIcon,
-  FolderOpen as FolderOpenIcon,
-  Hourglass as HourglassIcon,
+  HardDrive as HardDriveIcon,
   Info as InfoIcon,
-  Pause as PauseIcon,
   Play as PlayIcon,
-  RotateCcw as RotateCcwIcon,
   Trash2 as Trash2Icon,
   Tv as TvIcon,
   X as XIcon
 } from '@lucide/vue'
 import BiliImage from '@renderer/components/BiliImage.vue'
+import UserAvatar from '@renderer/components/UserAvatar.vue'
+import TaskActionButton from '@renderer/components/TaskActionButton.vue'
 import TaskDetailsDrawer from '@renderer/components/TaskDetailsDrawer.vue'
-import TaskIconButton from '@renderer/components/TaskIconButton.vue'
-import TaskMoreMenu from '@renderer/components/TaskMoreMenu.vue'
-import type { TaskMoreMenuItem } from '@renderer/components/taskMenu'
+import TaskStatusCapsule from '@renderer/components/TaskStatusCapsule.vue'
 import { convertDetailRows, downloadDetailRows } from '@renderer/components/taskDetails'
 import { emitter } from '@renderer/ipc'
 import { isConvertActive, isConvertCompleted, isConvertFailed, type UnifiedTask } from '@renderer/pages/tasks/unified'
 import { useConvertStore } from '@renderer/store/convert'
+import { getVideoMeta } from '@renderer/services/videoMeta'
 import { useDownloadStore } from '@renderer/store/download'
-import {
-  formatDuration,
-  formatDurationMs,
-  formatEta,
-  formatFileSize,
-  formatSpeed,
-  formatTaskTime
-} from '@renderer/utils/media'
-import { openLocalPath, revealLocalPath } from '@renderer/utils/open-file'
+import { formatDuration, formatDurationMs, formatFileSize, formatTaskTime } from '@renderer/utils/media'
+import { openLocalPath } from '@renderer/utils/open-file'
 import { formatPartBadge } from '@shared/output-path'
 
 const props = defineProps<{
@@ -243,7 +232,9 @@ const cover = computed(() => (row.value ? row.value.video.cover : task.value?.co
 const localCoverPath = computed(() => (props.item.kind === 'convert' ? props.item.task.coverPath || '' : ''))
 const title = computed(() => (row.value ? row.value.video.title : task.value?.title || ''))
 const upName = computed(() => (row.value ? row.value.video.upper.name : task.value?.uname || ''))
-const historyStatus = computed(() => row.value?.history?.status ?? null)
+const rowUpFace = computed(() => (row.value ? row.value.video.upper.face : ''))
+const upFace = computed(() => rowUpFace.value || task.value?.unameFace || '')
+const remoteMeta = ref({ uname: '' })
 
 const partBadge = computed(() => {
   if (!row.value) return ''
@@ -258,13 +249,27 @@ const partBadge = computed(() => {
   })
 })
 
-const metaParts = computed<string[]>(() => {
+const bvid = computed(() => (row.value ? row.value.video.bvid : task.value?.bvid || ''))
+const displayUpName = computed(() => upName.value || remoteMeta.value.uname)
+
+watch(
+  bvid,
+  async (currentBvid, previousBvid) => {
+    if (previousBvid && previousBvid !== currentBvid) remoteMeta.value = { uname: '' }
+    if (!currentBvid || upName.value) return
+    const meta = await getVideoMeta(currentBvid)
+    if (!meta || bvid.value !== currentBvid) return
+    remoteMeta.value = { uname: meta.uname }
+  },
+  { immediate: true }
+)
+
+const secondaryParts = computed<string[]>(() => {
   if (row.value) {
     const current = row.value
     const badge = partBadge.value
     const name = current.page.part?.trim() || ''
     const parts: string[] = []
-    if (upName.value) parts.push(upName.value)
     if (badge && badge !== title.value) parts.push(badge)
     if (name && name !== badge && name !== title.value) parts.push(name)
     const duration = current.page.duration || current.video.duration
@@ -273,8 +278,6 @@ const metaParts = computed<string[]>(() => {
   }
   if (!task.value) return []
   const parts: string[] = []
-  if (task.value.uname) parts.push(task.value.uname)
-  parts.push('缓存转 MP4')
   const group = task.value.groupTitle?.trim()
   if (group) parts.push(group)
   return parts
@@ -304,12 +307,6 @@ const isCompletedState = computed(() =>
 const isFailedState = computed(() =>
   isDownload.value ? downloadCategory.value === 'failed' : convertState.value === 'failed'
 )
-const isPaused = computed(() => isDownload.value && downloadItem.value.status === 'paused')
-const isWaiting = computed(() =>
-  isDownload.value
-    ? downloadItem.value.status === 'waiting'
-    : convertState.value === 'active' && task.value?.status === 'waiting'
-)
 const isMerging = computed(
   () =>
     isDownload.value &&
@@ -318,127 +315,168 @@ const isMerging = computed(
       downloadItem.value.status === 'writing')
 )
 
-const statusText = computed(() => {
-  if (isDownload.value) {
-    const status = downloadItem.value.status
-    if (status === 'waiting') return '等待中'
-    if (status === 'downloading') return '下载中'
-    if (status === 'paused') return '已暂停'
-    if (status === 'preprocess' || status === 'importing' || status === 'writing') return '合成中 · MP4Box'
-    if (downloadCategory.value === 'completed') return '已完成'
-    if (historyStatus.value === 'interrupted') return '下载中断'
-    if (historyStatus.value === 'cancelled') return '已取消'
-    return '下载失败'
-  }
-  const current = task.value
-  if (!current) return ''
-  if (convertState.value === 'active') {
-    if (current.status === 'waiting') return '等待中'
-    if (current.status === 'preprocess') return '转换中 · 预处理'
-    if (current.status === 'importing') return '转换中 · 导入'
-    if (current.status === 'writing') return '转换中 · 写入'
-  }
-  if (convertState.value === 'completed') return current.status === 'skipped' ? '已跳过' : '已完成'
-  if (current.status === 'interrupted') return '转换中断'
-  return '转换失败'
-})
+type TaskStatusTone = 'active' | 'paused' | 'success' | 'danger' | 'muted'
 
-const statusTone = computed<'active' | 'paused' | 'done' | 'failed'>(() => {
-  if (isFailedState.value) return 'failed'
-  if (isCompletedState.value) return 'done'
-  if (isPaused.value) return 'paused'
-  return 'active'
-})
+type TaskStatusView = {
+  stateKey: string
+  label: string
+  detail: string
+  percent: number | null
+  tone: TaskStatusTone
+  icon?: Component
+  busy: boolean
+}
 
-const statusTextClass = computed(() => {
-  if (statusTone.value === 'failed') return 'text-destructive'
-  if (statusTone.value === 'done') return 'text-[#4cc38a]'
-  if (statusTone.value === 'paused') return 'text-subtle'
-  return 'text-foreground'
-})
+const clampProgress = (value: number): number => Math.min(100, Math.max(0, Math.round(value)))
 
-const statusSpinner = computed(() => {
-  if (isDownload.value) return isMerging.value
-  return convertState.value === 'active' && task.value?.status !== 'waiting'
-})
-
-const statusIcon = computed<Component | undefined>(() => {
-  if (statusTone.value === 'done') return CircleCheckIcon
-  if (statusTone.value === 'failed') return CircleAlertIcon
-  if (isWaiting.value) return HourglassIcon
-  return undefined
-})
-
-const percent = computed(() => {
-  if (isCompletedState.value) return 100
-  const raw = isDownload.value ? downloadItem.value.progress : (task.value?.progress ?? 0)
-  return Math.min(100, Math.max(0, Math.round(raw)))
-})
-
-const showPercent = computed(() => {
-  if (isDownload.value) {
-    return downloadCategory.value === 'active' || (isFailedState.value && percent.value > 0)
-  }
-  return convertState.value === 'active' || (convertState.value === 'failed' && percent.value > 0)
-})
-
-const showBar = computed(() => showPercent.value)
-
-const barClass = computed(() => {
-  if (isFailedState.value) return 'bg-destructive'
-  if (isPaused.value) return 'bg-[rgba(148,163,184,.55)]'
-  return 'bg-primary'
-})
-
-const subline = computed(() => {
+const statusView = computed<TaskStatusView>(() => {
   if (isDownload.value) {
     const live = downloadItem.value
-    if (live.status === 'downloading') {
-      const parts: string[] = []
-      if (live.speed > 0) parts.push(formatSpeed(live.speed))
-      if (live.speed > 0 && live.total > 0 && live.total >= live.received) {
-        parts.push(`剩余 ${formatEta((live.total - live.received) / live.speed)}`)
+    if (live.status === 'waiting') {
+      return {
+        stateKey: 'download-waiting',
+        label: '等待中',
+        detail: '',
+        percent: null,
+        tone: 'muted',
+        icon: ClockIcon,
+        busy: false
       }
-      return parts.join(' · ')
     }
     if (live.status === 'paused') {
-      return live.received > 0 ? `已下载 ${formatFileSize(live.received)}` : ''
+      const pct = clampProgress(live.progress)
+      return {
+        stateKey: 'download-paused',
+        label: `${pct}%`,
+        detail: '',
+        percent: pct,
+        tone: 'paused',
+        icon: CirclePauseIcon,
+        busy: false
+      }
     }
+    if (live.status === 'downloading') {
+      const pct = clampProgress(live.progress)
+      return {
+        stateKey: 'download-downloading',
+        label: `${pct}%`,
+        detail: '',
+        percent: pct,
+        tone: 'active',
+        busy: false
+      }
+    }
+    // 下载流完成后的合成阶段统一显示为「转换中」
     if (live.status === 'preprocess' || live.status === 'importing' || live.status === 'writing') {
-      return '合成阶段不可暂停'
+      return {
+        stateKey: 'download-converting',
+        label: '转换中',
+        detail: '',
+        percent: null,
+        tone: 'active',
+        busy: true
+      }
     }
     if (downloadCategory.value === 'completed') {
-      return formatTaskTime(row.value?.history?.downloadedAt || row.value?.history?.updatedAt)
+      return {
+        stateKey: 'download-completed',
+        label: '已完成',
+        detail: '',
+        percent: null,
+        tone: 'success',
+        icon: CircleCheckIcon,
+        busy: false
+      }
     }
-    if (downloadCategory.value === 'failed') {
-      if (historyStatus.value === 'interrupted') return '上次下载未完成，可重试'
-      if (historyStatus.value === 'cancelled') return '任务已取消，可重新下载'
-      if (live.message && live.message !== '上次下载失败') return live.message
-      return '上次下载失败，可重试'
+    // 下载失败 / 中断 / 旧记录中的取消统一归为失败终态
+    return {
+      stateKey: 'download-failed',
+      label: '下载失败',
+      detail: '',
+      percent: null,
+      tone: 'danger',
+      icon: AlertTriangleIcon,
+      busy: false
     }
-    return ''
   }
+
   const current = task.value
-  if (!current) return ''
+  if (!current) {
+    return { stateKey: 'unknown', label: '', detail: '', percent: null, tone: 'muted', busy: false }
+  }
   if (convertState.value === 'active') {
-    if (current.status === 'preprocess') return '正在预处理缓存文件'
-    if (current.status === 'importing') return '正在导入缓存分片'
-    if (current.status === 'writing') return '正在用 MP4Box 写入文件'
-    return ''
+    if (current.status === 'waiting') {
+      return {
+        stateKey: 'convert-waiting',
+        label: '等待中',
+        detail: '',
+        percent: null,
+        tone: 'muted',
+        icon: ClockIcon,
+        busy: false
+      }
+    }
+    // 预处理、导入、写入等所有转换阶段统一显示为「转换中」
+    return {
+      stateKey: 'convert-active',
+      label: '转换中',
+      detail: '',
+      percent: null,
+      tone: 'active',
+      busy: true
+    }
   }
   if (convertState.value === 'completed') {
-    if (current.status === 'skipped') return current.message || '产物已存在，跳过合成'
-    const parts = [formatTaskTime(current.completedAt || current.updatedAt)]
-    if (current.durationMs != null) parts.push(`耗时 ${formatDurationMs(current.durationMs)}`)
-    return parts.filter(Boolean).join(' · ')
+    return {
+      stateKey: 'convert-completed',
+      label: '已完成',
+      detail: '',
+      percent: null,
+      tone: 'success',
+      icon: CircleCheckIcon,
+      busy: false
+    }
   }
-  if (convertState.value === 'failed') {
-    return current.message || (current.status === 'interrupted' ? '上次转换被意外中断' : '转换失败')
+  // 转换失败 / 中断统一归为失败终态
+  return {
+    stateKey: 'convert-failed',
+    label: '转换失败',
+    detail: '',
+    percent: null,
+    tone: 'danger',
+    icon: AlertTriangleIcon,
+    busy: false
+  }
+})
+
+const completedTimeText = computed(() => {
+  if (isDownload.value) {
+    if (downloadCategory.value === 'completed' || downloadCategory.value === 'failed') {
+      return formatTaskTime(row.value?.history?.downloadedAt || row.value?.history?.updatedAt)
+    }
+    return ''
+  }
+  if (convertState.value === 'completed' || convertState.value === 'failed') {
+    const current = task.value
+    return formatTaskTime(current?.completedAt || current?.updatedAt)
   }
   return ''
 })
 
-const sublineError = computed(() => isFailedState.value)
+const durationText = computed(() => {
+  const ms = isDownload.value ? row.value?.history?.durationMs : task.value?.durationMs
+  return ms != null && ms > 0 ? `耗时 ${formatDurationMs(ms)}` : ''
+})
+
+const infoText = computed(() => {
+  const time = completedTimeText.value
+  if (isDownload.value) {
+    const label = time ? `下载于 ${time}` : '下载'
+    return [label, time ? durationText.value : ''].filter(Boolean).join(' · ')
+  }
+  const label = time ? `转换于 ${time}` : '转换'
+  return [label, time ? durationText.value : ''].filter(Boolean).join(' · ')
+})
 
 const outputTarget = computed(() => {
   if (props.item.kind === 'download') {
@@ -479,21 +517,53 @@ const canPause = computed(
   () => isDownload.value && (downloadItem.value.status === 'waiting' || downloadItem.value.status === 'downloading')
 )
 const canResume = computed(() => isDownload.value && downloadItem.value.status === 'paused')
+const statusActionLabel = computed(() => {
+  if (canResume.value) return '继续下载'
+  if (canPause.value) return '暂停下载'
+  return ''
+})
+
+const failureReason = computed(() => {
+  if (isDownload.value) {
+    const historyError = row.value?.history?.errorMessage?.trim()
+    const liveMessage = downloadItem.value.message?.trim()
+    const reason = historyError || liveMessage
+    if (reason) return reason
+    const status = row.value?.history?.status
+    if (status === 'interrupted') return '应用上次运行时中断'
+    if (status === 'cancelled') return '任务已取消'
+    return '未记录具体原因'
+  }
+  const message = task.value?.message?.trim()
+  if (message) return message
+  if (task.value?.status === 'interrupted') return '应用上次运行时中断'
+  return '未记录具体原因'
+})
+
+const statusTooltip = computed(() => {
+  if (canResume.value) return '点击继续下载'
+  if (canPause.value) return '点击暂停下载'
+  if (isFailedState.value) return failureReason.value
+  if (isDownload.value) return '正在转换中'
+  if (task.value?.status === 'waiting') return '等待转换中'
+  return '正在转换中'
+})
+
+const onStatusAction = (): void => {
+  if (canResume.value) {
+    handleResume()
+    return
+  }
+  if (canPause.value) handlePause()
+}
 const canCancel = computed(
   () => isDownload.value && ['waiting', 'downloading', 'paused'].includes(downloadItem.value.status)
 )
 const canCancelMerging = computed(() => isDownload.value && isMerging.value)
-const canRetry = computed(() => {
-  if (!isDownload.value) return false
-  if (downloadItem.value.status === 'success') return false
-  if (downloadItem.value.status === 'fail') return true
-  const status = historyStatus.value
-  return status === 'failed' || status === 'interrupted' || status === 'cancelled'
-})
 const isPlayable = computed(() => hasOutputFile.value)
-const showDirectDelete = computed(() => {
-  if (!isFailedState.value) return false
-  return isDownload.value || canDeleteConvert.value
+const canDeleteTask = computed(() => {
+  if (!isDownload.value && !canDeleteConvert.value) return false
+  return isFailedState.value || isCompletedState.value
 })
 
 const deleteDescription = computed(() => {
@@ -501,16 +571,6 @@ const deleteDescription = computed(() => {
   return isDownload.value
     ? '默认只移除该分P记录。勾选后才会删除下载的视频文件。'
     : '默认只移除该任务记录。勾选后才会删除生成的视频文件。'
-})
-
-const moreItems = computed<TaskMoreMenuItem[]>(() => {
-  const list: TaskMoreMenuItem[] = [{ key: 'details', label: '查看详情', icon: InfoIcon }]
-  if (isDownload.value && canCancelMerging.value) {
-    list.push({ key: 'cancel', label: '取消下载', icon: XIcon, danger: true })
-  } else if (isCompletedState.value && (isDownload.value || canDeleteConvert.value)) {
-    list.push({ key: 'delete', label: '删除任务', icon: Trash2Icon, danger: true })
-  }
-  return list
 })
 
 const confirmTitle = computed(() => {
@@ -526,8 +586,13 @@ const confirmActionText = computed(() => (confirmMode.value === 'cancel' ? '确�
 const showDeleteFileOption = computed(() => confirmMode.value === 'delete' && hasOutputFile.value)
 
 const detailRows = computed(() => {
-  if (props.item.kind === 'download') return downloadDetailRows(props.item.row, downloadItem.value)
-  return convertDetailRows(props.item.task)
+  const rows =
+    props.item.kind === 'download'
+      ? downloadDetailRows(props.item.row, downloadItem.value)
+      : convertDetailRows(props.item.task)
+  return rows.map(row =>
+    row.label === 'UP 主' ? { ...row, value: displayUpName.value || '—', avatar: upFace.value || row.avatar } : row
+  )
 })
 
 const taskKey = computed(() => {
@@ -547,16 +612,6 @@ const handleResume = (): void => {
   downloadItem.value.speed = 0
 }
 
-const retryDownload = (): void => {
-  if (props.item.kind !== 'download') return
-  const current = props.item.row
-  downloadStore.enqueuePart(current.video, current.folderName, current.page, current.pagesTotal, {
-    kind: current.kind,
-    epId: current.epId,
-    ogvCategory: current.ogvCategory
-  })
-}
-
 const openDeleteDialog = (): void => {
   confirmMode.value = 'delete'
   deleteFile.value = false
@@ -567,18 +622,6 @@ const openCancelDialog = (): void => {
   confirmMode.value = 'cancel'
   deleteFile.value = false
   confirmOpen.value = true
-}
-
-const onMoreSelect = (key: string): void => {
-  if (key === 'details') {
-    detailsOpen.value = true
-    return
-  }
-  if (key === 'delete') {
-    openDeleteDialog()
-    return
-  }
-  if (key === 'cancel') openCancelDialog()
 }
 
 const confirmAction = async (): Promise<void> => {
@@ -594,11 +637,14 @@ const confirmAction = async (): Promise<void> => {
   await convertStore.removeItem(props.item.task, deleteFile.value)
 }
 
-const openFileLocation = async (): Promise<void> => {
-  await revealLocalPath(outputTarget.value)
-}
-
 const play = async (): Promise<void> => {
   await openLocalPath(outputTarget.value)
+}
+
+const onCardDoubleClick = (event: MouseEvent): void => {
+  const target = event.target as HTMLElement | null
+  if (target?.closest('button')) return
+  if (!isPlayable.value) return
+  void play()
 }
 </script>

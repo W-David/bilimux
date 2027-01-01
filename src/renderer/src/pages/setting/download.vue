@@ -57,7 +57,16 @@
 
         <ConcurrentSelect
           v-model="preference['download-config'].concurrent"
-          label="并行下载任务数" />
+          label="同时下载数量"
+          placeholder="选择同时下载数量"
+          :options="DOWNLOAD_TASK_OPTIONS"
+          :clamp-value="clampDownloadTaskCount" />
+        <ConcurrentSelect
+          v-model="preference['download-config'].concurrentThreads"
+          label="并发线程数"
+          placeholder="选择并发线程数"
+          :options="DOWNLOAD_THREAD_OPTIONS"
+          :clamp-value="clampDownloadThreads" />
       </div>
     </section>
 
@@ -82,6 +91,12 @@ import { useDownloadStore } from '@renderer/store/download'
 import { usePreferenceStore } from '@renderer/store/preference'
 import { formatFileSize } from '@renderer/utils/media'
 import { clampDownloadCodec, clampDownloadQn, DOWNLOAD_CODEC_OPTIONS, DOWNLOAD_QN_OPTIONS } from '@shared/download'
+import {
+  clampDownloadTaskCount,
+  clampDownloadThreads,
+  DOWNLOAD_TASK_OPTIONS,
+  DOWNLOAD_THREAD_OPTIONS
+} from '@shared/concurrent'
 import type { HistoryCacheStats } from '@shared/types'
 import logger from 'electron-log/renderer'
 import { storeToRefs } from 'pinia'
