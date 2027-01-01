@@ -12,8 +12,7 @@ import SplashView from './SplashView'
 type Windows = { [k: keyof Pages]: BrowserWindow | null }
 
 export type PendingTaskSummary = {
-  downloads: number
-  converting: boolean
+  count: number
 }
 
 export type QuitAction = 'quit' | 'restart'
@@ -62,20 +61,16 @@ export default class WindowManager {
 
   private getPendingTasks(): PendingTaskSummary | null {
     const summary = this.pendingTasksProvider?.()
-    if (!summary) return null
-    if (summary.downloads <= 0 && !summary.converting) return null
+    if (!summary || summary.count <= 0) return null
     return summary
   }
 
   private async promptPendingTasks(summary: PendingTaskSummary, action: QuitAction): Promise<boolean> {
-    const parts: string[] = []
-    if (summary.downloads > 0) parts.push(`${summary.downloads} 个下载任务`)
-    if (summary.converting) parts.push('转换任务')
     const actionLabel = action === 'restart' ? '重启应用' : '退出应用'
     const options = {
       type: 'warning' as const,
       title: '仍有未完成的任务',
-      message: `仍有 ${parts.join('、')}尚未完成`,
+      message: `仍有 ${summary.count} 个任务尚未完成`,
       detail: `${actionLabel}会中断当前处理，确定要继续吗？`,
       buttons: ['取消', action === 'restart' ? '仍要重启' : '仍要退出'],
       defaultId: 0,

@@ -97,11 +97,10 @@ export default class Application {
 
     this.windowManager.setPendingTasksProvider(() => {
       if (!app.isPackaged && process.env.BILIMUX_QUIT_GUARD_MOCK === '1') {
-        return { downloads: 2, converting: true }
+        return { count: 3 }
       }
       return {
-        downloads: this.downloadManager.getUnfinishedTaskCount(),
-        converting: this.composEngine.hasRunningTask()
+        count: this.downloadManager.getUnfinishedTaskCount() + this.composEngine.getUnfinishedTaskCount()
       }
     })
 

@@ -86,6 +86,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
   private historyStore: ConvertHistoryStore
   private isRunning = false
   private isPrescanning = false
+  private currentTaskCount = 0
   private currentRunId: string | null = null
   private currentOrder = new Map<string, number>()
 
@@ -213,6 +214,7 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
         return
       }
 
+      this.currentTaskCount = validBVS.length
       await this.syntheticTask(validBVS, config)
     } catch (error) {
       const message = `合成失败: ${toErrorMessage(error)}`
@@ -222,14 +224,16 @@ export class ComposEngine extends EventEmitter<ComposEventMap> {
       })
     } finally {
       this.isRunning = false
+      this.currentTaskCount = 0
     }
   }
 
   /**
-   * 是否正在执行转换任务
+   * 未完成的转换任务数
    */
-  public hasRunningTask(): boolean {
-    return this.isRunning
+  public getUnfinishedTaskCount(): number {
+    if (!this.isRunning) return 0
+    return Math.max(1, this.currentTaskCount)
   }
 
   /**
