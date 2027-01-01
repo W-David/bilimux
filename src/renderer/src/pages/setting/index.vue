@@ -55,10 +55,11 @@
               :id="section.id"
               :key="section.id"
               class="scroll-mt-6">
-              <h2 class="mb-3 text-base font-semibold text-foreground">{{ section.label }}</h2>
+              <h2 class="mb-3 text-sm font-semibold text-foreground">{{ section.label }}</h2>
               <NormalSettings v-if="section.id === 'setting-general'" />
               <ConvertSettings v-else-if="section.id === 'setting-convert'" />
               <DownloadSettings v-else-if="section.id === 'setting-download'" />
+              <CacheSettings v-else-if="section.id === 'setting-cache'" />
               <OtherSettings v-else-if="section.id === 'setting-other'" />
               <AboutSettings v-else />
             </section>
@@ -74,12 +75,12 @@
               :key="section.id">
               <button
                 type="button"
-                class="relative flex h-8 w-full cursor-pointer items-center pl-3 text-left text-[13px] transition-colors duration-150"
+                class="relative flex h-8 w-full cursor-pointer items-center pl-3 text-left text-sm transition-colors duration-150"
                 :class="activeId === section.id ? 'font-medium text-primary' : 'text-faint hover:text-subtle'"
                 :aria-current="activeId === section.id ? 'true' : undefined"
                 @click="scrollTo(section.id)">
                 <span
-                  class="absolute left-0 top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded-full bg-primary transition-opacity duration-150"
+                  class="absolute left-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full bg-primary transition-opacity duration-150"
                   :class="activeId === section.id ? 'opacity-100' : 'opacity-0'"
                   aria-hidden="true" />
                 {{ section.label }}
@@ -114,6 +115,7 @@ import {
   ref,
   watch
 } from 'vue'
+import CacheSettings from './cache.vue'
 import ConvertSettings from './convert.vue'
 import DownloadSettings from './download.vue'
 import NormalSettings from './normal.vue'
@@ -123,6 +125,7 @@ const SECTIONS = [
   { id: 'setting-general', label: '常规设置' },
   { id: 'setting-convert', label: '视频转换' },
   { id: 'setting-download', label: '视频下载' },
+  { id: 'setting-cache', label: '缓存' },
   { id: 'setting-other', label: '其他' },
   { id: 'setting-about', label: '关于' }
 ] as const
