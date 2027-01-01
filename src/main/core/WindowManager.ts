@@ -75,7 +75,7 @@ export default class WindowManager {
     const options = {
       type: 'warning' as const,
       title: '仍有未完成的任务',
-      message: `仍有 ${parts.join('、')} 尚未完成`,
+      message: `仍有 ${parts.join('、')}尚未完成`,
       detail: `${actionLabel}会中断当前处理，确定要继续吗？`,
       buttons: ['取消', action === 'restart' ? '仍要重启' : '仍要退出'],
       defaultId: 0,

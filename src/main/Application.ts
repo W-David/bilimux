@@ -95,10 +95,15 @@ export default class Application {
     )
     this.initDownloadEvents()
 
-    this.windowManager.setPendingTasksProvider(() => ({
-      downloads: this.downloadManager.getUnfinishedTaskCount(),
-      converting: this.composEngine.hasRunningTask()
-    }))
+    this.windowManager.setPendingTasksProvider(() => {
+      if (!app.isPackaged && process.env.BILIMUX_QUIT_GUARD_MOCK === '1') {
+        return { downloads: 2, converting: true }
+      }
+      return {
+        downloads: this.downloadManager.getUnfinishedTaskCount(),
+        converting: this.composEngine.hasRunningTask()
+      }
+    })
 
     this.updateManager = new UpdateManager()
 
