@@ -1,4 +1,9 @@
-import { computePillRect, computeStretchKeyframes, TAB_INDICATOR_WIDTH } from '@renderer/utils/tabIndicator'
+import {
+  computePillRect,
+  computeStretchKeyframes,
+  SIDEBAR_INDICATOR_MAX_STRETCH,
+  TAB_INDICATOR_WIDTH
+} from '@renderer/utils/tabIndicator'
 import { describe, expect, it } from 'vitest'
 
 describe('tabIndicator', () => {
@@ -50,5 +55,41 @@ describe('tabIndicator', () => {
     expect(mid.left).toBeGreaterThanOrEqual(90)
     expect(mid.left + mid.width).toBeLessThanOrEqual(318)
     expect(end).toEqual({ left: 298, width: 20, offset: 1 })
+  })
+
+  it('caps long-distance stretch with maxStretch symmetrically in both directions', () => {
+    const top = { left: 80, width: 20 }
+    const bottom = { left: 930, width: 20 }
+    const [startDown, midDown, endDown] = computeStretchKeyframes(top, bottom, SIDEBAR_INDICATOR_MAX_STRETCH)
+    const [startUp, midUp, endUp] = computeStretchKeyframes(bottom, top, SIDEBAR_INDICATOR_MAX_STRETCH)
+
+    expect(startDown).toEqual({ left: 80, width: 20, offset: 0 })
+    expect(endDown).toEqual({ left: 930, width: 20, offset: 1 })
+    expect(midDown.width).toBe(SIDEBAR_INDICATOR_MAX_STRETCH)
+    expect(midDown.left).toBeGreaterThanOrEqual(top.left)
+    expect(midDown.left + midDown.width).toBeLessThanOrEqual(bottom.left + bottom.width)
+
+    expect(startUp).toEqual({ left: 930, width: 20, offset: 0 })
+    expect(endUp).toEqual({ left: 80, width: 20, offset: 1 })
+    expect(midUp.width).toBe(SIDEBAR_INDICATOR_MAX_STRETCH)
+    expect(midDown.left - top.left).toBeCloseTo(bottom.left + bottom.width - (midUp.left + midUp.width), 6)
+  })
+
+  it('matches uncapped keyframes when distance stays within maxStretch', () => {
+    const from = { left: 80, width: 20 }
+    const to = { left: 140, width: 20 }
+    expect(computeStretchKeyframes(from, to, SIDEBAR_INDICATOR_MAX_STRETCH)).toEqual(computeStretchKeyframes(from, to))
+  })
+
+  it('stays bounded when interrupted mid-flight under maxStretch', () => {
+    const midFlight = { left: 300, width: 96 }
+    const target = { left: 80, width: 20 }
+    const [, mid, end] = computeStretchKeyframes(midFlight, target, SIDEBAR_INDICATOR_MAX_STRETCH)
+
+    expect(mid.width).toBeLessThanOrEqual(SIDEBAR_INDICATOR_MAX_STRETCH)
+    expect(mid.width).toBeGreaterThanOrEqual(target.width)
+    expect(mid.left).toBeGreaterThanOrEqual(target.left)
+    expect(mid.left + mid.width).toBeLessThanOrEqual(midFlight.left + midFlight.width)
+    expect(end).toEqual({ left: 80, width: 20, offset: 1 })
   })
 })

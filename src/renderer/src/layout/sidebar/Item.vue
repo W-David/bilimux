@@ -8,6 +8,7 @@
       :draggable="false"
       :title="label"
       :aria-label="label"
+      :data-menu-name="to"
       class="no-drag group w-full min-w-0 cursor-pointer rounded-lg px-1 py-2 flex select-none flex-col items-center gap-1.5 transition-colors duration-150 **:pointer-events-none"
       :class="isActive ? 'text-primary' : 'text-faint hover:text-subtle'"
       @mouseenter="preload"
