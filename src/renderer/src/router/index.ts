@@ -86,7 +86,7 @@ const routes: RouteRecordRaw[] = [
             component: SettingIndex,
             meta: {
               switchTransition: true,
-              menu: { label: '设置', icon: SettingsIcon, description: '设置' }
+              menu: { label: '设置', icon: SettingsIcon, description: '偏好与账号管理' }
             }
           }
         ]

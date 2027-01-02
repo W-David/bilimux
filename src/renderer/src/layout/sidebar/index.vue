@@ -1,31 +1,36 @@
 <template>
   <div class="h-full min-w-0 overflow-x-hidden border-r border-border bg-sidebar">
-    <div
-      ref="trackRef"
-      class="relative flex h-full min-w-0 flex-col items-center px-2 pt-(--headbar-height) pb-4">
-      <div class="flex w-full min-w-0 flex-col items-center gap-1">
-        <SidebarItem
-          v-for="item in primaryMenus"
-          :key="String(item.name)"
-          :to="String(item.name)" />
+    <TooltipProvider
+      :delay-duration="150"
+      :skip-delay-duration="250">
+      <div
+        ref="trackRef"
+        class="relative flex h-full min-w-0 flex-col items-center px-2 pt-(--headbar-height) pb-4">
+        <div class="flex w-full min-w-0 flex-col items-center gap-2">
+          <SidebarItem
+            v-for="item in primaryMenus"
+            :key="String(item.name)"
+            :to="String(item.name)" />
+        </div>
+        <div class="flex-1"></div>
+        <div class="flex w-full min-w-0 flex-col items-center gap-2">
+          <SidebarItem
+            v-if="secondaryMenu"
+            :to="String(secondaryMenu.name)" />
+        </div>
+        <span
+          ref="indicatorRef"
+          aria-hidden="true"
+          class="pointer-events-none absolute left-0 w-[3px] rounded-r-full bg-primary transition-opacity duration-150"
+          :class="indicatorReady ? 'opacity-100' : 'opacity-0'"
+          :style="indicatorStyle" />
       </div>
-      <div class="flex-1"></div>
-      <div class="flex w-full min-w-0 flex-col items-center gap-1">
-        <SidebarItem
-          v-if="secondaryMenu"
-          :to="String(secondaryMenu.name)" />
-      </div>
-      <span
-        ref="indicatorRef"
-        aria-hidden="true"
-        class="pointer-events-none absolute left-0 w-[3px] rounded-r-full bg-primary transition-opacity duration-150"
-        :class="indicatorReady ? 'opacity-100' : 'opacity-0'"
-        :style="indicatorStyle" />
-    </div>
+    </TooltipProvider>
   </div>
 </template>
 
 <script setup lang="ts">
+import { TooltipProvider } from '@renderer/components/ui/tooltip'
 import { getChildMenus, sectionRecord } from '@renderer/router/utils'
 import {
   computePillRect,
