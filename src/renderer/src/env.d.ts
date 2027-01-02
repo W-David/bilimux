@@ -21,7 +21,7 @@ declare module 'vue-router' {
     }
     tab?: {
       label: string
-      icon: Component
+      icon?: Component
       description?: string
     }
   }

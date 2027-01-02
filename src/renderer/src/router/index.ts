@@ -1,12 +1,4 @@
-import {
-  Bookmark as BookmarkIcon,
-  Clapperboard as ClapperboardIcon,
-  HardDrive as HardDriveIcon,
-  Library as LibraryIcon,
-  ListTodo as ListTodoIcon,
-  Settings as SettingsIcon,
-  Tv as TvIcon
-} from '@lucide/vue'
+import { Library as LibraryIcon, ListTodo as ListTodoIcon, Settings as SettingsIcon } from '@lucide/vue'
 import Layout from '@renderer/layout/index.vue'
 import Main from '@renderer/layout/Main.vue'
 import LibraryIndex from '@renderer/pages/library/index.vue'
@@ -48,7 +40,7 @@ const routes: RouteRecordRaw[] = [
                 name: 'library-created',
                 component: lazyViews.libraryCreated,
                 meta: {
-                  tab: { label: '收藏', icon: BookmarkIcon }
+                  tab: { label: '收藏' }
                 }
               },
               {
@@ -57,7 +49,7 @@ const routes: RouteRecordRaw[] = [
                 component: lazyViews.libraryFollow,
                 props: { catalog: 'bangumi' },
                 meta: {
-                  tab: { label: '追番', icon: ClapperboardIcon }
+                  tab: { label: '追番' }
                 }
               },
               {
@@ -66,7 +58,7 @@ const routes: RouteRecordRaw[] = [
                 component: lazyViews.libraryFollow,
                 props: { catalog: 'cinema' },
                 meta: {
-                  tab: { label: '追剧', icon: TvIcon }
+                  tab: { label: '追剧' }
                 }
               },
               {
@@ -74,7 +66,7 @@ const routes: RouteRecordRaw[] = [
                 name: 'library-cache',
                 component: lazyViews.libraryCache,
                 meta: {
-                  tab: { label: '本机缓存', icon: HardDriveIcon }
+                  tab: { label: '本机缓存' }
                 }
               }
             ]
