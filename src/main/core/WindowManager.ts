@@ -1,9 +1,10 @@
 import { IpcRendererEvents } from '@shared/ipc/events'
 import type { StartupProgress } from '@shared/startup'
 import type { Pages } from '@shared/types'
-import { app, BrowserWindow, dialog, Menu, nativeImage, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, Menu, nativeImage, nativeTheme, shell, Tray } from 'electron'
 import path from 'node:path'
 import { pages } from '../config/page'
+import { isMacTrayTemplate, resolveTrayIconFileName } from '../utils/tray-icon'
 import ConfigManager from './ConfigManager'
 import IPCManager from './IPCManager'
 import logger from './Logger'
@@ -30,6 +31,9 @@ export default class WindowManager {
   ipcManager: IPCManager
   // 托盘实例（保持引用防止被 GC）
   tray: Tray | null
+  // 托盘深浅主题监听是否已绑定，避免重复注册或退出时泄漏
+  private trayThemeBound = false
+  private readonly onNativeThemeUpdated = (): void => this.updateTrayIcon()
   // 失焦隐藏是否已绑定，避免 openWindow / 配置变更重复注册
   private windowBlurBound: boolean
   // 启动阶段覆盖在主窗口上的欢迎层
@@ -152,6 +156,10 @@ export default class WindowManager {
     this.configManager.removeAllChangedListener()
     this.unbindWindowBlur()
     this.ipcManager.dispose()
+    if (this.trayThemeBound) {
+      nativeTheme.removeListener('updated', this.onNativeThemeUpdated)
+      this.trayThemeBound = false
+    }
     this.tray?.destroy()
     this.tray = null
     this.setWillQuit(true)
@@ -312,21 +320,39 @@ export default class WindowManager {
     this.closeToHide = value
   }
 
+  private createTrayImage(): Electron.NativeImage {
+    const fileName = resolveTrayIconFileName(process.platform, nativeTheme.shouldUseDarkColors)
+    const iconPath = app.isPackaged
+      ? path.join(process.resourcesPath, 'resources', fileName)
+      : path.join(app.getAppPath(), 'resources', fileName)
+    // macOS 使用预制 16x16 / @2x 32x32 模板图，不调用 resize 以保留 Retina 清晰度
+    const image = nativeImage.createFromPath(iconPath)
+    if (image.isEmpty()) {
+      logger.warn(`托盘图标加载失败: ${iconPath}`)
+      return image
+    }
+    if (isMacTrayTemplate(process.platform)) {
+      image.setTemplateImage(true)
+    }
+    return image
+  }
+
+  private updateTrayIcon(): void {
+    if (!this.tray) return
+    const image = this.createTrayImage()
+    if (!image.isEmpty()) {
+      this.tray.setImage(image)
+    }
+  }
+
   /**
    * 初始化托盘（显示主窗口 / 退出），幂等
    */
   initTray(): void {
     if (this.tray) return
 
-    const iconPath = app.isPackaged
-      ? path.join(process.resourcesPath, 'resources', 'bilimux.png')
-      : path.join(app.getAppPath(), 'resources', 'bilimux.png')
-    // macOS 菜单栏按原始尺寸绘制图标，必须缩到标准大小（16x16），否则 1024x1024 的 Logo 会占满菜单栏
-    const image = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 })
-    if (image.isEmpty()) {
-      logger.warn(`托盘图标加载失败: ${iconPath}`)
-      return
-    }
+    const image = this.createTrayImage()
+    if (image.isEmpty()) return
 
     this.tray = new Tray(image)
     this.tray.setToolTip('BiliMux')
@@ -347,6 +373,10 @@ export default class WindowManager {
       ])
     )
     this.tray.on('click', () => this.openWindow('main'))
+    if (!isMacTrayTemplate(process.platform) && !this.trayThemeBound) {
+      nativeTheme.on('updated', this.onNativeThemeUpdated)
+      this.trayThemeBound = true
+    }
     logger.info('托盘已初始化')
   }
 

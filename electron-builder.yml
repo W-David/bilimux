@@ -27,6 +27,8 @@ win:
       to: ./resources/
       filter:
         - bilimux.png
+        - tray-light.png
+        - tray-dark.png
 nsis:
   oneClick: false # 改为 false，允许用户选择安装目录（工具类应用标配）
   allowToChangeInstallationDirectory: true
@@ -104,6 +106,8 @@ mac:
       to: ./resources/
       filter:
         - bilimux.png
+        - trayTemplate.png
+        - trayTemplate@2x.png
   extraFiles:
     - from: node_modules/electron-sparkle-updater/native/vendor/Sparkle.framework
       to: Frameworks/Sparkle.framework
@@ -135,6 +139,8 @@ linux:
       to: ./resources/
       filter:
         - bilimux.png
+        - tray-light.png
+        - tray-dark.png
 appImage:
   artifactName: ${productName}-v${version}.${ext}
 npmRebuild: false
