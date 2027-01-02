@@ -564,7 +564,12 @@ export default class DownloadHistoryStore {
       updatedAt: row.updated_at,
       durationMs: row.duration_ms ?? 0,
       errorMessage: row.error_message || '',
-      fileExists
+      fileExists,
+      ...(task.pages ? { pages: task.pages } : {}),
+      ...(task.kind ? { kind: task.kind } : {}),
+      ...(task.epId != null ? { epId: task.epId } : {}),
+      ...(task.ogvCategory ? { ogvCategory: task.ogvCategory } : {}),
+      ...(task.qn != null ? { qn: task.qn } : {})
     }
   }
 }

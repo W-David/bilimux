@@ -2,6 +2,7 @@ import type { ConvertTask } from '@renderer/types/convert'
 import { emitter, ipc } from '@renderer/ipc'
 import { showToast, toastError, toastSuccess } from '@renderer/utils/toast'
 import { toErrorMessage } from '@shared/error'
+import { countPendingConvertTasks } from '@shared/finished'
 import type { ConvertHistoryRecord, ConvertPrescanResult } from '@shared/types'
 import logger from 'electron-log/renderer'
 import { defineStore } from 'pinia'
@@ -78,6 +79,9 @@ export const useConvertStore = defineStore('convert', () => {
     return [...live, ...historyTasks]
   })
 
+  /** 源文件仍在磁盘、等待同步转换的缓存条目数 */
+  const pendingCount = computed(() => countPendingConvertTasks(entireList.value))
+
   const prescan = async (): Promise<ConvertPrescanResult | null> => {
     if (runStatus.value === 'scanning' || runStatus.value === 'processing') return null
     runStatus.value = 'scanning'
@@ -94,7 +98,7 @@ export const useConvertStore = defineStore('convert', () => {
         return result
       }
       runStatus.value = 'idle'
-      toastSuccess(`缓存扫描完成，待转换 ${result.pending} 条`)
+      toastSuccess(result.pending > 0 ? `缓存扫描完成，待转换 ${result.pending} 条` : '客户端缓存已是最新')
       return result
     } catch (error) {
       const message = toErrorMessage(error)
@@ -215,6 +219,33 @@ export const useConvertStore = defineStore('convert', () => {
       } else {
         tasks.value.delete(task.bvid)
         tasks.value = new Map(tasks.value)
+      }
+      toastSuccess(deleteFile ? '已删除转换记录和文件' : '已删除转换记录')
+    } catch (error) {
+      const message = toErrorMessage(error)
+      toastError(`删除失败: ${message}`)
+    }
+  }
+
+  /** 按 bvid 列表批量删除转换记录（支持合集一键删除），默认仅删记录 */
+  const removeByBvids = async (bvids: string[], deleteFile = false): Promise<void> => {
+    const uniqueBvids = [...new Set(bvids.filter(Boolean))]
+    if (uniqueBvids.length === 0) return
+    try {
+      const results = await Promise.allSettled(
+        uniqueBvids.map(bvid => emitter.invoke('convert:history:remove', bvid, deleteFile))
+      )
+      const succeeded = uniqueBvids.filter((_, index) => results[index].status === 'fulfilled')
+      if (succeeded.length > 0) {
+        const bvidSet = new Set(succeeded)
+        history.value = history.value.filter(record => !bvidSet.has(record.bvid))
+        const next = new Map(tasks.value)
+        for (const bvid of bvidSet) next.delete(bvid)
+        tasks.value = next
+      }
+      const rejected = results.find(result => result.status === 'rejected')
+      if (rejected && rejected.status === 'rejected') {
+        throw rejected.reason
       }
       toastSuccess(deleteFile ? '已删除转换记录和文件' : '已删除转换记录')
     } catch (error) {
@@ -351,12 +382,14 @@ export const useConvertStore = defineStore('convert', () => {
     failCount,
     hasScanned,
     entireList,
+    pendingCount,
     prescan,
     scanAndConvert,
     start,
     loadHistory,
     clearHistory,
     clearFinishedHistory,
-    removeItem
+    removeItem,
+    removeByBvids
   }
 })

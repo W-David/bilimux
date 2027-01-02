@@ -201,6 +201,16 @@ type DownloadHistoryRecord = {
   errorMessage: string
   /** 查询时对已完成记录做的文件存在性校验结果 */
   fileExists?: boolean
+  /** 稿件总分 P 数（从 task_json 透出，无迁移成本） */
+  pages?: number
+  /** 普通稿 ugc；番剧/影视 ogv */
+  kind?: 'ugc' | 'ogv'
+  /** ogv 单集 epid */
+  epId?: number
+  /** 番剧 / 影视分类 */
+  ogvCategory?: 'bangumi' | 'cinema'
+  /** 下载请求清晰度 qn */
+  qn?: number
 }
 
 // 转换历史状态

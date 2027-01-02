@@ -1,7 +1,13 @@
 import { emitter, ipc } from '@renderer/ipc'
 import { fetchVideoPages } from '@renderer/services/video'
 import { downloadTaskId, isDownloadRecordMissing, type DownloadQn, type DownloadQualitiesQuery } from '@shared/download'
-import type { BiliVideoPage, DownloadHistoryRecord, DownloadProgressStatus, FavoriteResource } from '@shared/types'
+import type {
+  BiliVideoPage,
+  DownloadHistoryRecord,
+  DownloadProgressStatus,
+  DownloadTaskKey,
+  FavoriteResource
+} from '@shared/types'
 import { toErrorMessage } from '@shared/error'
 import { toastError, toastSuccess } from '@renderer/utils/toast'
 import logger from 'electron-log/renderer'
@@ -247,8 +253,12 @@ export const useDownloadStore = defineStore('download', () => {
         part: record.part,
         duration: favorite?.video.duration ?? 0
       },
-      pagesTotal: Number(favorite?.video.page) > 1 ? Number(favorite?.video.page) : Math.max(record.page, 1),
-      history: record
+      pagesTotal:
+        Number(favorite?.video.page) > 1 ? Number(favorite?.video.page) : Math.max(record.pages ?? 0, record.page, 1),
+      history: record,
+      kind: record.kind,
+      epId: record.epId,
+      ogvCategory: record.ogvCategory
     }
   }
 
@@ -586,6 +596,34 @@ export const useDownloadStore = defineStore('download', () => {
     }
   }
 
+  /** 批量删除下载历史记录（支持合集一键删除），默认仅删记录 */
+  const removeRecords = async (keys: DownloadTaskKey[], deleteFile = false): Promise<void> => {
+    if (keys.length === 0) return
+    try {
+      const results = await Promise.allSettled(
+        keys.map(key => emitter.invoke('download:history:remove', key, deleteFile))
+      )
+      const succeeded = keys.filter((_, index) => results[index].status === 'fulfilled')
+      if (succeeded.length > 0) {
+        const keySet = new Set(succeeded.map(key => downloadTaskId(key.bvid, key.cid)))
+        history.value = history.value.filter(record => !keySet.has(downloadTaskId(record.bvid, record.cid)))
+        for (const itemKey of keySet) {
+          if (items[itemKey]) Object.assign(items[itemKey], emptyItem())
+          delete snapshots[itemKey]
+          speedSamples.delete(itemKey)
+        }
+      }
+      const rejected = results.find(result => result.status === 'rejected')
+      if (rejected && rejected.status === 'rejected') {
+        throw rejected.reason
+      }
+      toastSuccess(deleteFile ? '已删除下载记录和文件' : '已删除下载记录')
+    } catch (error) {
+      const message = toErrorMessage(error)
+      toastError(`删除失败: ${message}`)
+    }
+  }
+
   const totalSpeed = computed(() =>
     Object.values(items).reduce((sum, item) => sum + (item.status === 'downloading' ? item.speed : 0), 0)
   )
@@ -673,6 +711,7 @@ export const useDownloadStore = defineStore('download', () => {
     loadHistory,
     clearHistory,
     removeItem,
+    removeRecords,
     history,
     partLane,
     videoBadge,
