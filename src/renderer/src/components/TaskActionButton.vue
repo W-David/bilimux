@@ -36,8 +36,8 @@ const handleClick = (event: MouseEvent): void => {
     :class="[
       showLabel ? 'gap-1.5 px-2' : 'size-7',
       disabled ? 'cursor-not-allowed opacity-35' : 'cursor-pointer',
-      danger ? 'text-[#ee8b8e]' : 'text-faint',
-      !disabled && danger ? 'hover:bg-[#e5484d]/10 hover:text-[#ff9a9d]' : '',
+      danger ? 'text-destructive-soft' : 'text-faint',
+      !disabled && danger ? 'hover:bg-destructive/10 hover:text-destructive' : '',
       !disabled && !danger ? 'hover:bg-white/6 hover:text-foreground' : ''
     ]"
     @click="handleClick">

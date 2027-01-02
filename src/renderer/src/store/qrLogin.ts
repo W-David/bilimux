@@ -190,7 +190,7 @@ export const useQrLoginStore = defineStore('qrLogin', () => {
         margin: 1,
         width: 200,
         color: {
-          dark: '#ec4899',
+          dark: '#161618',
           light: '#ffffff'
         }
       })

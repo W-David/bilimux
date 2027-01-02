@@ -26,7 +26,7 @@
         <div
           v-else-if="status === 'scanned'"
           class="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-popover/90 p-4 text-center backdrop-blur-md">
-          <SmartphoneIcon class="size-8 text-[#4cc38a]" />
+          <SmartphoneIcon class="size-8 text-success" />
         </div>
 
         <!-- Expired / Error State -->
@@ -41,7 +41,7 @@
         <div
           v-else-if="status === 'success'"
           class="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-popover/95">
-          <CircleCheckIcon class="size-9 text-[#4cc38a]" />
+          <CircleCheckIcon class="size-9 text-success" />
         </div>
 
         <!-- Initial State -->
@@ -70,7 +70,7 @@
       </div>
       <div
         v-else-if="status === 'scanned'"
-        class="text-[#4cc38a]">
+        class="text-success">
         扫描成功，请在手机上确认
       </div>
       <div
@@ -85,7 +85,7 @@
       </div>
       <div
         v-else-if="status === 'success'"
-        class="text-[#4cc38a] font-medium">
+        class="text-success font-medium">
         登录成功
       </div>
       <div

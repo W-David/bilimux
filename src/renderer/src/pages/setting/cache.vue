@@ -13,7 +13,7 @@
         <Button
           size="sm"
           variant="outline"
-          class="h-8 shrink-0 px-3 text-xs text-[#c96a6d] hover:text-destructive"
+          class="h-8 shrink-0 px-3 text-xs text-destructive-soft hover:text-destructive"
           :disabled="clearingAll || anyRowClearing"
           @click="showClearAllDialog = true">
           <Spinner

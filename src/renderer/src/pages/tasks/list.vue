@@ -58,7 +58,7 @@
                 <span class="mx-1.5 h-4 w-px bg-border" />
                 <button
                   type="button"
-                  class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs text-[#c96a6d] transition-colors duration-150 hover:bg-white/5 hover:text-destructive disabled:cursor-not-allowed disabled:text-faint/60 disabled:hover:bg-transparent"
+                  class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs text-destructive-soft transition-colors duration-150 hover:bg-white/5 hover:text-destructive disabled:cursor-not-allowed disabled:text-faint/60 disabled:hover:bg-transparent"
                   :disabled="!hasHistory || clearingHistory"
                   @click="clearHistoryDialogOpen = true">
                   <Trash2Icon class="size-3.5" />

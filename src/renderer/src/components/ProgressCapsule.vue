@@ -157,7 +157,7 @@ const displayText = computed(() => {
   padding: 0 10px;
   border: 0;
   background: transparent;
-  color: #ededef;
+  color: var(--foreground);
   cursor: pointer;
 }
 
@@ -179,7 +179,7 @@ const displayText = computed(() => {
 }
 
 .progress-capsule:focus-within {
-  border-color: rgb(251 114 153 / 55%);
+  border-color: var(--progress-border);
 }
 
 .progress-capsule__fill {
@@ -189,12 +189,12 @@ const displayText = computed(() => {
   width: 100%;
   transform: scaleX(var(--progress));
   transform-origin: left center;
-  background: rgb(251 114 153 / 32%);
+  background: var(--progress-fill);
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .progress-capsule.is-paused .progress-capsule__fill {
-  background: rgb(148 163 184 / 24%);
+  background: var(--progress-paused);
 }
 
 .progress-capsule:not(.is-busy):not(.is-paused) .progress-capsule__fill {
@@ -241,7 +241,7 @@ const displayText = computed(() => {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #a6a6ae;
+  color: var(--subtle);
   cursor: pointer;
   transition:
     background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -250,7 +250,7 @@ const displayText = computed(() => {
 
 .progress-capsule__x:hover {
   background: rgb(255 255 255 / 8%);
-  color: #e5484d;
+  color: var(--destructive);
 }
 
 .progress-capsule.is-task {
@@ -288,9 +288,9 @@ const displayText = computed(() => {
   justify-content: center;
   gap: 4px;
   border-radius: inherit;
-  background: rgb(22 22 24 / 82%);
+  background: color-mix(in srgb, var(--background) 82%, transparent);
   backdrop-filter: blur(4px);
-  color: #f2f2f4;
+  color: var(--foreground);
   font-size: 12px;
   font-weight: 500;
   line-height: 1;

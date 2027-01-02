@@ -23,7 +23,7 @@
                   type="button"
                   aria-label="检测 MP4Box 是否正常"
                   class="flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors duration-150 hover:bg-white/8"
-                  :class="isValidEngine ? 'text-[#4cc38a]' : 'text-destructive'"
+                  :class="isValidEngine ? 'text-success' : 'text-destructive'"
                   @click="checkMp4Box(true)">
                   <ZapIcon class="size-3.5" />
                 </button>

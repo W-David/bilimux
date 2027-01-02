@@ -1,11 +1,4 @@
-import {
-  DEFAULT_THEME_ID,
-  getThemePreset,
-  isThemeId,
-  resolveThemeId,
-  THEME_IDS,
-  THEME_PRESETS
-} from '@shared/theme'
+import { DEFAULT_THEME_ID, getThemePreset, isThemeId, resolveThemeId, THEME_IDS, THEME_PRESETS } from '@shared/theme'
 import { describe, expect, it } from 'vitest'
 
 describe('theme', () => {

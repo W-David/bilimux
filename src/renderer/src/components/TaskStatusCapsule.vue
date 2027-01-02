@@ -96,7 +96,7 @@ const accessibleLabel = computed(() => props.ariaLabel || [props.label, props.de
 
 <style scoped>
 .task-status-capsule {
-  --tone: 237 237 239;
+  --tone: var(--foreground);
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -113,28 +113,28 @@ const accessibleLabel = computed(() => props.ariaLabel || [props.label, props.de
 }
 
 .task-status-capsule.is-active {
-  --tone: 237 237 239;
-  color: #ededef;
+  --tone: var(--foreground);
+  color: var(--foreground);
 }
 
 .task-status-capsule.is-paused {
-  --tone: 155 155 164;
-  color: #9b9ba4;
+  --tone: var(--muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .task-status-capsule.is-success {
-  --tone: 237 237 239;
-  color: #ededef;
+  --tone: var(--foreground);
+  color: var(--foreground);
 }
 
 .task-status-capsule.is-danger {
-  --tone: 238 139 142;
-  color: #ee8b8e;
+  --tone: var(--destructive-soft);
+  color: var(--destructive-soft);
 }
 
 .task-status-capsule.is-muted {
-  --tone: 155 155 164;
-  color: #9b9ba4;
+  --tone: var(--muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .task-status-capsule__side {
@@ -145,7 +145,7 @@ const accessibleLabel = computed(() => props.ariaLabel || [props.label, props.de
   height: 14px;
   align-items: center;
   justify-content: center;
-  color: rgb(var(--tone));
+  color: var(--tone);
   transform: translateY(-50%);
 }
 
@@ -180,7 +180,7 @@ const accessibleLabel = computed(() => props.ariaLabel || [props.label, props.de
 }
 
 .task-status-capsule__ring-value {
-  stroke: rgb(var(--tone));
+  stroke: var(--tone);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-dasharray: 100;
@@ -189,7 +189,7 @@ const accessibleLabel = computed(() => props.ariaLabel || [props.label, props.de
 }
 
 .task-status-capsule__convert-icon {
-  color: rgb(var(--tone));
+  color: var(--tone);
   animation: task-capsule-spin 1.8s linear infinite;
 }
 
