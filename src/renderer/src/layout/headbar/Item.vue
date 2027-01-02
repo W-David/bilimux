@@ -6,6 +6,7 @@
     <a
       :href="href"
       :draggable="false"
+      :data-tab-name="to"
       class="no-drag group relative flex h-full cursor-pointer items-center justify-center gap-2 px-4 text-sm font-medium transition-colors duration-150 **:pointer-events-none"
       :class="isActive ? 'text-primary' : 'text-faint hover:text-subtle'"
       @mouseenter="preload"
