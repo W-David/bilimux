@@ -1,3 +1,4 @@
+import { getThemePreset } from '@shared/theme'
 import { Pages } from '@shared/types'
 import { app } from 'electron'
 import path from 'node:path'
@@ -7,6 +8,7 @@ const preloadPath = path.join(__dirname, '../preload/index.js')
 const isDev = !app.isPackaged
 const isMac = process.platform === 'darwin'
 const isWin = process.platform === 'win32'
+const defaultTheme = getThemePreset()
 
 const chromeAttrs = isMac
   ? {
@@ -19,7 +21,7 @@ const chromeAttrs = isMac
     ? {
         titleBarStyle: 'hidden' as const,
         titleBarOverlay: {
-          color: '#181818',
+          color: defaultTheme.background,
           symbolColor: '#e5e7eb',
           height: 32
         }
@@ -37,7 +39,7 @@ export const pages: Pages = {
       minHeight: 800,
       resizable: true,
       show: false,
-      backgroundColor: '#181818',
+      backgroundColor: defaultTheme.background,
       ...chromeAttrs,
       webPreferences: {
         devTools: isDev,

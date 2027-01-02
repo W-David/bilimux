@@ -4,6 +4,7 @@
 @import './transition.css';
 @import './tailwind.css';
 @import './known-classes.css';
+@import './themes.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -40,6 +41,13 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-soft: #c96a6d;
+  --success: #2f9e66;
+  --warning: #b7791f;
+  --progress-fill: rgb(32 32 36 / 14%);
+  --progress-border: rgb(32 32 36 / 32%);
+  --progress-paused: rgb(115 115 125 / 18%);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -61,45 +69,6 @@
   --panel: #f4f4f5;
 }
 
-.dark {
-  --background: #161618;
-  --foreground: #ededef;
-  --card: #1b1b1e;
-  --card-foreground: #ededef;
-  --popover: #1e1e22;
-  --popover-foreground: #ededef;
-  --primary: #fb7299;
-  --primary-foreground: #1b0d13;
-  --secondary: #1c1c1f;
-  --secondary-foreground: #ededef;
-  --muted: #232327;
-  --muted-foreground: #9b9ba4;
-  --accent: #26262b;
-  --accent-foreground: #f4f4f5;
-  --destructive: #e5484d;
-  --destructive-foreground: #ffffff;
-  --border: rgb(255 255 255 / 8%);
-  --input: rgb(255 255 255 / 12%);
-  --ring: #fb7299;
-  --chart-1: #fb7299;
-  --chart-2: #7dd3fc;
-  --chart-3: #fbbf24;
-  --chart-4: #4cc38a;
-  --chart-5: #f472b6;
-  --radius: 0.625rem;
-  --sidebar: #111113;
-  --sidebar-foreground: #ededef;
-  --sidebar-primary: #fb7299;
-  --sidebar-primary-foreground: #1b0d13;
-  --sidebar-accent: #1f1f23;
-  --sidebar-accent-foreground: #f4f4f5;
-  --sidebar-border: rgb(255 255 255 / 8%);
-  --sidebar-ring: #fb7299;
-  --subtle: #a6a6ae;
-  --faint: #7e7e88;
-  --panel: #131315;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -117,6 +86,12 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-progress-fill: var(--progress-fill);
+  --color-progress-border: var(--progress-border);
+  --color-progress-paused: var(--progress-paused);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

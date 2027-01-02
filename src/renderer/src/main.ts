@@ -10,11 +10,12 @@ import { scheduleLibraryPrefetch } from './services/libraryPrefetch'
 import { useAuthStore } from './store/auth'
 import { usePreferenceStore } from './store/preference'
 import { notifyStartupReady, reportStartupProgress } from './utils/startup'
+import { applyTheme } from './utils/theme'
 
 const pinia = createPinia()
 const app = createApp(App)
 
-document.documentElement.classList.add('dark')
+applyTheme()
 
 app.use(pinia)
 app.use(router)

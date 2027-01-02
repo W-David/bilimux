@@ -1,10 +1,12 @@
 import { WebContentsView, type BrowserWindow } from 'electron'
 import type { StartupProgress } from '@shared/startup'
+import { getThemePreset } from '@shared/theme'
 import logger from './Logger'
 
 const LOAD_FALLBACK_MS = 1500
 const FADE_OUT_MS = 180
 const BAR_COMPLETE_MS = 420
+const DEFAULT_BG = getThemePreset().background
 
 const SPLASH_HTML = `
 <!doctype html>
@@ -21,7 +23,7 @@ const SPLASH_HTML = `
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background: #181818;
+      background: ${DEFAULT_BG};
       color: #f3f4f6;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
       user-select: none;
@@ -35,7 +37,7 @@ const SPLASH_HTML = `
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      background: #181818;
+      background: ${DEFAULT_BG};
       transition: opacity 0.16s ease, transform 0.16s ease;
       -webkit-app-region: drag;
     }
@@ -172,7 +174,7 @@ export default class SplashView {
         devTools: false
       }
     })
-    this.view.setBackgroundColor('#181818')
+    this.view.setBackgroundColor(DEFAULT_BG)
     this.view.webContents.once('did-finish-load', () => {
       this.loaded = true
       this.pushProgress()
