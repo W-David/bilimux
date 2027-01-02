@@ -1,10 +1,20 @@
 <template>
   <div
-    class="titlebar-end-pad draggable flex h-headbar shrink-0 items-stretch border-b border-border bg-background pl-2">
+    class="titlebar-end-pad draggable flex h-headbar shrink-0 items-stretch border-b border-border bg-background pl-5">
+    <div class="flex h-full shrink-0 items-center pr-3.5">
+      <img
+        src="@renderer/assets/bilimux.svg"
+        alt=""
+        aria-hidden="true"
+        class="size-7 pointer-events-none select-none" />
+    </div>
+    <span
+      class="my-auto h-4 w-px shrink-0 bg-border"
+      aria-hidden="true" />
     <div
       v-if="tabs.length"
       ref="trackRef"
-      class="relative flex h-full items-stretch">
+      class="relative ml-1.5 flex h-full items-stretch">
       <HeadbarItem
         v-for="item in tabs"
         :key="String(item.name)"
