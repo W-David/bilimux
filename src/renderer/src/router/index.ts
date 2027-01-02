@@ -1,6 +1,12 @@
-import { Library as LibraryIcon, ListTodo as ListTodoIcon, Settings as SettingsIcon } from '@lucide/vue'
+import {
+  Library as LibraryIcon,
+  ListTodo as ListTodoIcon,
+  Settings as SettingsIcon,
+  SquarePlay as SquarePlayIcon
+} from '@lucide/vue'
 import Layout from '@renderer/layout/index.vue'
 import Main from '@renderer/layout/Main.vue'
+import FinishedIndex from '@renderer/pages/finished/index.vue'
 import LibraryIndex from '@renderer/pages/library/index.vue'
 import SettingIndex from '@renderer/pages/setting/index.vue'
 import { useAuthStore } from '@renderer/store/auth'
@@ -9,9 +15,9 @@ import { findChildIndex, sectionRecord } from './utils'
 import { lazyViews } from './views'
 
 let lastLibraryTabName = 'library-created'
+let lastFinishedTabName = 'finished-download'
 
-export function defaultLibraryTabName(authenticated: boolean): string {
-  if (!authenticated) return 'library-cache'
+export function defaultLibraryTabName(): string {
   return lastLibraryTabName
 }
 
@@ -32,7 +38,7 @@ const routes: RouteRecordRaw[] = [
             redirect: () => ({ name: lastLibraryTabName }),
             meta: {
               switchTransition: true,
-              menu: { label: '片库', icon: LibraryIcon, description: '收藏、追番和本机缓存' }
+              menu: { label: '片库', icon: LibraryIcon, description: '收藏、追番与追剧' }
             },
             children: [
               {
@@ -60,13 +66,35 @@ const routes: RouteRecordRaw[] = [
                 meta: {
                   tab: { label: '追剧' }
                 }
+              }
+            ]
+          },
+          {
+            path: 'finished',
+            name: 'finished',
+            component: FinishedIndex,
+            redirect: () => ({ name: lastFinishedTabName }),
+            meta: {
+              switchTransition: true,
+              menu: { label: '成片', icon: SquarePlayIcon, description: '本地下载与缓存成片' }
+            },
+            children: [
+              {
+                path: 'download',
+                name: 'finished-download',
+                component: lazyViews.finishedView,
+                props: { source: 'download' },
+                meta: {
+                  tab: { label: '下载视频' }
+                }
               },
               {
                 path: 'cache',
-                name: 'library-cache',
-                component: lazyViews.libraryCache,
+                name: 'finished-cache',
+                component: lazyViews.finishedView,
+                props: { source: 'cache' },
                 meta: {
-                  tab: { label: '本机缓存' }
+                  tab: { label: '本地缓存' }
                 }
               }
             ]
@@ -108,7 +136,7 @@ router.beforeEach(async to => {
   const authStore = useAuthStore()
   if (to.name === 'library') {
     await authStore.ensureReady()
-    return { name: defaultLibraryTabName(authStore.isAuthenticated) }
+    return { name: defaultLibraryTabName() }
   }
   return
 })
@@ -118,6 +146,8 @@ router.afterEach((to, from) => {
     const section = sectionRecord(to)
     if (section?.name === 'library' && to.meta.tab) {
       lastLibraryTabName = to.name
+    } else if (section?.name === 'finished' && to.meta.tab) {
+      lastFinishedTabName = to.name
     }
   }
 

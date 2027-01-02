@@ -13,6 +13,11 @@
       @focus="preload"
       @click="navigate">
       <span>{{ label }}</span>
+      <span
+        v-if="badgeCount && badgeCount > 0"
+        class="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-warning/18 px-1.5 text-[11px] font-medium leading-none text-warning tabular-nums">
+        {{ badgeCount }}
+      </span>
     </a>
   </RouterLink>
 </template>
@@ -24,6 +29,7 @@ import { preloadRouteViews } from '@renderer/router/views'
 
 const props = defineProps<{
   to: string
+  badgeCount?: number
 }>()
 
 const router = useRouter()

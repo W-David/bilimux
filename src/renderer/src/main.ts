@@ -40,7 +40,7 @@ const initApp = () => {
       void authStore.ensureReady().then(async () => {
         reportStartupProgress({ stage: 'page', label: '正在准备内容', percent: 92 })
         try {
-          await router.push({ name: authStore.isAuthenticated ? 'library-created' : 'library-cache' })
+          await router.push({ name: authStore.isAuthenticated ? 'library-created' : 'finished-download' })
         } finally {
           await nextPaint()
           notifyStartupReady()

@@ -18,7 +18,8 @@
       <HeadbarItem
         v-for="item in tabs"
         :key="String(item.name)"
-        :to="String(item.name)" />
+        :to="String(item.name)"
+        :badge-count="String(item.name) === 'finished-cache' ? convertStore.pendingCount : 0" />
       <span
         ref="indicatorRef"
         aria-hidden="true"
@@ -32,15 +33,38 @@
       {{ sectionLabel }}
     </div>
     <div
-      v-if="isTasks"
+      v-if="isTasks || isFinished"
       class="no-drag ml-auto flex h-full items-center gap-2">
+      <label
+        v-if="isFinished"
+        class="relative flex items-center">
+        <SearchIcon
+          class="pointer-events-none absolute left-2.5 size-3.5 text-faint"
+          aria-hidden="true" />
+        <input
+          v-model="finishedStore.searchQuery"
+          type="search"
+          placeholder="搜索标题、UP主、分集…"
+          class="h-8 w-48 rounded-lg border border-border bg-card pl-8 pr-7 text-xs text-foreground placeholder:text-faint transition-colors focus:border-white/15 focus:outline-none lg:w-56" />
+        <button
+          v-if="finishedStore.searchQuery"
+          type="button"
+          aria-label="清空搜索"
+          class="absolute right-1.5 inline-flex size-5 cursor-pointer items-center justify-center rounded text-faint transition-colors hover:bg-white/6 hover:text-foreground"
+          @click="finishedStore.clearSearch()">
+          <XIcon class="size-3" />
+        </button>
+      </label>
       <OpenDirectoryMenu />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Search as SearchIcon, X as XIcon } from '@lucide/vue'
 import { getChildTabs, sectionRecord } from '@renderer/router/utils'
+import { useConvertStore } from '@renderer/store/convert'
+import { useFinishedStore } from '@renderer/store/finished'
 import {
   computePillRect,
   computeStretchKeyframes,
@@ -54,11 +78,14 @@ import HeadbarItem from './Item.vue'
 import OpenDirectoryMenu from './OpenDirectoryMenu.vue'
 
 const route = useRoute()
+const convertStore = useConvertStore()
+const finishedStore = useFinishedStore()
 
 const section = computed(() => sectionRecord(route))
 const tabs = computed(() => getChildTabs(section.value))
 const sectionLabel = computed(() => section.value?.meta.menu?.label ?? '')
 const isTasks = computed(() => section.value?.name === 'tasks')
+const isFinished = computed(() => section.value?.name === 'finished')
 const activeTabName = computed(() => {
   const active = tabs.value.find(tab => route.matched.some(record => record.name === tab.name))
   return active?.name ? String(active.name) : ''
@@ -178,6 +205,14 @@ watch(
       return
     }
     void nextTick(() => syncIndicator(true))
+  },
+  { flush: 'post' }
+)
+
+watch(
+  () => convertStore.pendingCount,
+  () => {
+    void nextTick(() => syncIndicator(false))
   },
   { flush: 'post' }
 )

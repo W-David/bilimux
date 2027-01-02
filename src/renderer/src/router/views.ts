@@ -1,18 +1,20 @@
 export const lazyViews = {
   libraryCreated: () => import('@renderer/pages/library/created.vue'),
   libraryFollow: () => import('@renderer/pages/library/follow.vue'),
-  libraryCache: () => import('@renderer/pages/library/cache.vue'),
+  finishedView: () => import('@renderer/pages/finished/view.vue'),
   tasksList: () => import('@renderer/pages/tasks/list.vue')
 } as const
 
 export type LazyViewKey = keyof typeof lazyViews
 
 const ROUTE_VIEWS: Record<string, LazyViewKey[]> = {
-  library: ['libraryCreated', 'libraryFollow', 'libraryCache'],
+  library: ['libraryCreated', 'libraryFollow'],
   'library-created': ['libraryCreated'],
   'library-bangumi': ['libraryFollow'],
   'library-cinema': ['libraryFollow'],
-  'library-cache': ['libraryCache'],
+  finished: ['finishedView'],
+  'finished-download': ['finishedView'],
+  'finished-cache': ['finishedView'],
   tasks: ['tasksList']
 }
 

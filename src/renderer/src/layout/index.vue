@@ -7,7 +7,14 @@ import { useRoute } from 'vue-router'
 import Headbar from './headbar/index.vue'
 import Sidebar from './sidebar/index.vue'
 
-const SYNC_ROUTE_NAMES = new Set(['tasks', 'library-cache', 'library-created', 'library-bangumi', 'library-cinema'])
+const SYNC_ROUTE_NAMES = new Set([
+  'tasks',
+  'finished-download',
+  'finished-cache',
+  'library-created',
+  'library-bangumi',
+  'library-cinema'
+])
 
 const route = useRoute()
 
