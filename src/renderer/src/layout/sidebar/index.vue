@@ -18,7 +18,7 @@
       <span
         ref="indicatorRef"
         aria-hidden="true"
-        class="pointer-events-none absolute left-2 w-[2.5px] rounded-full bg-primary transition-opacity duration-150"
+        class="pointer-events-none absolute left-0 w-[3px] rounded-r-full bg-primary transition-opacity duration-150"
         :class="indicatorReady ? 'opacity-100' : 'opacity-0'"
         :style="indicatorStyle" />
     </div>
@@ -30,10 +30,10 @@ import { getChildMenus, sectionRecord } from '@renderer/router/utils'
 import {
   computePillRect,
   computeStretchKeyframes,
+  SIDEBAR_INDICATOR_HEIGHT,
   SIDEBAR_INDICATOR_MAX_STRETCH,
   TAB_INDICATOR_DURATION_MS,
-  TAB_INDICATOR_EASING,
-  TAB_INDICATOR_WIDTH
+  TAB_INDICATOR_EASING
 } from '@renderer/utils/tabIndicator'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -55,7 +55,7 @@ const indicatorRef = ref<HTMLElement | null>(null)
 const indicatorReady = ref(false)
 const indicatorStyle = ref<{ top: string; height: string }>({
   top: '0px',
-  height: `${TAB_INDICATOR_WIDTH}px`
+  height: `${SIDEBAR_INDICATOR_HEIGHT}px`
 })
 
 let activeAnim: Animation | null = null
@@ -106,7 +106,7 @@ const syncIndicator = (animate: boolean): void => {
   }
 
   const itemTop = itemRect.top - trackRect.top
-  const target = computePillRect(itemTop, itemRect.height)
+  const target = computePillRect(itemTop, itemRect.height, SIDEBAR_INDICATOR_HEIGHT)
   const wasReady = indicatorReady.value
   let from = { left: target.left, width: target.width }
   if (animate && wasReady) {
@@ -114,7 +114,7 @@ const syncIndicator = (animate: boolean): void => {
     const indRect = indicatorEl.getBoundingClientRect()
     from = {
       left: indRect.top - trackRect.top,
-      width: indRect.height || TAB_INDICATOR_WIDTH
+      width: indRect.height || SIDEBAR_INDICATOR_HEIGHT
     }
   }
 

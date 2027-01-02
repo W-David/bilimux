@@ -1,4 +1,5 @@
 export const TAB_INDICATOR_WIDTH = 20
+export const SIDEBAR_INDICATOR_HEIGHT = 24
 export const SIDEBAR_INDICATOR_MAX_STRETCH = 96
 export const TAB_INDICATOR_DURATION_MS = 300
 export const TAB_INDICATOR_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)'

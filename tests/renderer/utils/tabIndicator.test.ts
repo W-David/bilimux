@@ -1,6 +1,7 @@
 import {
   computePillRect,
   computeStretchKeyframes,
+  SIDEBAR_INDICATOR_HEIGHT,
   SIDEBAR_INDICATOR_MAX_STRETCH,
   TAB_INDICATOR_WIDTH
 } from '@renderer/utils/tabIndicator'
@@ -10,6 +11,7 @@ describe('tabIndicator', () => {
   it('centers the resting pill for both narrow and wide tabs', () => {
     expect(computePillRect(0, 84)).toEqual({ left: 32, width: TAB_INDICATOR_WIDTH })
     expect(computePillRect(252, 112)).toEqual({ left: 298, width: TAB_INDICATOR_WIDTH })
+    expect(computePillRect(60, 54, SIDEBAR_INDICATOR_HEIGHT)).toEqual({ left: 75, width: 24 })
   })
 
   it('stretches smoothly inside bounds when moving right', () => {
